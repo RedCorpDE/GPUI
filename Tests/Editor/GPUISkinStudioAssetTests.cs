@@ -78,6 +78,28 @@ namespace RedCorp.GPUI.Tests.Editor
         }
 
         [Test]
+        public void TreeModel_IncludesEmptyCreatableGroups()
+        {
+            GPUISkinPalette palette = GPUISkinStudioAssetCreator.CreatePalette(Root + "/EmptyGroups");
+
+            GPUISkinStudioTreeModel model = GPUISkinStudioTreeModel.Build(GPUISkinStudioAssetIndex.Build(), string.Empty);
+            GPUISkinStudioNode paletteNode = model.FindAsset(palette);
+
+            Assert.IsNotNull(paletteNode);
+            bool foundLayoutGroup = false;
+            foreach (var item in model.RootItems)
+            {
+                if (item.data != paletteNode)
+                    continue;
+
+                foreach (var child in item.children)
+                    foundLayoutGroup |= child.data.Kind == GPUISkinStudioAssetKind.LayoutPreset;
+            }
+
+            Assert.IsTrue(foundLayoutGroup);
+        }
+
+        [Test]
         public void TreeModel_SearchPreservesParentContext()
         {
             GPUISkinPalette palette = GPUISkinStudioAssetCreator.CreatePalette(Root + "/Searchable");
@@ -106,6 +128,30 @@ namespace RedCorp.GPUI.Tests.Editor
             Assert.AreSame(parent, button.inheritsFrom);
             Assert.IsFalse(button.overrideContentColors);
             Assert.IsFalse(button.overrideTextColors);
+        }
+
+        [Test]
+        public void AssignAsPaletteDefault_SetsMatchingDefaultReference()
+        {
+            GPUISkinPalette palette = GPUISkinStudioAssetCreator.CreatePalette(Root + "/Defaults");
+            Object created = GPUISkinStudioAssetCreator.CreateSkin(GPUISkinStudioAssetKind.ButtonSkin, Root + "/Defaults/Button Skins");
+
+            bool assigned = GPUISkinStudioAssetCreator.AssignAsPaletteDefault(palette, created);
+
+            Assert.IsTrue(assigned);
+            Assert.AreSame(created, palette.defaultButton);
+        }
+
+        [Test]
+        public void Duplicate_CreatesIndependentAssetCopy()
+        {
+            Object created = GPUISkinStudioAssetCreator.CreateSkin(GPUISkinStudioAssetKind.TextSkin, Root + "/Duplicate");
+
+            Object duplicate = GPUISkinStudioAssetCreator.Duplicate(created);
+
+            Assert.IsNotNull(duplicate);
+            Assert.AreNotSame(created, duplicate);
+            Assert.AreNotEqual(AssetDatabase.GetAssetPath(created), AssetDatabase.GetAssetPath(duplicate));
         }
 
         [Test]

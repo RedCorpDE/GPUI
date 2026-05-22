@@ -39,6 +39,30 @@ namespace RedCorp.GPUI
             SetVisible(true);
         }
 
+        public override void ApplySkin()
+        {
+            base.ApplySkin();
+            GPUIComponentSkin resolved = SkinAsset as GPUIComponentSkin;
+            if (label != null && resolved != null)
+                label.color = resolved.GetContentColor(State);
+        }
+
+        public override bool ValidateReferences()
+        {
+            bool valid = true;
+            if (canvasGroup == null)
+            {
+                LogMissingReference(nameof(canvasGroup));
+                valid = false;
+            }
+            if (label == null)
+            {
+                LogMissingReference(nameof(label));
+                valid = false;
+            }
+            return valid;
+        }
+
         public void Hide()
         {
             SetVisible(false);

@@ -3,7 +3,7 @@ using UnityEngine;
 namespace RedCorp.GPUI
 {
     [AddComponentMenu("GPUI/Shapes/Progress Ring")]
-    public sealed class GPUIProgressRing : MonoBehaviour
+    public sealed class GPUIProgressRing : GPUIComponent
     {
         [SerializeField] private GPUIShapeSector sector;
         [Range(0f, 1f)]
@@ -24,14 +24,16 @@ namespace RedCorp.GPUI
             sector = GetComponent<GPUIShapeSector>();
         }
 
-        private void OnEnable()
+        protected override void OnEnable()
         {
+            base.OnEnable();
             Apply();
         }
 
 #if UNITY_EDITOR
-        private void OnValidate()
+        protected override void OnValidate()
         {
+            base.OnValidate();
             value = Mathf.Clamp01(value);
             Apply();
         }
@@ -41,6 +43,27 @@ namespace RedCorp.GPUI
         {
             if (sector != null)
                 sector.Progress = value;
+        }
+
+        public override void ApplySkin()
+        {
+            GPUIComponentSkin skin = SkinAsset as GPUIComponentSkin;
+            if (sector != null && skin != null)
+            {
+                GPUIShapeStyle shape = skin.ResolveBackgroundShape();
+                if (shape != null)
+                    sector.FillColor = shape.GetFillColor(GPUIState.Selected);
+            }
+            Apply();
+        }
+
+        public override bool ValidateReferences()
+        {
+            if (sector != null)
+                return true;
+
+            LogMissingReference(nameof(sector));
+            return false;
         }
     }
 }

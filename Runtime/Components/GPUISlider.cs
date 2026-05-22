@@ -65,10 +65,32 @@ namespace RedCorp.GPUI
                 slider.targetGraphic = track;
 
             GPUIComponentSkin resolvedTrack = trackSkin != null ? trackSkin : SkinAsset as GPUIComponentSkin;
+            GPUIComponentSkin resolvedFill = fillSkin != null ? fillSkin : SkinAsset as GPUIComponentSkin;
             if (track != null && resolvedTrack != null)
                 track.ApplyStyle(resolvedTrack.ResolveBackgroundShape(), CurrentState);
-            if (fill != null && fillSkin != null)
-                fill.ApplyStyle(fillSkin.ResolveBackgroundShape(), GPUIState.Selected);
+            if (fill != null && resolvedFill != null)
+                fill.ApplyStyle(resolvedFill.ResolveBackgroundShape(), GPUIState.Selected);
+        }
+
+        public override bool ValidateReferences()
+        {
+            bool valid = true;
+            if (slider == null)
+            {
+                LogMissingReference(nameof(slider));
+                valid = false;
+            }
+            if (track == null)
+            {
+                LogMissingReference(nameof(track));
+                valid = false;
+            }
+            if (fill == null)
+            {
+                LogMissingReference(nameof(fill));
+                valid = false;
+            }
+            return valid;
         }
 
         public void OnPointerEnter(PointerEventData eventData)

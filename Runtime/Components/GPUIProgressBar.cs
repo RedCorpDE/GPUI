@@ -35,11 +35,28 @@ namespace RedCorp.GPUI
         public override void ApplySkin()
         {
             GPUIComponentSkin resolvedTrack = trackSkin != null ? trackSkin : SkinAsset as GPUIComponentSkin;
+            GPUIComponentSkin resolvedFill = fillSkin != null ? fillSkin : SkinAsset as GPUIComponentSkin;
             if (track != null && resolvedTrack != null)
                 track.ApplyStyle(resolvedTrack.ResolveBackgroundShape(), GPUIState.Normal);
-            if (fill != null && fillSkin != null)
-                fill.ApplyStyle(fillSkin.ResolveBackgroundShape(), GPUIState.Selected);
+            if (fill != null && resolvedFill != null)
+                fill.ApplyStyle(resolvedFill.ResolveBackgroundShape(), GPUIState.Selected);
             ApplyValue();
+        }
+
+        public override bool ValidateReferences()
+        {
+            bool valid = true;
+            if (track == null)
+            {
+                LogMissingReference(nameof(track));
+                valid = false;
+            }
+            if (fill == null)
+            {
+                LogMissingReference(nameof(fill));
+                valid = false;
+            }
+            return valid;
         }
 
         private void ApplyValue()

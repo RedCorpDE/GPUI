@@ -64,9 +64,11 @@ namespace RedCorp.GPUI.Editor
             bool paletteMatches = Matches(palette.DisplayName, filter);
             List<TreeViewItemData<GPUISkinStudioNode>> groupItems = new List<TreeViewItemData<GPUISkinStudioNode>>();
 
-            foreach (KeyValuePair<GPUISkinStudioAssetKind, List<GPUISkinStudioAssetIndex.AssetRecord>> group in palette.Groups)
+            GPUISkinStudioAssetKind[] kinds = GPUISkinStudioAssetIndex.CreatableKinds;
+            for (int i = 0; i < kinds.Length; i++)
             {
-                if (TryBuildGroup(palette, group.Key, group.Value, filter, paletteMatches, out TreeViewItemData<GPUISkinStudioNode> groupItem))
+                palette.Groups.TryGetValue(kinds[i], out List<GPUISkinStudioAssetIndex.AssetRecord> assets);
+                if (TryBuildGroup(palette, kinds[i], assets, filter, paletteMatches, out TreeViewItemData<GPUISkinStudioNode> groupItem))
                     groupItems.Add(groupItem);
             }
 
@@ -93,15 +95,18 @@ namespace RedCorp.GPUI.Editor
             bool groupMatches = paletteMatches || Matches(groupName, filter);
             List<TreeViewItemData<GPUISkinStudioNode>> assetItems = new List<TreeViewItemData<GPUISkinStudioNode>>();
 
-            for (int i = 0; i < assets.Count; i++)
+            if (assets != null)
             {
-                GPUISkinStudioAssetIndex.AssetRecord asset = assets[i];
-                string displayName = asset.IsDirectReference ? asset.Asset.name + " *" : asset.Asset.name;
-                if (!groupMatches && !Matches(displayName, filter))
-                    continue;
+                for (int i = 0; i < assets.Count; i++)
+                {
+                    GPUISkinStudioAssetIndex.AssetRecord asset = assets[i];
+                    string displayName = asset.IsDirectReference ? asset.Asset.name + " *" : asset.Asset.name;
+                    if (!groupMatches && !Matches(displayName, filter))
+                        continue;
 
-                GPUISkinStudioNode assetNode = CreateNode(displayName, GPUISkinStudioNodeType.Asset, asset.Kind, palette, asset, System.IO.Path.GetDirectoryName(asset.Path).Replace('\\', '/'));
-                assetItems.Add(new TreeViewItemData<GPUISkinStudioNode>(assetNode.Id, assetNode));
+                    GPUISkinStudioNode assetNode = CreateNode(displayName, GPUISkinStudioNodeType.Asset, asset.Kind, palette, asset, System.IO.Path.GetDirectoryName(asset.Path).Replace('\\', '/'));
+                    assetItems.Add(new TreeViewItemData<GPUISkinStudioNode>(assetNode.Id, assetNode));
+                }
             }
 
             if (!groupMatches && assetItems.Count == 0)

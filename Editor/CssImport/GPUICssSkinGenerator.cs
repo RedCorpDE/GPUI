@@ -6,47 +6,115 @@ namespace RedCorp.GPUI.Editor
 {
     public sealed class GPUICssSkinGenerator
     {
+        private static readonly HashSet<string> SupportedRootVariables = new HashSet<string>
+        {
+            "--color-primary",
+            "--color-secondary",
+            "--color-background",
+            "--color-surface",
+            "--color-text",
+            "--color-muted-text",
+            "--color-error",
+            "--color-success",
+            "--color-warning",
+            "--font-size-body",
+            "--font-size-heading",
+            "--line-height",
+            "--letter-spacing",
+            "--radius-md"
+        };
+
+        private static readonly HashSet<string> SupportedClassProperties = new HashSet<string>
+        {
+            "background-color",
+            "color",
+            "font-size",
+            "font-weight",
+            "line-height",
+            "letter-spacing",
+            "border-radius",
+            "border-width",
+            "border-color",
+            "box-shadow",
+            "display",
+            "flex-direction",
+            "flex-wrap",
+            "justify-content",
+            "align-items",
+            "align-content",
+            "padding",
+            "gap",
+            "row-gap",
+            "column-gap",
+            "margin",
+            "width",
+            "height",
+            "min-width",
+            "min-height",
+            "flex-grow",
+            "flex-shrink",
+            "flex-basis"
+        };
+
         public GPUISkinPalette Generate(string css, string outputFolder)
         {
-            EnsureFolder(outputFolder);
+            return GenerateWithReport(css, outputFolder).Palette;
+        }
+
+        public GPUICssImportReport Analyze(string css, string outputFolder)
+        {
+            return GenerateInternal(css, outputFolder, false).Report;
+        }
+
+        public GPUICssImportResult GenerateWithReport(string css, string outputFolder)
+        {
+            return GenerateInternal(css, outputFolder, true);
+        }
+
+        private GPUICssImportResult GenerateInternal(string css, string outputFolder, bool createAssets)
+        {
+            GPUICssImportReport report = new GPUICssImportReport();
+            if (createAssets)
+                EnsureFolder(outputFolder);
 
             GPUICssParser parser = new GPUICssParser();
             IReadOnlyList<GPUICssRule> rules = parser.Parse(css);
             Dictionary<string, string> variables = CollectVariables(rules);
+            PopulateReport(report, rules, variables, outputFolder);
 
             GPUIColorTokenSet colors = ScriptableObject.CreateInstance<GPUIColorTokenSet>();
             ApplyColorVariables(colors, variables);
-            CreateAsset(colors, outputFolder, "CssColors.asset");
+            CreateAsset(colors, outputFolder, "CssColors.asset", report, createAssets);
 
             GPUITypographySet typography = ScriptableObject.CreateInstance<GPUITypographySet>();
             ApplyTypographyVariables(typography, variables);
-            CreateAsset(typography, outputFolder, "CssTypography.asset");
+            CreateAsset(typography, outputFolder, "CssTypography.asset", report, createAssets);
 
             GPUIShapeStyle defaultShape = CreateShapeFromVariables(variables);
-            CreateAsset(defaultShape, outputFolder, "CssShape.asset");
+            CreateAsset(defaultShape, outputFolder, "CssShape.asset", report, createAssets);
 
             GPUITextSkin textSkin = ScriptableObject.CreateInstance<GPUITextSkin>();
             textSkin.typography = typography;
             textSkin.color = colors.text;
             textSkin.size = typography.bodySize;
-            CreateAsset(textSkin, outputFolder, "CssText.asset");
+            CreateAsset(textSkin, outputFolder, "CssText.asset", report, createAssets);
 
             GPUIButtonSkin buttonSkin = ScriptableObject.CreateInstance<GPUIButtonSkin>();
             buttonSkin.backgroundShape = defaultShape;
             buttonSkin.textColors = StateColors(colors.text, colors.mutedText);
             buttonSkin.contentColors = buttonSkin.textColors;
-            CreateAsset(buttonSkin, outputFolder, "CssButton.asset");
+            CreateAsset(buttonSkin, outputFolder, "CssButton.asset", report, createAssets);
 
             GPUIInputSkin inputSkin = ScriptableObject.CreateInstance<GPUIInputSkin>();
             inputSkin.backgroundShape = defaultShape;
             inputSkin.text = textSkin;
             inputSkin.placeholderColor = new Color(colors.text.r, colors.text.g, colors.text.b, 0.45f);
-            CreateAsset(inputSkin, outputFolder, "CssInput.asset");
+            CreateAsset(inputSkin, outputFolder, "CssInput.asset", report, createAssets);
 
             GPUIWindowSkin windowSkin = ScriptableObject.CreateInstance<GPUIWindowSkin>();
             windowSkin.backgroundShape = defaultShape;
             windowSkin.titleText = textSkin;
-            CreateAsset(windowSkin, outputFolder, "CssWindow.asset");
+            CreateAsset(windowSkin, outputFolder, "CssWindow.asset", report, createAssets);
 
             GPUISkinPalette palette = ScriptableObject.CreateInstance<GPUISkinPalette>();
             palette.colors = colors;
@@ -56,14 +124,18 @@ namespace RedCorp.GPUI.Editor
             palette.defaultButton = buttonSkin;
             palette.defaultInput = inputSkin;
             palette.defaultWindow = windowSkin;
-            CreateAsset(palette, outputFolder, "CssPalette.asset");
+            CreateAsset(palette, outputFolder, "CssPalette.asset", report, createAssets);
 
-            GenerateClassSkins(rules, variables, outputFolder, typography, textSkin, buttonSkin, defaultShape);
-            GenerateLayoutPresets(rules, variables, outputFolder);
+            GenerateClassSkins(rules, variables, outputFolder, typography, textSkin, buttonSkin, defaultShape, report, createAssets);
+            GenerateLayoutPresets(rules, variables, outputFolder, report, createAssets);
 
-            AssetDatabase.SaveAssets();
-            AssetDatabase.Refresh();
-            return palette;
+            if (createAssets)
+            {
+                AssetDatabase.SaveAssets();
+                AssetDatabase.Refresh();
+            }
+
+            return new GPUICssImportResult(createAssets ? palette : null, report);
         }
 
         private static Dictionary<string, string> CollectVariables(IReadOnlyList<GPUICssRule> rules)
@@ -81,6 +153,75 @@ namespace RedCorp.GPUI.Editor
                 }
             }
             return variables;
+        }
+
+        private static void PopulateReport(
+            GPUICssImportReport report,
+            IReadOnlyList<GPUICssRule> rules,
+            Dictionary<string, string> variables,
+            string outputFolder)
+        {
+            report.RuleCount = rules.Count;
+            report.VariableCount = variables.Count;
+
+            for (int i = 0; i < rules.Count; i++)
+            {
+                GPUICssRule rule = rules[i];
+                bool isRoot = rule.Selector == ":root";
+                bool isClass = rule.Selector.StartsWith(".") && rule.Selector.IndexOfAny(new[] { ' ', ',', '#', ':' }) < 0;
+
+                if (!isRoot && !isClass)
+                {
+                    report.AddUnsupported($"{rule.Selector}: selector is not :root or a simple class selector.");
+                    continue;
+                }
+
+                if (isClass)
+                {
+                    report.ClassRuleCount++;
+                    if (Has(rule, "display", "flex"))
+                        report.FlexRuleCount++;
+                }
+
+                foreach (KeyValuePair<string, string> property in rule.Properties)
+                    ValidateProperty(report, rule.Selector, property.Key, property.Value, variables, isRoot);
+            }
+        }
+
+        private static void ValidateProperty(
+            GPUICssImportReport report,
+            string selector,
+            string propertyName,
+            string value,
+            Dictionary<string, string> variables,
+            bool isRoot)
+        {
+            if (isRoot)
+            {
+                if (propertyName.StartsWith("--") && !SupportedRootVariables.Contains(propertyName))
+                    report.AddUnsupported($"{selector} {propertyName}: variable is not mapped by GPUI v1.");
+                return;
+            }
+
+            if (!SupportedClassProperties.Contains(propertyName))
+            {
+                report.AddUnsupported($"{selector} {propertyName}: property is outside the GPUI v1 CSS subset.");
+                return;
+            }
+
+            string resolved = ResolveValue(value, variables);
+            if (string.IsNullOrWhiteSpace(resolved))
+            {
+                report.AddWarning($"{selector} {propertyName}: value could not be resolved.");
+                return;
+            }
+
+            if (IsColorProperty(propertyName) && !CanParseColor(resolved))
+                report.AddWarning($"{selector} {propertyName}: invalid color '{value}'.");
+            if (IsPixelProperty(propertyName) && !CanParsePixels(resolved))
+                report.AddWarning($"{selector} {propertyName}: invalid pixel value '{value}'.");
+            if (propertyName == "display" && resolved.Trim() != "flex")
+                report.AddUnsupported($"{selector} display: only flex is generated in v1.");
         }
 
         private static void ApplyColorVariables(GPUIColorTokenSet colors, Dictionary<string, string> variables)
@@ -120,7 +261,9 @@ namespace RedCorp.GPUI.Editor
             GPUITypographySet typography,
             GPUITextSkin defaultText,
             GPUIButtonSkin defaultButton,
-            GPUIShapeStyle defaultShape)
+            GPUIShapeStyle defaultShape,
+            GPUICssImportReport report,
+            bool createAssets)
         {
             for (int i = 0; i < rules.Count; i++)
             {
@@ -129,26 +272,33 @@ namespace RedCorp.GPUI.Editor
                     continue;
 
                 string name = SanitizeName(rule.Selector);
-                GPUIShapeStyle shape = CreateShapeFromRule(rule, variables, outputFolder, name, defaultShape);
-                CreateAsset(shape, outputFolder, name + ".shape.asset");
+                GPUIShapeStyle shape = CreateShapeFromRule(rule, variables, outputFolder, name, defaultShape, report, createAssets);
+                CreateAsset(shape, outputFolder, name + ".shape.asset", report, createAssets);
 
                 GPUITextSkin text = CreateTextSkinFromRule(rule, variables, typography, defaultText);
-                CreateAsset(text, outputFolder, name + ".text.asset");
+                CreateAsset(text, outputFolder, name + ".text.asset", report, createAssets);
 
                 GPUIComponentSkin component = ScriptableObject.CreateInstance<GPUIComponentSkin>();
                 component.backgroundShape = shape;
-                CreateAsset(component, outputFolder, name + ".component.asset");
+                CreateAsset(component, outputFolder, name + ".component.asset", report, createAssets);
 
                 GPUIButtonSkin button = ScriptableObject.CreateInstance<GPUIButtonSkin>();
                 button.backgroundShape = shape;
                 Color disabled = defaultButton != null ? defaultButton.textColors.disabled : new Color(text.color.r, text.color.g, text.color.b, 0.45f);
                 button.textColors = StateColors(text.color, disabled);
                 button.contentColors = button.textColors;
-                CreateAsset(button, outputFolder, name + ".button.asset");
+                CreateAsset(button, outputFolder, name + ".button.asset", report, createAssets);
             }
         }
 
-        private static GPUIShapeStyle CreateShapeFromRule(GPUICssRule rule, Dictionary<string, string> variables, string outputFolder, string name, GPUIShapeStyle fallback)
+        private static GPUIShapeStyle CreateShapeFromRule(
+            GPUICssRule rule,
+            Dictionary<string, string> variables,
+            string outputFolder,
+            string name,
+            GPUIShapeStyle fallback,
+            GPUICssImportReport report,
+            bool createAssets)
         {
             GPUIShapeStyle shape = ScriptableObject.CreateInstance<GPUIShapeStyle>();
             Color fallbackFill = fallback != null ? fallback.GetFillColor(GPUIState.Normal) : Color.white;
@@ -165,14 +315,14 @@ namespace RedCorp.GPUI.Editor
                 GPUIBorderStyle border = ScriptableObject.CreateInstance<GPUIBorderStyle>();
                 border.thickness = borderWidth;
                 border.colors = StateColors(borderColor, new Color(borderColor.r, borderColor.g, borderColor.b, Mathf.Min(borderColor.a, 0.35f)));
-                CreateAsset(border, outputFolder, name + ".border.asset");
+                CreateAsset(border, outputFolder, name + ".border.asset", report, createAssets);
                 shape.border = border;
             }
 
             GPUIShadowStyle shadow = CreateShadowFromRule(rule, variables);
             if (shadow != null)
             {
-                CreateAsset(shadow, outputFolder, name + ".shadow.asset");
+                CreateAsset(shadow, outputFolder, name + ".shadow.asset", report, createAssets);
                 shape.shadow = shadow;
             }
 
@@ -208,7 +358,12 @@ namespace RedCorp.GPUI.Editor
             return shadow;
         }
 
-        private static void GenerateLayoutPresets(IReadOnlyList<GPUICssRule> rules, Dictionary<string, string> variables, string outputFolder)
+        private static void GenerateLayoutPresets(
+            IReadOnlyList<GPUICssRule> rules,
+            Dictionary<string, string> variables,
+            string outputFolder,
+            GPUICssImportReport report,
+            bool createAssets)
         {
             for (int i = 0; i < rules.Count; i++)
             {
@@ -227,7 +382,7 @@ namespace RedCorp.GPUI.Editor
                 preset.lineAlignment = ParseCrossAlignment(Get(rule, "align-content"), GPUICrossAlignment.Start);
 
                 string name = SanitizeName(rule.Selector);
-                CreateAsset(preset, outputFolder, name + ".layout.asset");
+                CreateAsset(preset, outputFolder, name + ".layout.asset", report, createAssets);
             }
         }
 
@@ -378,6 +533,14 @@ namespace RedCorp.GPUI.Editor
             if (!values.TryGetValue(key, out value))
                 return string.Empty;
 
+            return ResolveValue(value, variables);
+        }
+
+        private static string ResolveValue(string value, Dictionary<string, string> variables)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                return string.Empty;
+
             value = value.Trim();
             if (!value.StartsWith("var("))
                 return value;
@@ -390,6 +553,48 @@ namespace RedCorp.GPUI.Editor
             string variableName = value.Substring(start + 1, end - start - 1).Trim();
             string resolved;
             return variables.TryGetValue(variableName, out resolved) ? resolved : string.Empty;
+        }
+
+        private static bool IsColorProperty(string propertyName)
+        {
+            return propertyName == "background-color" || propertyName == "color" || propertyName == "border-color";
+        }
+
+        private static bool IsPixelProperty(string propertyName)
+        {
+            return propertyName == "font-size" ||
+                   propertyName == "line-height" ||
+                   propertyName == "letter-spacing" ||
+                   propertyName == "border-radius" ||
+                   propertyName == "border-width" ||
+                   propertyName == "gap" ||
+                   propertyName == "row-gap" ||
+                   propertyName == "column-gap" ||
+                   propertyName == "width" ||
+                   propertyName == "height" ||
+                   propertyName == "min-width" ||
+                   propertyName == "min-height" ||
+                   propertyName == "flex-basis";
+        }
+
+        private static bool CanParseColor(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                return false;
+
+            value = value.Trim();
+            if (ColorUtility.TryParseHtmlString(value, out _))
+                return true;
+            return value.StartsWith("rgb(") || value.StartsWith("rgba(");
+        }
+
+        private static bool CanParsePixels(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                return false;
+
+            value = value.Trim().Replace("px", string.Empty);
+            return float.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _);
         }
 
         private static TMPro.FontStyles ParseFontStyle(string value, TMPro.FontStyles fallback)
@@ -487,10 +692,13 @@ namespace RedCorp.GPUI.Editor
             }
         }
 
-        private static void CreateAsset(Object asset, string folder, string fileName)
+        private static void CreateAsset(Object asset, string folder, string fileName, GPUICssImportReport report, bool createAssets)
         {
-            string path = AssetDatabase.GenerateUniqueAssetPath(folder + "/" + fileName);
-            AssetDatabase.CreateAsset(asset, path);
+            string requestedPath = folder.TrimEnd('/') + "/" + fileName;
+            string path = createAssets ? AssetDatabase.GenerateUniqueAssetPath(requestedPath) : requestedPath;
+            report.AddGeneratedAsset(path);
+            if (createAssets)
+                AssetDatabase.CreateAsset(asset, path);
         }
     }
 }

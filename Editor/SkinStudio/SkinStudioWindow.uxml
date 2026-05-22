@@ -1,0 +1,46 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="True">
+    <ui:VisualElement name="skin-studio-root" class="gpui-skin-studio-root">
+        <uie:Toolbar name="skin-studio-toolbar" class="gpui-skin-studio-toolbar">
+            <uie:ToolbarButton name="refresh-button" text="Refresh"/>
+            <uie:ToolbarButton name="create-palette-button" text="Create Palette"/>
+            <uie:ToolbarButton name="create-skin-button" text="Create Skin"/>
+            <uie:ToolbarButton name="duplicate-button" text="Duplicate"/>
+            <uie:ToolbarButton name="delete-button" text="Delete"/>
+            <uie:ToolbarButton name="ping-button" text="Ping"/>
+            <uie:ToolbarButton name="reveal-button" text="Reveal"/>
+            <ui:VisualElement name="toolbar-spacer" class="gpui-toolbar-spacer"/>
+            <ui:Label text="Palette Folder" class="gpui-toolbar-label"/>
+            <ui:TextField name="palette-folder-field" class="gpui-palette-folder-field"/>
+        </uie:Toolbar>
+        <ui:TwoPaneSplitView name="body-split" fixed-pane-index="0" fixed-pane-initial-dimension="280" orientation="Horizontal" class="gpui-skin-studio-body">
+            <ui:VisualElement name="sidebar-pane" class="gpui-skin-studio-sidebar">
+                <uie:ToolbarSearchField name="search-field" class="gpui-search-field" style="overflow: visible; flex-shrink: 0; flex-wrap: nowrap; width: 100%; max-width: 100%; margin-left: 0; margin-top: 0; margin-right: 0; margin-bottom: 0;"/>
+                <ui:TreeView name="skin-tree" class="gpui-tree-host"/>
+            </ui:VisualElement>
+            <ui:TwoPaneSplitView name="main-split" fixed-pane-index="1" fixed-pane-initial-dimension="1200" orientation="Horizontal">
+                <ui:VisualElement name="details-column" class="gpui-skin-studio-details-column">
+                    <ui:ScrollView name="details-pane" mode="Vertical" class="gpui-skin-studio-details"/>
+                    <ui:VisualElement name="creation-footer" class="gpui-creation-footer">
+                        <ui:Label text="Create" class="gpui-footer-title"/>
+                        <ui:EnumField name="create-kind-field" label="Type" class="gpui-create-kind-field"/>
+                        <uie:ObjectField name="parent-skin-field" label="Parent Component Skin" class="gpui-parent-skin-field"/>
+                        <ui:Label name="create-folder-label" text="Folder: Assets" class="gpui-create-folder-label"/>
+                        <ui:VisualElement class="gpui-footer-actions">
+                            <ui:Button name="create-skin-footer-button" text="Create Skin In Folder"/>
+                            <ui:Button name="create-derived-footer-button" text="Create Derived From Selected"/>
+                            <ui:Button name="create-palette-footer-button" text="Create Full Starter Palette"/>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="preview-pane" class="gpui-skin-studio-preview-pane">
+                    <ui:VisualElement name="preview-controls" class="gpui-skin-studio-preview-controls" style="flex-direction: row;">
+                        <ui:EnumField name="preview-state-field" class="gpui-preview-state-field" style="min-width: 120px;"/>
+                        <ui:Toggle name="preview-background-toggle" text="Background"/>
+                        <ui:Slider name="preview-scale-slider" label="Scale" class="gpui-preview-scale-slider" style="-unity-text-auto-size: none; flex-direction: row; flex-wrap: nowrap;"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="preview-content" class="gpui-preview-content"/>
+                </ui:VisualElement>
+            </ui:TwoPaneSplitView>
+        </ui:TwoPaneSplitView>
+    </ui:VisualElement>
+</ui:UXML>

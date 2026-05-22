@@ -13,6 +13,18 @@
     border-bottom-color: #30333a;
 }
 
+.gpui-toolbar-spacer {
+    flex-grow: 1;
+}
+
+.gpui-toolbar-label {
+    margin-right: 4px;
+}
+
+.gpui-palette-folder-field {
+    width: 300px;
+}
+
 .gpui-skin-studio-body {
     flex-grow: 1;
     flex-direction: row;
@@ -26,10 +38,62 @@
     border-right-color: #30333a;
 }
 
+.gpui-search-field {
+    margin-top: 4px;
+    margin-left: 4px;
+    margin-right: 4px;
+}
+
+.gpui-tree-host {
+    flex-grow: 1;
+}
+
 .gpui-skin-studio-details {
     min-width: 360px;
     flex-grow: 1;
     padding: 10px;
+}
+
+.gpui-skin-studio-details-column {
+    min-width: 360px;
+    flex-grow: 1;
+}
+
+.gpui-creation-footer {
+    flex-shrink: 0;
+    padding: 8px;
+    border-top-width: 1px;
+    border-top-color: #30333a;
+    background-color: #1c1e23;
+}
+
+.gpui-footer-title {
+    -unity-font-style: bold;
+    margin-bottom: 4px;
+}
+
+.gpui-create-kind-field {
+    margin-bottom: 4px;
+}
+
+.gpui-parent-skin-field {
+    margin-bottom: 4px;
+}
+
+.gpui-create-folder-label {
+    color: #a9afbc;
+    font-size: 11px;
+    margin-bottom: 6px;
+}
+
+.gpui-footer-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.gpui-footer-actions Button {
+    margin-right: 6px;
+    margin-bottom: 4px;
 }
 
 .gpui-skin-studio-preview-pane {
@@ -45,6 +109,18 @@
     padding: 6px;
     border-bottom-width: 1px;
     border-bottom-color: #30333a;
+}
+
+.gpui-preview-state-field {
+    width: 125px;
+}
+
+.gpui-preview-scale-slider {
+    width: 140px;
+}
+
+.gpui-preview-content {
+    flex-grow: 1;
 }
 
 .gpui-tree-row {

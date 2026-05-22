@@ -23,6 +23,21 @@ namespace RedCorp.GPUI.Editor
 
     public sealed class GPUISkinStudioAssetIndex
     {
+        public static readonly GPUISkinStudioAssetKind[] CreatableKinds =
+        {
+            GPUISkinStudioAssetKind.Colors,
+            GPUISkinStudioAssetKind.Typography,
+            GPUISkinStudioAssetKind.Shape,
+            GPUISkinStudioAssetKind.Border,
+            GPUISkinStudioAssetKind.Shadow,
+            GPUISkinStudioAssetKind.ComponentSkin,
+            GPUISkinStudioAssetKind.TextSkin,
+            GPUISkinStudioAssetKind.ButtonSkin,
+            GPUISkinStudioAssetKind.InputSkin,
+            GPUISkinStudioAssetKind.WindowSkin,
+            GPUISkinStudioAssetKind.LayoutPreset
+        };
+
         private readonly List<PaletteRecord> palettes = new List<PaletteRecord>();
 
         public IReadOnlyList<PaletteRecord> Palettes => palettes;

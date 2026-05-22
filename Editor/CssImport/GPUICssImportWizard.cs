@@ -1,4 +1,3 @@
-using System.IO;
 using UnityEditor;
 using UnityEngine;
 
@@ -10,6 +9,7 @@ namespace RedCorp.GPUI.Editor
         private Vector2 scroll;
         private string outputFolder = "Assets/GPUI/Generated/CssTheme";
         private string preview = "Select a CSS file to preview supported rules.";
+        private GPUICssImportReport report;
 
         [MenuItem("Tools/GPUI/CSS Import Wizard")]
         public static void Open()
@@ -45,21 +45,13 @@ namespace RedCorp.GPUI.Editor
             if (source == null)
             {
                 preview = "Select a CSS file to preview supported rules.";
+                report = null;
                 return;
             }
 
-            GPUICssParser parser = new GPUICssParser();
-            System.Text.StringBuilder builder = new System.Text.StringBuilder();
-            builder.AppendLine($"Source: {AssetDatabase.GetAssetPath(source)}");
-
-            foreach (GPUICssRule rule in parser.Parse(source.text))
-            {
-                builder.AppendLine(rule.Selector);
-                foreach (var property in rule.Properties)
-                    builder.AppendLine($"  {property.Key}: {property.Value}");
-            }
-
-            preview = builder.ToString();
+            GPUICssSkinGenerator generator = new GPUICssSkinGenerator();
+            report = generator.Analyze(source.text, outputFolder);
+            preview = $"Source: {AssetDatabase.GetAssetPath(source)}\nOutput: {outputFolder}\n\n" + report.ToPreviewText();
         }
 
         private void Generate()
@@ -68,10 +60,11 @@ namespace RedCorp.GPUI.Editor
                 return;
 
             GPUICssSkinGenerator generator = new GPUICssSkinGenerator();
-            GPUISkinPalette palette = generator.Generate(source.text, outputFolder);
-            Selection.activeObject = palette;
-            EditorGUIUtility.PingObject(palette);
-            Preview();
+            GPUICssImportResult result = generator.GenerateWithReport(source.text, outputFolder);
+            report = result.Report;
+            preview = $"Generated from: {AssetDatabase.GetAssetPath(source)}\nOutput: {outputFolder}\n\n" + report.ToPreviewText();
+            Selection.activeObject = result.Palette;
+            EditorGUIUtility.PingObject(result.Palette);
         }
     }
 }

@@ -74,6 +74,39 @@ namespace RedCorp.GPUI.Editor
             return true;
         }
 
+        public static bool AssignAsPaletteDefault(GPUISkinPalette palette, Object asset)
+        {
+            if (palette == null || asset == null)
+                return false;
+
+            bool assigned = true;
+            Undo.RecordObject(palette, "Assign GPUI Palette Default");
+            if (asset is GPUIColorTokenSet colors)
+                palette.colors = colors;
+            else if (asset is GPUITypographySet typography)
+                palette.typography = typography;
+            else if (asset is GPUIShapeStyle shape)
+                palette.defaultShape = shape;
+            else if (asset is GPUITextSkin text)
+                palette.defaultText = text;
+            else if (asset is GPUIButtonSkin button)
+                palette.defaultButton = button;
+            else if (asset is GPUIInputSkin input)
+                palette.defaultInput = input;
+            else if (asset is GPUIWindowSkin window)
+                palette.defaultWindow = window;
+            else
+                assigned = false;
+
+            if (!assigned)
+                return false;
+
+            EditorUtility.SetDirty(palette);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            return true;
+        }
+
         public static string GroupFolder(string paletteFolder, GPUISkinStudioAssetKind kind)
         {
             string group = GPUISkinStudioAssetIndex.GetGroupName(kind).Replace(" ", string.Empty);

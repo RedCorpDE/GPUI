@@ -14,6 +14,7 @@ namespace RedCorp.GPUI.Editor
             if (string.IsNullOrWhiteSpace(css))
                 return rules;
 
+            css = StripComments(css);
             foreach (Match ruleMatch in RuleRegex.Matches(css))
             {
                 GPUICssRule rule = new GPUICssRule(ruleMatch.Groups["selector"].Value.Trim());
@@ -24,6 +25,11 @@ namespace RedCorp.GPUI.Editor
             }
 
             return rules;
+        }
+
+        private static string StripComments(string css)
+        {
+            return Regex.Replace(css, @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
         }
     }
 

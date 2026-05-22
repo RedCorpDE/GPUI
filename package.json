@@ -1,9 +1,10 @@
 {
   "name": "com.redcorp.gpui",
   "version": "1.0.0-pre.1",
-  "displayName": "GPUI - Designer UI Framework for UGUI",
+  "displayName": "Red Corp's GPUI (General Purpose User Interface)",
   "description": "A modular, designer-friendly UGUI/TMP framework with skinnable components, procedural shapes, flex-style layout, live previews, and CSS-to-skin import.",
   "type": "tool",
+  "license": "Unity Asset Store EULA",
   "unity": "2022.3",
   "hideInEditor": false,
   "keywords": [
@@ -19,7 +20,9 @@
     "Designer"
   ],
   "author": {
-    "name": "RedCorp"
+    "name": "Red Corp. - Studios",
+    "url": "https://redcorp-studios.com",
+    "email": "hello@redcorp-studios.com"
   },
   "dependencies": {
     "com.unity.ugui": "2.0.0"
@@ -60,5 +63,6 @@
       "description": "A sample theme generated from the supported GPUI CSS subset.",
       "path": "Samples~/CssImportedTheme"
     }
-  ]
+  ],
+  "documentationUrl": "https://redcorp-studios.com/documentation/gpui"
 }

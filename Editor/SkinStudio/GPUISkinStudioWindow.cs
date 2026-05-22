@@ -17,6 +17,7 @@ namespace RedCorp.GPUI.Editor
     public sealed class GPUISkinStudioWindow : EditorWindow
     {
         private const string StyleSheetName = "SkinStudioWindow";
+        private const string LayoutName = "SkinStudioWindow";
 
         private GPUISkinStudioAssetIndex index;
         private GPUISkinStudioTreeModel treeModel;
@@ -42,6 +43,10 @@ namespace RedCorp.GPUI.Editor
         private UIToolkitButton deleteButton;
         private UIToolkitButton pingButton;
         private UIToolkitButton revealButton;
+        private UIToolkitButton createSkinFooterButton;
+        private UIToolkitButton createDerivedFooterButton;
+        private UIToolkitButton createPaletteFooterButton;
+        private Label createFolderLabel;
 
         [MenuItem("Tools/GPUI/Skin Studio")]
         public static void Open()
@@ -67,28 +72,15 @@ namespace RedCorp.GPUI.Editor
             if (styleSheet != null)
                 rootVisualElement.styleSheets.Add(styleSheet);
 
-            VisualElement root = new VisualElement();
-            root.AddToClassList("gpui-skin-studio-root");
-            rootVisualElement.Add(root);
+            VisualTreeAsset layout = LoadLayout();
+            if (layout == null)
+            {
+                rootVisualElement.Add(new HelpBox("Missing Editor/SkinStudio/SkinStudioWindow.uxml. Skin Studio is UXML-owned so designers can edit the layout in UI Builder.", HelpBoxMessageType.Error));
+                return;
+            }
 
-            root.Add(BuildToolbar());
-
-            TwoPaneSplitView body = new TwoPaneSplitView(0, 280f, TwoPaneSplitViewOrientation.Horizontal);
-            body.AddToClassList("gpui-skin-studio-body");
-            root.Add(body);
-
-            VisualElement sidebar = BuildSidebar();
-            body.Add(sidebar);
-
-            TwoPaneSplitView main = new TwoPaneSplitView(1, 460f, TwoPaneSplitViewOrientation.Horizontal);
-            body.Add(main);
-
-            detailsPane = new ScrollView(ScrollViewMode.Vertical);
-            detailsPane.AddToClassList("gpui-skin-studio-details");
-            main.Add(detailsPane);
-
-            VisualElement previewPane = BuildPreviewPane();
-            main.Add(previewPane);
+            layout.CloneTree(rootVisualElement);
+            BindUxmlLayout();
 
             RefreshTree(selectedAsset);
             RebuildDetails();
@@ -96,118 +88,170 @@ namespace RedCorp.GPUI.Editor
             UpdateCommandState();
         }
 
-        private VisualElement BuildToolbar()
+        private void BindUxmlLayout()
         {
-            Toolbar toolbar = new Toolbar();
-            toolbar.AddToClassList("gpui-skin-studio-toolbar");
+            BindToolbarButton("refresh-button", Refresh);
+            BindToolbarButton("create-palette-button", CreatePalette);
+            createSkinButton = BindToolbarButton("create-skin-button", CreateSkin);
+            duplicateButton = BindToolbarButton("duplicate-button", DuplicateSelected);
+            deleteButton = BindToolbarButton("delete-button", DeleteSelected);
+            pingButton = BindToolbarButton("ping-button", () => EditorGUIUtility.PingObject(selectedAsset));
+            revealButton = BindToolbarButton("reveal-button", () => Selection.activeObject = selectedAsset);
 
-            toolbar.Add(new ToolbarButton(Refresh) { text = "Refresh" });
-            toolbar.Add(new ToolbarButton(CreatePalette) { text = "Create Palette" });
+            paletteFolderField = rootVisualElement.Q<TextField>("palette-folder-field");
+            if (paletteFolderField != null)
+            {
+                paletteFolderField.SetValueWithoutNotify(paletteFolder);
+                paletteFolderField.RegisterValueChangedCallback(evt =>
+                {
+                    paletteFolder = evt.newValue;
+                    UpdateCommandState();
+                });
+            }
 
-            createSkinButton = new ToolbarButton(CreateSkin) { text = "Create Skin" };
-            toolbar.Add(createSkinButton);
+            ToolbarSearchField searchField = rootVisualElement.Q<ToolbarSearchField>("search-field");
+            BindSearchField(searchField);
 
-            duplicateButton = new ToolbarButton(DuplicateSelected) { text = "Duplicate" };
-            deleteButton = new ToolbarButton(DeleteSelected) { text = "Delete" };
-            pingButton = new ToolbarButton(() => EditorGUIUtility.PingObject(selectedAsset)) { text = "Ping" };
-            revealButton = new ToolbarButton(() => Selection.activeObject = selectedAsset) { text = "Reveal" };
-            toolbar.Add(duplicateButton);
-            toolbar.Add(deleteButton);
-            toolbar.Add(pingButton);
-            toolbar.Add(revealButton);
+            treeView = rootVisualElement.Q<TreeView>("skin-tree");
+            ConfigureTreeView(treeView);
 
-            VisualElement spacer = new VisualElement();
-            spacer.style.flexGrow = 1f;
-            toolbar.Add(spacer);
+            detailsPane = rootVisualElement.Q<ScrollView>("details-pane");
 
-            Label folderLabel = new Label("Palette Folder");
-            folderLabel.style.marginRight = 4f;
-            toolbar.Add(folderLabel);
+            BindPreviewControls();
+            BindCreationFooter();
 
-            paletteFolderField = new TextField();
-            paletteFolderField.SetValueWithoutNotify(paletteFolder);
-            paletteFolderField.style.width = 300f;
-            paletteFolderField.RegisterValueChangedCallback(evt => paletteFolder = evt.newValue);
-            toolbar.Add(paletteFolderField);
-
-            return toolbar;
+            VisualElement previewContent = rootVisualElement.Q<VisualElement>("preview-content");
+            if (previewContent != null)
+            {
+                previewElement = new GPUISkinPreviewElement();
+                previewContent.Add(previewElement);
+            }
         }
 
-        private VisualElement BuildSidebar()
+        private UIToolkitButton BindToolbarButton(string elementName, System.Action action)
         {
-            VisualElement sidebar = new VisualElement();
-            sidebar.AddToClassList("gpui-skin-studio-sidebar");
+            UIToolkitButton button = rootVisualElement.Q<UIToolkitButton>(elementName);
+            if (button != null)
+                button.clicked += action;
+            return button;
+        }
 
-            ToolbarSearchField searchField = new ToolbarSearchField();
-            searchField.style.marginTop = 4f;
-            searchField.style.marginLeft = 4f;
-            searchField.style.marginRight = 4f;
+        private void BindCreationFooter()
+        {
+            createKindField = rootVisualElement.Q<EnumField>("create-kind-field");
+            if (createKindField != null)
+            {
+                createKindField.Init(createKind);
+                createKindField.SetValueWithoutNotify(createKind);
+                createKindField.RegisterValueChangedCallback(evt =>
+                {
+                    createKind = (GPUISkinStudioAssetKind)evt.newValue;
+                    UpdateCommandState();
+                });
+            }
+
+            parentSkinField = rootVisualElement.Q<ObjectField>("parent-skin-field");
+            if (parentSkinField != null)
+            {
+                parentSkinField.objectType = typeof(GPUIComponentSkin);
+                parentSkinField.allowSceneObjects = false;
+                parentSkinField.SetValueWithoutNotify(parentSkin);
+                parentSkinField.RegisterValueChangedCallback(evt => parentSkin = evt.newValue as GPUIComponentSkin);
+            }
+
+            createFolderLabel = rootVisualElement.Q<Label>("create-folder-label");
+            createSkinFooterButton = rootVisualElement.Q<UIToolkitButton>("create-skin-footer-button");
+            if (createSkinFooterButton != null)
+                createSkinFooterButton.clicked += CreateSkin;
+
+            createDerivedFooterButton = rootVisualElement.Q<UIToolkitButton>("create-derived-footer-button");
+            if (createDerivedFooterButton != null)
+            {
+                createDerivedFooterButton.clicked += () =>
+                {
+                    if (!(selectedAsset is GPUIComponentSkin selectedSkin))
+                        return;
+
+                    parentSkin = selectedSkin;
+                    parentSkinField?.SetValueWithoutNotify(parentSkin);
+                    CreateSkin();
+                };
+            }
+
+            createPaletteFooterButton = rootVisualElement.Q<UIToolkitButton>("create-palette-footer-button");
+            if (createPaletteFooterButton != null)
+                createPaletteFooterButton.clicked += CreatePalette;
+        }
+
+        private void BindSearchField(ToolbarSearchField searchField)
+        {
+            if (searchField == null)
+                return;
+
+            searchField.SetValueWithoutNotify(search);
             searchField.RegisterValueChangedCallback(evt =>
             {
                 search = evt.newValue;
                 RefreshTree(selectedAsset);
             });
-            sidebar.Add(searchField);
-
-            treeView = new TreeView
-            {
-                selectionType = SelectionType.Single,
-                virtualizationMethod = CollectionVirtualizationMethod.FixedHeight,
-                fixedItemHeight = 22f,
-                makeItem = MakeTreeItem,
-                bindItem = BindTreeItem
-            };
-            treeView.style.flexGrow = 1f;
-            treeView.selectionChanged += OnTreeSelectionChanged;
-            sidebar.Add(treeView);
-
-            return sidebar;
         }
 
-        private VisualElement BuildPreviewPane()
+        private void ConfigureTreeView(TreeView view)
         {
-            VisualElement pane = new VisualElement();
-            pane.AddToClassList("gpui-skin-studio-preview-pane");
+            if (view == null)
+                return;
 
-            VisualElement controls = new VisualElement();
-            controls.AddToClassList("gpui-skin-studio-preview-controls");
+            view.selectionType = SelectionType.Single;
+            view.virtualizationMethod = CollectionVirtualizationMethod.FixedHeight;
+            view.fixedItemHeight = 22f;
+            view.makeItem = MakeTreeItem;
+            view.bindItem = BindTreeItem;
+            view.style.flexGrow = 1f;
+            view.selectionChanged -= OnTreeSelectionChanged;
+            view.selectionChanged += OnTreeSelectionChanged;
+        }
 
-            EnumField stateField = new EnumField(previewState);
-            stateField.style.width = 125f;
-            stateField.RegisterValueChangedCallback(evt =>
+        private void BindPreviewControls()
+        {
+            EnumField stateField = rootVisualElement.Q<EnumField>("preview-state-field");
+            if (stateField != null)
             {
-                previewState = (GPUIState)evt.newValue;
-                RefreshPreview();
-            });
-            controls.Add(stateField);
+                stateField.Init(previewState);
+                stateField.SetValueWithoutNotify(previewState);
+                stateField.RegisterValueChangedCallback(evt =>
+                {
+                    previewState = (GPUIState)evt.newValue;
+                    RefreshPreview();
+                });
+            }
 
-            UIToolkitToggle backgroundToggle = new UIToolkitToggle("Background");
-            backgroundToggle.SetValueWithoutNotify(previewBackground);
-            backgroundToggle.RegisterValueChangedCallback(evt =>
+            UIToolkitToggle backgroundToggle = rootVisualElement.Q<UIToolkitToggle>("preview-background-toggle");
+            if (backgroundToggle != null)
             {
-                previewBackground = evt.newValue;
-                RefreshPreview();
-            });
-            controls.Add(backgroundToggle);
+                backgroundToggle.SetValueWithoutNotify(previewBackground);
+                backgroundToggle.RegisterValueChangedCallback(evt =>
+                {
+                    previewBackground = evt.newValue;
+                    RefreshPreview();
+                });
+            }
 
-            UIToolkitSlider scaleSlider = new UIToolkitSlider(0.5f, 1.5f);
-            scaleSlider.label = "Scale";
-            scaleSlider.SetValueWithoutNotify(previewScale);
-            scaleSlider.style.width = 140f;
-            scaleSlider.RegisterValueChangedCallback(evt =>
+            UIToolkitSlider scaleSlider = rootVisualElement.Q<UIToolkitSlider>("preview-scale-slider");
+            if (scaleSlider != null)
             {
-                previewScale = evt.newValue;
-                RefreshPreview();
-            });
-            controls.Add(scaleSlider);
+                scaleSlider.lowValue = 0.5f;
+                scaleSlider.highValue = 1.5f;
+                scaleSlider.SetValueWithoutNotify(previewScale);
+                scaleSlider.RegisterValueChangedCallback(evt =>
+                {
+                    previewScale = evt.newValue;
+                    RefreshPreview();
+                });
+            }
 
-            UIToolkitButton themeBoardButton = new UIToolkitButton(() => CreateThemeBoard(CurrentPalette())) { text = "Open Scene Theme Board" };
-            controls.Add(themeBoardButton);
-            pane.Add(controls);
-
-            previewElement = new GPUISkinPreviewElement();
-            pane.Add(previewElement);
-            return pane;
+            UIToolkitButton themeBoardButton = rootVisualElement.Q<UIToolkitButton>("theme-board-button");
+            if (themeBoardButton != null)
+                themeBoardButton.clicked += () => CreateThemeBoard(CurrentPalette());
         }
 
         private VisualElement MakeTreeItem()
@@ -334,14 +378,12 @@ namespace RedCorp.GPUI.Editor
         {
             parent.Add(Title("GPUI Skin Studio"));
             parent.Add(new HelpBox("Create or select a palette. Palettes own GPUI skins in their folder and subfolders.", HelpBoxMessageType.Info));
-            DrawPaletteCreation(parent);
         }
 
         private void DrawGroupDetails(VisualElement parent, GPUISkinStudioNode node)
         {
             parent.Add(Title(GPUISkinStudioAssetIndex.GetGroupName(node.Kind)));
             parent.Add(Muted("Folder: " + node.Folder));
-            DrawSkinCreation(parent, node.Kind);
         }
 
         private void DrawPaletteDetails(VisualElement parent, GPUISkinPalette palette)
@@ -363,8 +405,6 @@ namespace RedCorp.GPUI.Editor
             actions.Add(new UIToolkitButton(() => ApplyPaletteToSelection(palette)) { text = "Apply Palette To Selection" });
             actions.Add(new UIToolkitButton(() => CreateThemeBoard(palette)) { text = "Open Scene Theme Board" });
             parent.Add(actions);
-
-            DrawPaletteCreation(parent);
         }
 
         private void DrawAssetDetails(VisualElement parent, Object asset)
@@ -378,60 +418,46 @@ namespace RedCorp.GPUI.Editor
                 RefreshPreview();
             });
             parent.Add(inspector);
-            DrawSkinCreation(parent, createKind);
-        }
-
-        private void DrawPaletteCreation(VisualElement parent)
-        {
-            parent.Add(Title("Create Palette"));
-            TextField folder = new TextField("Output Folder");
-            folder.SetValueWithoutNotify(paletteFolder);
-            folder.RegisterValueChangedCallback(evt =>
-            {
-                paletteFolder = evt.newValue;
-                if (paletteFolderField != null)
-                    paletteFolderField.SetValueWithoutNotify(paletteFolder);
-                UpdateCommandState();
-            });
-            parent.Add(folder);
-
-            UIToolkitButton button = new UIToolkitButton(CreatePalette) { text = "Create Full Starter Palette" };
-            button.SetEnabled(IsValidAssetsFolder(paletteFolder));
-            parent.Add(button);
-        }
-
-        private void DrawSkinCreation(VisualElement parent, GPUISkinStudioAssetKind defaultKind)
-        {
-            parent.Add(Title("Create Skin"));
-
-            createKind = GPUISkinStudioAssetIndex.CanCreate(defaultKind) ? defaultKind : createKind;
-            createKindField = new EnumField("Type", createKind);
-            createKindField.RegisterValueChangedCallback(evt =>
-            {
-                createKind = (GPUISkinStudioAssetKind)evt.newValue;
-                UpdateCommandState();
-            });
-            parent.Add(createKindField);
-
-            parentSkinField = new ObjectField("Parent Component Skin")
-            {
-                objectType = typeof(GPUIComponentSkin),
-                allowSceneObjects = false,
-                value = parentSkin
-            };
-            parentSkinField.RegisterValueChangedCallback(evt => parentSkin = evt.newValue as GPUIComponentSkin);
-            parent.Add(parentSkinField);
-
-            parent.Add(Muted("Folder: " + CurrentCreateFolder()));
-
-            UIToolkitButton button = new UIToolkitButton(CreateSkin) { text = "Create In Selected Folder" };
-            button.SetEnabled(CanCreateSkin());
-            parent.Add(button);
+            DrawPaletteDefaultActions(parent, asset);
         }
 
         private void RefreshPreview()
         {
             previewElement?.SetTarget(PreviewTarget(), previewState, previewBackground, previewScale);
+        }
+
+        private void DrawPaletteDefaultActions(VisualElement parent, Object asset)
+        {
+            GPUISkinPalette palette = CurrentPalette();
+            if (palette == null || !CanAssignAsPaletteDefault(asset))
+                return;
+
+            VisualElement row = Row();
+            UIToolkitButton button = new UIToolkitButton(() =>
+            {
+                if (GPUISkinStudioAssetCreator.AssignAsPaletteDefault(palette, asset))
+                {
+                    RefreshIndex();
+                    RefreshTree(asset);
+                    RefreshPreview();
+                }
+            })
+            {
+                text = "Set As Palette Default"
+            };
+            row.Add(button);
+            parent.Add(row);
+        }
+
+        private static bool CanAssignAsPaletteDefault(Object asset)
+        {
+            return asset is GPUIColorTokenSet ||
+                   asset is GPUITypographySet ||
+                   asset is GPUIShapeStyle ||
+                   asset is GPUITextSkin ||
+                   asset is GPUIButtonSkin ||
+                   asset is GPUIInputSkin ||
+                   asset is GPUIWindowSkin;
         }
 
         private Object PreviewTarget()
@@ -495,6 +521,23 @@ namespace RedCorp.GPUI.Editor
             return GPUISkinStudioAssetIndex.CanCreate(createKind) && IsValidAssetsFolder(CurrentCreateFolder());
         }
 
+        private static System.Type KindType(GPUISkinStudioAssetKind kind)
+        {
+            switch (kind)
+            {
+                case GPUISkinStudioAssetKind.ComponentSkin:
+                    return typeof(GPUIComponentSkin);
+                case GPUISkinStudioAssetKind.ButtonSkin:
+                    return typeof(GPUIButtonSkin);
+                case GPUISkinStudioAssetKind.InputSkin:
+                    return typeof(GPUIInputSkin);
+                case GPUISkinStudioAssetKind.WindowSkin:
+                    return typeof(GPUIWindowSkin);
+                default:
+                    return typeof(Object);
+            }
+        }
+
         private string CurrentCreateFolder()
         {
             if (selection != null && selection.IsGroup)
@@ -514,10 +557,21 @@ namespace RedCorp.GPUI.Editor
         {
             bool hasAsset = selectedAsset != null;
             createSkinButton?.SetEnabled(CanCreateSkin());
+            createSkinFooterButton?.SetEnabled(CanCreateSkin());
+            createPaletteFooterButton?.SetEnabled(IsValidAssetsFolder(paletteFolder));
+            createDerivedFooterButton?.SetEnabled(
+                selectedAsset is GPUIComponentSkin &&
+                GPUISkinStudioAssetIndex.CanCreate(createKind) &&
+                typeof(GPUIComponentSkin).IsAssignableFrom(KindType(createKind)));
             duplicateButton?.SetEnabled(hasAsset);
             deleteButton?.SetEnabled(hasAsset);
             pingButton?.SetEnabled(hasAsset);
             revealButton?.SetEnabled(hasAsset);
+
+            if (createKindField != null)
+                createKindField.SetValueWithoutNotify(createKind);
+            if (createFolderLabel != null)
+                createFolderLabel.text = "Folder: " + CurrentCreateFolder();
         }
 
         private static bool IsValidAssetsFolder(string folder)
@@ -583,6 +637,19 @@ namespace RedCorp.GPUI.Editor
                 string path = AssetDatabase.GUIDToAssetPath(guids[i]);
                 if (path.EndsWith("Editor/SkinStudio/SkinStudioWindow.uss", System.StringComparison.Ordinal))
                     return AssetDatabase.LoadAssetAtPath<StyleSheet>(path);
+            }
+
+            return null;
+        }
+
+        private static VisualTreeAsset LoadLayout()
+        {
+            string[] guids = AssetDatabase.FindAssets(LayoutName + " t:VisualTreeAsset");
+            for (int i = 0; i < guids.Length; i++)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guids[i]);
+                if (path.EndsWith("Editor/SkinStudio/SkinStudioWindow.uxml", System.StringComparison.Ordinal))
+                    return AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(path);
             }
 
             return null;
