@@ -8,7 +8,9 @@ namespace GPUI
     /// <summary>
     /// Lightweight vector 2D line shape for UGUI.
     /// - Thick polyline (open or closed)
-    /// - Optional rounded corners at joints (without moving the points)
+    /// - Optional rounded corners at joints (visual only, does not move the points)
+    /// - Optional rounded end-caps (open lines only)
+    /// - Optional outline (by drawing a wider line behind the fill), with Inside/Center/Outside placement
     /// - Optional soft shadow (offset + size + softness)
     ///
     /// Drop this onto a GameObject in place of an Image, and
@@ -17,6 +19,13 @@ namespace GPUI
     [RequireComponent(typeof(CanvasRenderer))]
     public class UiShapeLine : MaskableGraphic
     {
+        public enum OutlinePosition
+        {
+            Inside,
+            Center,
+            Outside
+        }
+
         [Header("Line")]
         [TabGroup("Settings", "Shape", SdfIconType.Activity)]
         [Tooltip("Local-space points of the line (in RectTransform space).")]
@@ -45,10 +54,34 @@ namespace GPUI
         private bool useRoundedCorners = true;
 
         [TabGroup("Settings", "Shape", SdfIconType.BoundingBoxCircles)]
-        [Tooltip("Segments used to approximate each rounded corner.")]
+        [Tooltip("Round the line start/end caps (open lines only).")]
+        [SerializeField]
+        private bool useRoundedCaps = true;
+
+        [TabGroup("Settings", "Shape", SdfIconType.BoundingBoxCircles)]
+        [Tooltip("Segments used to approximate each rounded corner/cap.")]
         [Range(2, 24)]
         [SerializeField]
         private int cornerSegments = 8;
+
+        [TabGroup("Settings", "Outline", SdfIconType.BorderOuter)]
+        [SerializeField]
+        private bool useOutline = false;
+
+        [TabGroup("Settings", "Outline", SdfIconType.BorderOuter)]
+        [Tooltip("Outline thickness in pixels.")]
+        [Min(0f)]
+        [SerializeField]
+        private float outlineThickness = 2f;
+
+        [TabGroup("Settings", "Outline", SdfIconType.BorderOuter)]
+        [Tooltip("Where the outline is placed relative to the line thickness.")]
+        [SerializeField]
+        private OutlinePosition outlinePosition = OutlinePosition.Outside;
+
+        [TabGroup("Settings", "Outline", SdfIconType.BorderOuter)]
+        [SerializeField]
+        private Color outlineColor = Color.black;
 
         [TabGroup("Settings", "Shadow", SdfIconType.Subtract)]
         [SerializeField]
@@ -81,116 +114,106 @@ namespace GPUI
         [SerializeField]
         private Color shadowColor = new Color(0f, 0f, 0f, 0.5f);
 
+        // Reusable buffers to avoid allocations
+        private Vector2[] _tangents;
+        private Vector2[] _normals;
+
         #region Public API
 
         public List<Vector2> Points
         {
             get => points;
-            set
-            {
-                points = value;
-                SetVerticesDirty();
-            }
+            set { points = value; SetVerticesDirty(); }
         }
 
         public float Thickness
         {
             get => thickness;
-            set
-            {
-                thickness = Mathf.Max(0.1f, value);
-                SetVerticesDirty();
-            }
+            set { thickness = Mathf.Max(0.1f, value); SetVerticesDirty(); }
         }
 
         public bool Closed
         {
             get => closed;
-            set
-            {
-                closed = value;
-                SetVerticesDirty();
-            }
+            set { closed = value; SetVerticesDirty(); }
         }
 
         public bool UseRoundedCorners
         {
             get => useRoundedCorners;
-            set
-            {
-                useRoundedCorners = value;
-                SetVerticesDirty();
-            }
+            set { useRoundedCorners = value; SetVerticesDirty(); }
+        }
+
+        public bool UseRoundedCaps
+        {
+            get => useRoundedCaps;
+            set { useRoundedCaps = value; SetVerticesDirty(); }
         }
 
         public int CornerSegments
         {
             get => cornerSegments;
-            set
-            {
-                cornerSegments = Mathf.Clamp(value, 2, 24);
-                SetVerticesDirty();
-            }
+            set { cornerSegments = Mathf.Clamp(value, 2, 24); SetVerticesDirty(); }
+        }
+
+        public bool UseOutline
+        {
+            get => useOutline;
+            set { useOutline = value; SetVerticesDirty(); }
+        }
+
+        public float OutlineThickness
+        {
+            get => outlineThickness;
+            set { outlineThickness = Mathf.Max(0f, value); SetVerticesDirty(); }
+        }
+
+        public OutlinePosition OutlinePlacement
+        {
+            get => outlinePosition;
+            set { outlinePosition = value; SetVerticesDirty(); }
+        }
+
+        public Color OutlineColor
+        {
+            get => outlineColor;
+            set { outlineColor = value; SetVerticesDirty(); }
         }
 
         public bool UseShadow
         {
             get => useShadow;
-            set
-            {
-                useShadow = value;
-                SetVerticesDirty();
-            }
+            set { useShadow = value; SetVerticesDirty(); }
         }
 
         public Vector2 ShadowOffset
         {
             get => shadowOffset;
-            set
-            {
-                shadowOffset = value;
-                SetVerticesDirty();
-            }
+            set { shadowOffset = value; SetVerticesDirty(); }
         }
 
         public float ShadowSize
         {
             get => shadowSize;
-            set
-            {
-                shadowSize = Mathf.Max(0f, value);
-                SetVerticesDirty();
-            }
+            set { shadowSize = Mathf.Max(0f, value); SetVerticesDirty(); }
         }
 
         public float ShadowSoftness
         {
             get => shadowSoftness;
-            set
-            {
-                shadowSoftness = Mathf.Max(0f, value);
-                SetVerticesDirty();
-            }
+            set { shadowSoftness = Mathf.Max(0f, value); SetVerticesDirty(); }
         }
 
         public int ShadowSteps
         {
             get => shadowSteps;
-            set
-            {
-                shadowSteps = Mathf.Clamp(value, 1, 8);
-                SetVerticesDirty();
-            }
+            set { shadowSteps = Mathf.Clamp(value, 1, 8); SetVerticesDirty(); }
         }
 
         public Color ShadowCol
         {
             get => shadowColor;
-            set
-            {
-                shadowColor = value;
-                SetVerticesDirty();
-            }
+            set { shadowColor = value; SetVerticesDirty(); }
         }
 
         #endregion
@@ -212,11 +235,12 @@ namespace GPUI
         protected override void OnValidate()
         {
             base.OnValidate();
-            thickness      = Mathf.Max(0.1f, thickness);
+            thickness = Mathf.Max(0.1f, thickness);
+            outlineThickness = Mathf.Max(0f, outlineThickness);
             cornerSegments = Mathf.Clamp(cornerSegments, 2, 24);
-            shadowSize     = Mathf.Max(0f, shadowSize);
+            shadowSize = Mathf.Max(0f, shadowSize);
             shadowSoftness = Mathf.Max(0f, shadowSoftness);
-            shadowSteps    = Mathf.Clamp(shadowSteps, 1, 8);
+            shadowSteps = Mathf.Clamp(shadowSteps, 1, 8);
             SetVerticesDirty();
         }
 #endif
@@ -227,6 +251,30 @@ namespace GPUI
 
             if (points == null || points.Count < 2 || thickness <= 0f)
                 return;
+
+            EnsureBuffers(points.Count);
+
+            bool roundedCorners = useRoundedCorners && cornerSegments >= 2;
+            bool roundedCaps = useRoundedCaps && cornerSegments >= 2;
+
+            // Compute visual width for shadow (include outline expansion when outline is Center/Outside)
+            float visualWidth = thickness;
+            if (useOutline && outlineThickness > 0f && outlineColor.a > 0f)
+            {
+                switch (outlinePosition)
+                {
+                    case OutlinePosition.Center:
+                        visualWidth = thickness + outlineThickness;
+                        break;
+                    case OutlinePosition.Outside:
+                        visualWidth = thickness + 2f * outlineThickness;
+                        break;
+                    case OutlinePosition.Inside:
+                    default:
+                        visualWidth = thickness;
+                        break;
+                }
+            }
 
             // SHADOW FIRST
             if (useShadow && shadowColor.a > 0f)
@@ -241,21 +289,96 @@ namespace GPUI
                     float alphaFactor = 1f - t;
                     Color col = new Color(shadowColor.r, shadowColor.g, shadowColor.b, shadowColor.a * alphaFactor);
 
-                    float width = thickness + extra * 2f;
+                    float width = visualWidth + extra * 2f;
 
-                    AddPolylineWithRoundedCorners(vh, points, width, col, shadowOffset, closed, useRoundedCorners, cornerSegments);
+                    AddPolyline(
+                        vh,
+                        points,
+                        width,
+                        col,
+                        shadowOffset,
+                        closed,
+                        roundedCorners,
+                        roundedCaps,
+                        cornerSegments,
+                        _tangents,
+                        _normals);
                 }
             }
 
-            // MAIN LINE
-            AddPolylineWithRoundedCorners(vh, points, thickness, color, Vector2.zero, closed, useRoundedCorners, cornerSegments);
+            // OUTLINE (behind fill)
+            float fillWidth = thickness;
+            if (useOutline && outlineThickness > 0f && outlineColor.a > 0f)
+            {
+                float outlineWidth;
+                switch (outlinePosition)
+                {
+                    case OutlinePosition.Inside:
+                        outlineWidth = thickness;
+                        fillWidth = thickness - 2f * outlineThickness;
+                        break;
+
+                    case OutlinePosition.Center:
+                        outlineWidth = thickness + outlineThickness;
+                        fillWidth = thickness;
+                        break;
+
+                    case OutlinePosition.Outside:
+                    default:
+                        outlineWidth = thickness + 2f * outlineThickness;
+                        fillWidth = thickness;
+                        break;
+                }
+
+                if (outlineWidth > 0.0001f)
+                {
+                    AddPolyline(
+                        vh,
+                        points,
+                        outlineWidth,
+                        outlineColor,
+                        Vector2.zero,
+                        closed,
+                        roundedCorners,
+                        roundedCaps,
+                        cornerSegments,
+                        _tangents,
+                        _normals);
+                }
+            }
+
+            // FILL (on top)
+            if (fillWidth > 0.0001f && color.a > 0f)
+            {
+                AddPolyline(
+                    vh,
+                    points,
+                    fillWidth,
+                    color,
+                    Vector2.zero,
+                    closed,
+                    roundedCorners,
+                    roundedCaps,
+                    cornerSegments,
+                    _tangents,
+                    _normals);
+            }
         }
 
         #endregion
 
         #region Geometry Helpers
 
-        private static void AddPolylineWithRoundedCorners(
+        private void EnsureBuffers(int count)
+        {
+            if (_tangents == null || _tangents.Length != count)
+                _tangents = new Vector2[count];
+
+            if (_normals == null || _normals.Length != count)
+                _normals = new Vector2[count];
+        }
+
+        private static void AddPolyline(
             VertexHelper vh,
             List<Vector2> pts,
             float width,
@@ -263,7 +386,10 @@ namespace GPUI
             Vector2 offset,
             bool closed,
             bool roundedCorners,
-            int cornerSegments)
+            bool roundedCaps,
+            int cornerSegments,
+            Vector2[] tangents,
+            Vector2[] normals)
         {
             int count = pts.Count;
             if (count < 2 || width <= 0f)
@@ -272,45 +398,46 @@ namespace GPUI
             Color32 c32 = col;
             float halfWidth = width * 0.5f;
 
-            int vertStart = vh.currentVertCount;
-            int segmentCount = closed ? count : count - 1;
+            int segmentCount = closed ? count : (count - 1);
 
-            // Precompute directions & normals for each point
-            Vector2[] tangents = new Vector2[count];
-            Vector2[] normals = new Vector2[count];
-
+            // Compute per-point tangents/normals
             for (int i = 0; i < count; i++)
             {
-                Vector2 pPrev, pNext;
+                int prev = i - 1;
+                int next = i + 1;
 
-                if (i == 0)
+                if (closed)
                 {
-                    pPrev = closed ? pts[count - 1] : pts[0];
-                    pNext = pts[1];
-                }
-                else if (i == count - 1)
-                {
-                    pPrev = pts[count - 2];
-                    pNext = closed ? pts[0] : pts[count - 1];
+                    if (prev < 0) prev = count - 1;
+                    if (next >= count) next = 0;
                 }
                 else
                 {
-                    pPrev = pts[i - 1];
-                    pNext = pts[i + 1];
+                    prev = Mathf.Clamp(prev, 0, count - 1);
+                    next = Mathf.Clamp(next, 0, count - 1);
                 }
 
-                Vector2 dir = (pNext - pPrev);
-                if (dir.sqrMagnitude < 0.0001f)
-                    dir = Vector2.right;
+                Vector2 pPrev = pts[prev];
+                Vector2 pNext = pts[next];
+
+                Vector2 dir = pNext - pPrev;
+                if (dir.sqrMagnitude < 1e-8f)
+                {
+                    Vector2 d0 = (i + 1 < count) ? (pts[i + 1] - pts[i]) : Vector2.right;
+                    Vector2 d1 = (i - 1 >= 0) ? (pts[i] - pts[i - 1]) : Vector2.right;
+                    dir = (d0.sqrMagnitude > d1.sqrMagnitude) ? d0 : d1;
+                    if (dir.sqrMagnitude < 1e-8f)
+                        dir = Vector2.right;
+                }
 
                 dir.Normalize();
                 tangents[i] = dir;
-
-                Vector2 n = new Vector2(-dir.y, dir.x);
-                normals[i] = n;
+                normals[i] = new Vector2(-dir.y, dir.x);
             }
 
-            // Create two verts per point for the ribbon (butt joins)
+            // Base ribbon: two verts per point
+            int vertStart = vh.currentVertCount;
+
             UIVertex v = UIVertex.simpleVert;
             v.color = c32;
 
@@ -319,16 +446,11 @@ namespace GPUI
                 Vector2 p = pts[i] + offset;
                 Vector2 n = normals[i] * halfWidth;
 
-                // left
-                v.position = p - n;
-                vh.AddVert(v);
-
-                // right
-                v.position = p + n;
-                vh.AddVert(v);
+                v.position = p - n; vh.AddVert(v); // left
+                v.position = p + n; vh.AddVert(v); // right
             }
 
-            // Triangles between segments (simple ribbon)
+            // Stitch quads
             for (int i = 0; i < segmentCount; i++)
             {
                 int i0 = i;
@@ -339,115 +461,155 @@ namespace GPUI
                 int v2 = vertStart + i1 * 2;
                 int v3 = vertStart + i1 * 2 + 1;
 
-                // quad: v0-v2-v1, v2-v3-v1
                 vh.AddTriangle(v0, v2, v1);
                 vh.AddTriangle(v2, v3, v1);
             }
 
-            // Optional corner rounding (visual only – does not move path points)
-            if (!roundedCorners || cornerSegments < 2)
+            // Rounded joins (outer corner fan)
+            if (roundedCorners)
+            {
+                int start = closed ? 0 : 1;
+                int end = closed ? count : (count - 1);
+
+                for (int i = start; i < end; i++)
+                {
+                    int prev = i - 1;
+                    int next = i + 1;
+
+                    if (closed)
+                    {
+                        if (prev < 0) prev = count - 1;
+                        if (next >= count) next = 0;
+                    }
+
+                    Vector2 p0 = pts[prev];
+                    Vector2 p1 = pts[i];
+                    Vector2 p2 = pts[next];
+
+                    Vector2 inDir = p1 - p0;
+                    Vector2 outDir = p2 - p1;
+
+                    float inLen = inDir.magnitude;
+                    float outLen = outDir.magnitude;
+                    if (inLen < 1e-4f || outLen < 1e-4f)
+                        continue;
+
+                    inDir /= inLen;
+                    outDir /= outLen;
+
+                    float dot = Vector2.Dot(inDir, outDir);
+                    if (dot > 0.9995f)
+                        continue;
+
+                    float cross = inDir.x * outDir.y - inDir.y * outDir.x;
+                    if (Mathf.Abs(cross) < 1e-5f)
+                        continue;
+
+                    bool leftTurn = cross > 0f;
+
+                    // left normals
+                    Vector2 nIn = new Vector2(-inDir.y, inDir.x);
+                    Vector2 nOut = new Vector2(-outDir.y, outDir.x);
+
+                    // FIX: pick the OUTSIDE (convex) side normals
+                    // - left turn => outside is RIGHT => -leftNormal
+                    // - right turn => outside is LEFT  => +leftNormal
+                    Vector2 outerN0 = leftTurn ? -nIn : nIn;
+                    Vector2 outerN1 = leftTurn ? -nOut : nOut;
+
+                    float a0 = Mathf.Atan2(outerN0.y, outerN0.x);
+                    float a1 = Mathf.Atan2(outerN1.y, outerN1.x);
+
+                    if (leftTurn)
+                    {
+                        // sweep CCW
+                        if (a1 < a0) a1 += Mathf.PI * 2f;
+                    }
+                    else
+                    {
+                        // sweep CW
+                        if (a1 > a0) a1 -= Mathf.PI * 2f;
+                    }
+
+                    float step = (a1 - a0) / cornerSegments;
+
+                    Vector2 center = p1 + offset;
+
+                    int centerIndex = vh.currentVertCount;
+                    v.position = center;
+                    vh.AddVert(v);
+
+                    int arcStart = vh.currentVertCount;
+                    for (int s = 0; s <= cornerSegments; s++)
+                    {
+                        float a = a0 + step * s;
+                        Vector2 dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+                        v.position = center + dir * halfWidth;
+                        vh.AddVert(v);
+                    }
+
+                    for (int s = 0; s < cornerSegments; s++)
+                    {
+                        vh.AddTriangle(centerIndex, arcStart + s, arcStart + s + 1);
+                    }
+                }
+            }
+
+            // Rounded caps (open only)
+            if (roundedCaps && !closed)
+            {
+                AddRoundCap(vh, pts, 0, +1, halfWidth, c32, offset, cornerSegments, isStart: true);
+                AddRoundCap(vh, pts, count - 1, -1, halfWidth, c32, offset, cornerSegments, isStart: false);
+            }
+        }
+
+        private static void AddRoundCap(
+            VertexHelper vh,
+            List<Vector2> pts,
+            int index,
+            int neighborStep,
+            float radius,
+            Color32 col,
+            Vector2 offset,
+            int segments,
+            bool isStart)
+        {
+            int nIndex = index + neighborStep;
+            if (nIndex < 0 || nIndex >= pts.Count)
                 return;
 
-            int startIndex = closed ? 0 : 1;
-            int endIndex   = closed ? count : count - 1;
+            Vector2 p = pts[index] + offset;
+            Vector2 dir = (pts[nIndex] - pts[index]);
+            if (dir.sqrMagnitude < 1e-8f)
+                dir = Vector2.right;
+            dir.Normalize();
 
-            for (int i = startIndex; i < endIndex - 1; i++)
+            Vector2 capDir = isStart ? -dir : dir;
+            float baseAngle = Mathf.Atan2(capDir.y, capDir.x);
+
+            float a0 = baseAngle - Mathf.PI * 0.5f;
+            float a1 = baseAngle + Mathf.PI * 0.5f;
+            float step = (a1 - a0) / segments;
+
+            UIVertex v = UIVertex.simpleVert;
+            v.color = col;
+
+            int centerIndex = vh.currentVertCount;
+            v.position = p;
+            vh.AddVert(v);
+
+            int arcStart = vh.currentVertCount;
+            for (int s = 0; s <= segments; s++)
             {
-                int prevIndex = (i - 1 + count) % count;
-                int currIndex = i;
-                int nextIndex = (i + 1) % count;
+                float a = a0 + step * s;
+                Vector2 d = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+                v.position = p + d * radius;
+                vh.AddVert(v);
+            }
 
-                // For open polyline, skip rounding at ends
-                if (!closed && (currIndex == 0 || currIndex == count - 1))
-                    continue;
-
-                Vector2 p0 = pts[prevIndex];
-                Vector2 p1 = pts[currIndex];
-                Vector2 p2 = pts[nextIndex];
-
-                Vector2 v0 = (p1 - p0);
-                Vector2 v1 = (p2 - p1);
-                float len0 = v0.magnitude;
-                float len1 = v1.magnitude;
-
-                if (len0 < 1e-4f || len1 < 1e-4f)
-                    continue;
-
-                Vector2 d0 = v0 / len0; // incoming
-                Vector2 d1 = v1 / len1; // outgoing
-
-                // If almost straight, no need to round
-                float dot = Vector2.Dot(d0, d1);
-                if (dot > 0.999f)
-                    continue;
-
-                // Turn direction
-                float cross = d0.x * d1.y - d0.y * d1.x;
-                if (Mathf.Abs(cross) < 1e-4f)
-                    continue; // nearly colinear
-
-                bool leftTurn = cross > 0f;
-
-                // Outer normals for each segment
-                Vector2 leftNormal0 = new Vector2(-d0.y, d0.x);
-                Vector2 leftNormal1 = new Vector2(-d1.y, d1.x);
-
-                Vector2 nOut0 = leftTurn ? leftNormal0 : -leftNormal0;
-                Vector2 nOut1 = leftTurn ? leftNormal1 : -leftNormal1;
-
-                // Outer edge directions at this joint
-                float ang0 = Mathf.Atan2(nOut0.y, nOut0.x);
-                float ang1 = Mathf.Atan2(nOut1.y, nOut1.x);
-
-                // Adjust ang1 so we go the correct way around the outside of the corner
-                if (leftTurn)
-                {
-                    // CCW
-                    if (ang1 < ang0)
-                        ang1 += 2f * Mathf.PI;
-                }
-                else
-                {
-                    // CW
-                    if (ang1 > ang0)
-                        ang1 -= 2f * Mathf.PI;
-                }
-
-                float totalAngle = ang1 - ang0;
-                float step = totalAngle / cornerSegments;
-
-                // We build a fan rooted at the joint center, overlapping the band,
-                // but visually rounding the outer corner.
-                Vector2 center = p1 + offset;
-                int centerVertIndex = vh.currentVertCount;
-
-                // Center vertex (at joint center)
-                UIVertex cv = UIVertex.simpleVert;
-                cv.color = c32;
-                cv.position = center;
-                vh.AddVert(cv);
-
-                // Arc vertices on the outer edge
-                int firstArcIndex = vh.currentVertCount;
-                UIVertex av = UIVertex.simpleVert;
-                av.color = c32;
-
-                for (int s = 0; s <= cornerSegments; s++)
-                {
-                    float a = ang0 + step * s;
-                    Vector2 dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
-                    av.position = center + dir * halfWidth;
-                    vh.AddVert(av);
-                }
-
-                // Fan triangles
-                for (int s = 0; s < cornerSegments; s++)
-                {
-                    int i0v = centerVertIndex;
-                    int i1v = firstArcIndex + s;
-                    int i2v = firstArcIndex + s + 1;
-                    vh.AddTriangle(i0v, i1v, i2v);
-                }
+            for (int s = 0; s < segments; s++)
+            {
+                vh.AddTriangle(centerIndex, arcStart + s, arcStart + s + 1);
             }
         }
 

@@ -1,0 +1,29 @@
+{
+    "name": "GPUI.Tests.Runtime",
+    "rootNamespace": "RedCorp.GPUI.Tests",
+    "references": [
+        "GPUI.Core",
+        "GPUI.Skins",
+        "GPUI.Shapes",
+        "GPUI.Components",
+        "GPUI.Layout",
+        "GPUI.Navigation",
+        "Unity.TextMeshPro",
+        "Unity.ugui",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

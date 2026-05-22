@@ -1,0 +1,100 @@
+.gpui-skin-studio-root {
+    flex-grow: 1;
+    background-color: #18191d;
+}
+
+.gpui-skin-studio-toolbar {
+    height: 30px;
+    flex-direction: row;
+    align-items: center;
+    padding-left: 6px;
+    padding-right: 6px;
+    border-bottom-width: 1px;
+    border-bottom-color: #30333a;
+}
+
+.gpui-skin-studio-body {
+    flex-grow: 1;
+    flex-direction: row;
+}
+
+.gpui-skin-studio-sidebar {
+    min-width: 240px;
+    max-width: 360px;
+    width: 280px;
+    border-right-width: 1px;
+    border-right-color: #30333a;
+}
+
+.gpui-skin-studio-details {
+    min-width: 360px;
+    flex-grow: 1;
+    padding: 10px;
+}
+
+.gpui-skin-studio-preview-pane {
+    min-width: 380px;
+    width: 460px;
+    border-left-width: 1px;
+    border-left-color: #30333a;
+}
+
+.gpui-skin-studio-preview-controls {
+    flex-direction: row;
+    align-items: center;
+    padding: 6px;
+    border-bottom-width: 1px;
+    border-bottom-color: #30333a;
+}
+
+.gpui-tree-row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.gpui-tree-icon {
+    width: 16px;
+    height: 16px;
+    margin-right: 4px;
+}
+
+.gpui-skin-preview {
+    flex-grow: 1;
+}
+
+.gpui-preview-section {
+    margin: 10px;
+    padding: 10px;
+}
+
+.gpui-preview-header {
+    color: #f4f6fb;
+    -unity-font-style: bold;
+    font-size: 14px;
+    margin-bottom: 8px;
+}
+
+.gpui-preview-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.gpui-preview-card {
+    margin-right: 8px;
+    margin-bottom: 8px;
+}
+
+.gpui-preview-muted {
+    color: #a9afbc;
+    font-size: 11px;
+}
+
+.gpui-preview-swatch {
+    width: 56px;
+    height: 34px;
+    border-radius: 5px;
+    border-width: 1px;
+    border-color: #3b3e46;
+    margin-bottom: 4px;
+}

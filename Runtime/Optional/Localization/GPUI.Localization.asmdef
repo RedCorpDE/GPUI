@@ -1,0 +1,25 @@
+{
+  "name": "GPUI.Localization",
+  "rootNamespace": "RedCorp.GPUI",
+  "references": [
+    "GPUI.Components",
+    "Unity.Localization"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "GPUI_LOCALIZATION"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.unity.localization",
+      "expression": "1.0.0",
+      "define": "GPUI_HAS_LOCALIZATION"
+    }
+  ],
+  "noEngineReferences": false
+}

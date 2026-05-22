@@ -1,0 +1,22 @@
+{
+  "name": "GPUI.Css.Editor",
+  "rootNamespace": "RedCorp.GPUI.Editor",
+  "references": [
+    "GPUI.Core",
+    "GPUI.Skins",
+    "GPUI.Layout",
+    "GPUI.Components",
+    "Unity.TextMeshPro"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

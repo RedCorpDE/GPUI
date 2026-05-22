@@ -1,36 +1,64 @@
 {
-  "name": "com.red.gpui-system",
-  "version": "2.0.21-Pre-Release",
-  "displayName": "GPUI-System",
+  "name": "com.redcorp.gpui",
+  "version": "1.0.0-pre.1",
+  "displayName": "GPUI - Designer UI Framework for UGUI",
+  "description": "A modular, designer-friendly UGUI/TMP framework with skinnable components, procedural shapes, flex-style layout, live previews, and CSS-to-skin import.",
   "type": "tool",
   "unity": "2022.3",
   "hideInEditor": false,
   "keywords": [
-    "GPUI",
-    "UI"
+    "UI",
+    "UGUI",
+    "TextMeshPro",
+    "Skin",
+    "Theme",
+    "Menu",
+    "HUD",
+    "Layout",
+    "CSS",
+    "Designer"
   ],
   "author": {
-    "name": "Niko \"Red\" Becker"
+    "name": "RedCorp"
   },
   "dependencies": {
-    "com.unity.burst": "1.6.0",
-    "com.unity.collections": "1.5.1",
-    "com.unity.mathematics": "1.0.1",
-    "com.unity.ugui": "2.0.0",
-    "com.hextantstudios.utilities": "https://github.com/hextantstudios/com.hextantstudios.utilities.git",
-    "com.annulusgames.lit-motion": "https://github.com/annulusgames/LitMotion.git?path=src/LitMotion/Assets/LitMotion",
-    "com.unity.vectorgraphics": "2.0.0-preview.25"
+    "com.unity.ugui": "2.0.0"
   },
   "samples": [
     {
       "displayName": "Base Content",
-      "description": "Contains base prefabs + skins",
+      "description": "Base GPUI prefabs, skins, palettes, and shape styles.",
       "path": "Samples~/Base"
     },
     {
-      "displayName": "Icons",
-      "description": "Contains FluentUI Icons. Roughly 5000 Icons, this will take some time to import!",
-      "path": "Samples~/Icons"
+      "displayName": "Main Menu",
+      "description": "A complete skinnable main menu sample.",
+      "path": "Samples~/MainMenu"
+    },
+    {
+      "displayName": "Pause Menu",
+      "description": "A pause menu with windows, modals, and back handling.",
+      "path": "Samples~/PauseMenu"
+    },
+    {
+      "displayName": "Settings Menu",
+      "description": "A settings screen using toggles, sliders, tabs, dropdowns, and layout presets.",
+      "path": "Samples~/SettingsMenu"
+    },
+    {
+      "displayName": "Card Game HUD",
+      "description": "A game UI sample with panels, tooltips, context menus, and responsive layout.",
+      "path": "Samples~/CardGameHUD"
+    },
+    {
+      "displayName": "Runtime Theme Switching",
+      "description": "Demonstrates switching GPUI palettes at runtime.",
+      "path": "Samples~/RuntimeThemes"
+    },
+    {
+      "displayName": "CSS Imported Theme",
+      "description": "A sample theme generated from the supported GPUI CSS subset.",
+      "path": "Samples~/CssImportedTheme"
     }
   ]
 }

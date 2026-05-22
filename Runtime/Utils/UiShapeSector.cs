@@ -9,7 +9,7 @@ namespace GPUI
     /// Circular sector / donut-slice shape for UGUI.
     /// - Sector defined by start angle + arc angle (0-360)
     /// - Inner radius 0 => full pie slice, >0 => donut
-    /// - Optional outline ring
+    /// - Optional outline stroke (outer arc + optional inner arc + radial edges)
     /// - Optional soft shadow
     ///
     /// Drop this onto a GameObject in place of an Image.
@@ -17,6 +17,13 @@ namespace GPUI
     [RequireComponent(typeof(CanvasRenderer))]
     public class UiShapeSector : MaskableGraphic
     {
+        public enum OutlinePosition
+        {
+            Inside,
+            Center,
+            Outside
+        }
+
         [Header("Sector")]
         [TabGroup("Settings", "Shape", SdfIconType.PieChart)]
         [Tooltip("Fill color of the sector (independent from outline and shadow).")]
@@ -62,6 +69,11 @@ namespace GPUI
         [Min(0f)]
         [SerializeField]
         private float outlineThickness = 2f;
+
+        [TabGroup("Settings", "Outline", SdfIconType.BorderOuter)]
+        [Tooltip("Where the outline is placed relative to the sector boundary.")]
+        [SerializeField]
+        private OutlinePosition outlinePosition = OutlinePosition.Center;
 
         [TabGroup("Settings", "Outline", SdfIconType.BorderOuter)]
         [SerializeField]
@@ -148,6 +160,12 @@ namespace GPUI
             set { outlineThickness = Mathf.Max(0f, value); SetVerticesDirty(); }
         }
 
+        public OutlinePosition OutlinePlacement
+        {
+            get => outlinePosition;
+            set { outlinePosition = value; SetVerticesDirty(); }
+        }
+
         public Color OutlineColor
         {
             get => outlineColor;
@@ -209,16 +227,16 @@ namespace GPUI
         protected override void OnValidate()
         {
             base.OnValidate();
-            segments        = Mathf.Clamp(segments, 3, 128);
+            segments = Mathf.Clamp(segments, 3, 128);
             outlineThickness = Mathf.Max(0f, outlineThickness);
-            shadowSize      = Mathf.Max(0f, shadowSize);
-            shadowSoftness  = Mathf.Max(0f, shadowSoftness);
-            shadowSteps     = Mathf.Clamp(shadowSteps, 1, 8);
-            outerRadius     = Mathf.Clamp01(outerRadius);
-            innerRadius     = Mathf.Clamp01(innerRadius);
-            arcAngle        = Mathf.Clamp(arcAngle, 0f, 360f);
+            shadowSize = Mathf.Max(0f, shadowSize);
+            shadowSoftness = Mathf.Max(0f, shadowSoftness);
+            shadowSteps = Mathf.Clamp(shadowSteps, 1, 8);
+            outerRadius = Mathf.Clamp01(outerRadius);
+            innerRadius = Mathf.Clamp01(innerRadius);
+            arcAngle = Mathf.Clamp(arcAngle, 0f, 360f);
+            startAngle = Mathf.Repeat(startAngle, 360f);
 
-            // Ensure the built-in Graphic color does not tint our geometry.
             if (color != Color.white)
                 color = Color.white;
 
@@ -237,13 +255,16 @@ namespace GPUI
                 color = Color.white;
 
             Rect rect = GetPixelAdjustedRect();
+            if (rect.width <= 0f || rect.height <= 0f)
+                return;
+
             Vector2 center = rect.center;
             float halfMin = Mathf.Min(rect.width, rect.height) * 0.5f;
 
             float outerR = halfMin * outerRadius;
             float innerR = Mathf.Clamp01(innerRadius) * outerR;
 
-            int segCount = Mathf.Max(3, segments);
+            int segCount = Mathf.Clamp(segments, 3, 128);
 
             // SHADOW (behind)
             if (useShadow && shadowColor.a > 0f)
@@ -270,13 +291,10 @@ namespace GPUI
             // FILL
             AddFilledSector(vh, center, innerR, outerR, startAngle, arcAngle, fillColor, segCount);
 
-            // OUTLINE
-            if (useOutline && outlineThickness > 0f)
+            // OUTLINE (stroke around the boundary, not a “fat sector”)
+            if (useOutline && outlineThickness > 0f && outlineColor.a > 0f)
             {
-                float outerOutlineR = outerR + outlineThickness * 0.5f;
-                float innerOutlineR = Mathf.Max(0f, innerR - outlineThickness * 0.5f);
-
-                AddSectorOutline(vh, center, innerOutlineR, outerOutlineR, startAngle, arcAngle, outlineColor, segCount);
+                AddSectorStrokeOutline(vh, center, innerR, outerR, startAngle, arcAngle, outlineThickness, outlinePosition, outlineColor, segCount);
             }
         }
 
@@ -301,12 +319,11 @@ namespace GPUI
 
             float endDeg = startDeg + arcDeg;
             float startRad = startDeg * Mathf.Deg2Rad;
-            float endRad   = endDeg   * Mathf.Deg2Rad;
+            float endRad = endDeg * Mathf.Deg2Rad;
 
             int segCount = Mathf.Max(1, segments);
             float step = (endRad - startRad) / segCount;
 
-            int startIndex = vh.currentVertCount;
             UIVertex v = UIVertex.simpleVert;
             v.color = c32;
 
@@ -314,6 +331,8 @@ namespace GPUI
 
             if (!hasInner)
             {
+                int startIndex = vh.currentVertCount;
+
                 // Fan from center
                 v.position = center;
                 vh.AddVert(v);
@@ -339,7 +358,6 @@ namespace GPUI
                 // Donut sector band between inner and outer radius
                 int outerStart = vh.currentVertCount;
 
-                // Outer arc
                 for (int i = 0; i <= segCount; i++)
                 {
                     float ang = startRad + step * i;
@@ -350,7 +368,6 @@ namespace GPUI
 
                 int innerStart = vh.currentVertCount;
 
-                // Inner arc
                 for (int i = 0; i <= segCount; i++)
                 {
                     float ang = startRad + step * i;
@@ -372,49 +389,162 @@ namespace GPUI
             }
         }
 
-        private static void AddSectorOutline(
+        private static void AddSectorStrokeOutline(
             VertexHelper vh,
             Vector2 center,
             float innerR,
             float outerR,
             float startDeg,
             float arcDeg,
+            float thickness,
+            OutlinePosition position,
             Color col,
             int segments)
         {
-            if (arcDeg <= 0f || outerR <= 0f)
+            if (arcDeg <= 0f || outerR <= 0f || thickness <= 0f)
                 return;
 
             Color32 c32 = col;
 
-            float endDeg = startDeg + arcDeg;
+            bool isFullCircle = arcDeg >= 359.999f;
+
             float startRad = startDeg * Mathf.Deg2Rad;
-            float endRad   = endDeg   * Mathf.Deg2Rad;
+            float endRad = isFullCircle
+                ? (startRad + Mathf.PI * 2f)
+                : ((startDeg + arcDeg) * Mathf.Deg2Rad);
 
             int segCount = Mathf.Max(1, segments);
-            float step = (endRad - startRad) / segCount;
 
-            float inner = Mathf.Max(0f, innerR);
-            float outer = Mathf.Max(inner, outerR);
+            // --- Outer boundary stroke (always exists) ---
+            ComputeOuterBoundaryStrokeRadii(outerR, thickness, position, out float outerStrokeInner, out float outerStrokeOuter);
+            AddArcBand(vh, center, outerStrokeInner, outerStrokeOuter, startRad, endRad, c32, segCount, isFullCircle);
+
+            // --- Inner boundary stroke (only if donut) ---
+            if (innerR > 0f)
+            {
+                ComputeInnerBoundaryStrokeRadii(innerR, thickness, position, out float innerStrokeInner, out float innerStrokeOuter);
+
+                // If the stroke reaches/passes the center, it just becomes a filled inner-ish band; still valid.
+                AddArcBand(vh, center, innerStrokeInner, innerStrokeOuter, startRad, endRad, c32, segCount, isFullCircle);
+            }
+
+            // --- Radial edges (only if not full circle, and arc is not tiny) ---
+            if (!isFullCircle && arcDeg > 0.0001f)
+            {
+                float endEdgeRad = endRad;
+
+                // Start edge: inside is to the LEFT of the ray (CCW side)
+                AddRadialStroke(vh, center, innerR, outerR, startRad, thickness, position, insideIsLeft: true, c32);
+
+                // End edge: inside is to the RIGHT of the ray (CW side)
+                AddRadialStroke(vh, center, innerR, outerR, endEdgeRad, thickness, position, insideIsLeft: false, c32);
+            }
+        }
+
+        private static void ComputeOuterBoundaryStrokeRadii(float outerR, float thickness, OutlinePosition pos, out float rInner, out float rOuter)
+        {
+            float t = Mathf.Max(0f, thickness);
+
+            switch (pos)
+            {
+                case OutlinePosition.Inside:
+                    rOuter = outerR;
+                    rInner = Mathf.Max(0f, outerR - t);
+                    break;
+
+                case OutlinePosition.Outside:
+                    rInner = outerR;
+                    rOuter = outerR + t;
+                    break;
+
+                default: // Center
+                    rInner = Mathf.Max(0f, outerR - t * 0.5f);
+                    rOuter = outerR + t * 0.5f;
+                    break;
+            }
+
+            if (rOuter < rInner) (rInner, rOuter) = (rOuter, rInner);
+        }
+
+        private static void ComputeInnerBoundaryStrokeRadii(float innerR, float thickness, OutlinePosition pos, out float rInner, out float rOuter)
+        {
+            // Inner boundary normal points towards the CENTER (into the hole).
+            // For "Inside" we want the stroke on the fill side (away from center): [innerR, innerR + t]
+            // For "Outside" we want it into the hole: [innerR - t, innerR]
+            float t = Mathf.Max(0f, thickness);
+
+            switch (pos)
+            {
+                case OutlinePosition.Inside:
+                    rInner = innerR;
+                    rOuter = innerR + t;
+                    break;
+
+                case OutlinePosition.Outside:
+                    rInner = Mathf.Max(0f, innerR - t);
+                    rOuter = innerR;
+                    break;
+
+                default: // Center
+                    rInner = Mathf.Max(0f, innerR - t * 0.5f);
+                    rOuter = innerR + t * 0.5f;
+                    break;
+            }
+
+            if (rOuter < rInner) (rInner, rOuter) = (rOuter, rInner);
+        }
+
+        /// <summary>
+        /// Draws a band between radii rInner..rOuter along an arc.
+        /// This is used for the outer/inner arc strokes.
+        /// </summary>
+        private static void AddArcBand(
+            VertexHelper vh,
+            Vector2 center,
+            float rInner,
+            float rOuter,
+            float startRad,
+            float endRad,
+            Color32 col,
+            int segments,
+            bool wrapFullCircle)
+        {
+            rInner = Mathf.Max(0f, rInner);
+            rOuter = Mathf.Max(0f, rOuter);
+
+            if (rOuter <= 0f || rOuter <= rInner)
+                return;
+
+            int segCount = Mathf.Max(1, segments);
+
+            float total = endRad - startRad;
+            if (wrapFullCircle)
+                total = Mathf.PI * 2f;
+
+            float step = total / segCount;
 
             UIVertex v = UIVertex.simpleVert;
-            v.color = c32;
+            v.color = col;
 
             int outerStart = vh.currentVertCount;
+
+            // Outer arc
             for (int i = 0; i <= segCount; i++)
             {
                 float ang = startRad + step * i;
                 Vector2 dir = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang));
-                v.position = center + dir * outer;
+                v.position = center + dir * rOuter;
                 vh.AddVert(v);
             }
 
             int innerStart = vh.currentVertCount;
+
+            // Inner arc
             for (int i = 0; i <= segCount; i++)
             {
                 float ang = startRad + step * i;
                 Vector2 dir = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang));
-                v.position = center + dir * inner;
+                v.position = center + dir * rInner;
                 vh.AddVert(v);
             }
 
@@ -428,6 +558,66 @@ namespace GPUI
                 vh.AddTriangle(o0, o1, i0);
                 vh.AddTriangle(o1, i1, i0);
             }
+        }
+
+        /// <summary>
+        /// Draws a stroke along a radial edge of the sector (a rectangle oriented along the ray).
+        /// insideIsLeft:
+        /// - true for start edge (sector interior is CCW/left of the ray)
+        /// - false for end edge   (sector interior is CW/right of the ray)
+        /// </summary>
+        private static void AddRadialStroke(
+            VertexHelper vh,
+            Vector2 center,
+            float innerR,
+            float outerR,
+            float angleRad,
+            float thickness,
+            OutlinePosition position,
+            bool insideIsLeft,
+            Color32 col)
+        {
+            float t = Mathf.Max(0f, thickness);
+            if (t <= 0f)
+                return;
+
+            float r0 = Mathf.Max(0f, innerR);
+            float r1 = Mathf.Max(r0, outerR);
+
+            Vector2 d = new Vector2(Mathf.Cos(angleRad), Mathf.Sin(angleRad)); // along ray (unit)
+            Vector2 perpL = new Vector2(-d.y, d.x); // left of ray (unit)
+
+            Vector2 insideDir = insideIsLeft ? perpL : -perpL;
+
+            float half = t * 0.5f;
+            float centerShift =
+                position == OutlinePosition.Inside ? +half :
+                position == OutlinePosition.Outside ? -half :
+                0f;
+
+            Vector2 offset = insideDir * centerShift;
+
+            Vector2 p0 = center + d * r0;
+            Vector2 p1 = center + d * r1;
+
+            // Build quad around the shifted center line
+            Vector2 n = insideDir; // unit
+            Vector2 a = p0 + offset + n * half;
+            Vector2 b = p1 + offset + n * half;
+            Vector2 c = p1 + offset - n * half;
+            Vector2 d0 = p0 + offset - n * half;
+
+            int start = vh.currentVertCount;
+            UIVertex v = UIVertex.simpleVert;
+            v.color = col;
+
+            v.position = a; vh.AddVert(v);
+            v.position = b; vh.AddVert(v);
+            v.position = c; vh.AddVert(v);
+            v.position = d0; vh.AddVert(v);
+
+            vh.AddTriangle(start + 0, start + 1, start + 2);
+            vh.AddTriangle(start + 2, start + 3, start + 0);
         }
 
         #endregion
