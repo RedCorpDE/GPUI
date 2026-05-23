@@ -3,6 +3,8 @@
     "rootNamespace": "RedCorp.GPUI.Tests",
     "references": [
         "GPUI.Core",
+        "GPUI.SkinKeys",
+        "GPUI.Palettes",
         "GPUI.Skins",
         "GPUI.Shapes",
         "GPUI.Components",

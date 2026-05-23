@@ -3,6 +3,7 @@
   "rootNamespace": "RedCorp.GPUI",
   "references": [
     "GPUI.Core",
+    "GPUI.SkinKeys",
     "Unity.TextMeshPro"
   ],
   "includePlatforms": [],

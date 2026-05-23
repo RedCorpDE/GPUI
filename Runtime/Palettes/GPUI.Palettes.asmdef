@@ -1,0 +1,18 @@
+{
+  "name": "GPUI.Palettes",
+  "rootNamespace": "RedCorp.GPUI",
+  "references": [
+    "GPUI.SkinKeys",
+    "GPUI.Skins",
+    "Unity.TextMeshPro"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
