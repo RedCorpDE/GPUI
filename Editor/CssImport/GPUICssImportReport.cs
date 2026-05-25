@@ -1,92 +1,77 @@
 using System.Collections.Generic;
-using System.Text;
 
 namespace RedCorp.GPUI.Editor
 {
+    public enum GPUICssImportMappingStatus
+    {
+        Mapped,
+        Unmapped,
+        Unsupported
+    }
+
+    public enum GPUICssImportValueKind
+    {
+        Raw,
+        Color,
+        Float
+    }
+
     public sealed class GPUICssImportReport
     {
-        private readonly List<string> generatedAssets = new List<string>();
-        private readonly List<string> unsupported = new List<string>();
-        private readonly List<string> warnings = new List<string>();
+        private readonly List<GPUICssImportEntry> entries = new List<GPUICssImportEntry>();
 
-        public int RuleCount { get; set; }
-        public int VariableCount { get; set; }
-        public int ClassRuleCount { get; set; }
-        public int FlexRuleCount { get; set; }
+        public IReadOnlyList<GPUICssImportEntry> Entries => entries;
+        public int MappedCount { get; private set; }
+        public int UnmappedCount { get; private set; }
+        public int UnsupportedCount { get; private set; }
 
-        public IReadOnlyList<string> GeneratedAssets => generatedAssets;
-        public IReadOnlyList<string> Unsupported => unsupported;
-        public IReadOnlyList<string> Warnings => warnings;
-        public bool HasIssues => unsupported.Count > 0 || warnings.Count > 0;
-
-        public void AddGeneratedAsset(string path)
+        public void Add(GPUICssImportEntry entry)
         {
-            if (!string.IsNullOrEmpty(path))
-                generatedAssets.Add(path);
-        }
-
-        public void AddUnsupported(string message)
-        {
-            if (!string.IsNullOrEmpty(message))
-                unsupported.Add(message);
-        }
-
-        public void AddWarning(string message)
-        {
-            if (!string.IsNullOrEmpty(message))
-                warnings.Add(message);
-        }
-
-        public string ToPreviewText()
-        {
-            StringBuilder builder = new StringBuilder();
-            builder.AppendLine("GPUI CSS Import Preview");
-            builder.AppendLine($"Rules: {RuleCount}");
-            builder.AppendLine($"Variables: {VariableCount}");
-            builder.AppendLine($"Class skins: {ClassRuleCount}");
-            builder.AppendLine($"Flex layout presets: {FlexRuleCount}");
-            builder.AppendLine();
-
-            if (generatedAssets.Count > 0)
+            entries.Add(entry);
+            switch (entry.Status)
             {
-                builder.AppendLine("Assets to generate:");
-                for (int i = 0; i < generatedAssets.Count; i++)
-                    builder.AppendLine("  - " + generatedAssets[i]);
-                builder.AppendLine();
+                case GPUICssImportMappingStatus.Mapped:
+                    MappedCount++;
+                    break;
+                case GPUICssImportMappingStatus.Unsupported:
+                    UnsupportedCount++;
+                    break;
+                default:
+                    UnmappedCount++;
+                    break;
             }
-
-            if (warnings.Count > 0)
-            {
-                builder.AppendLine("Warnings:");
-                for (int i = 0; i < warnings.Count; i++)
-                    builder.AppendLine("  - " + warnings[i]);
-                builder.AppendLine();
-            }
-
-            if (unsupported.Count > 0)
-            {
-                builder.AppendLine("Unsupported CSS skipped:");
-                for (int i = 0; i < unsupported.Count; i++)
-                    builder.AppendLine("  - " + unsupported[i]);
-                builder.AppendLine();
-            }
-
-            if (!HasIssues)
-                builder.AppendLine("No unsupported properties or invalid values detected.");
-
-            return builder.ToString();
         }
     }
 
-    public readonly struct GPUICssImportResult
+    public readonly struct GPUICssImportEntry
     {
-        public GPUICssImportResult(GPUISkinPalette palette, GPUICssImportReport report)
+        public GPUICssImportEntry(
+            string source,
+            string name,
+            string rawValue,
+            GPUICssImportMappingStatus status,
+            GPUICssImportValueKind valueKind,
+            string mappedToken,
+            string parsedValue,
+            string affectedAsset = "")
         {
-            Palette = palette;
-            Report = report;
+            Source = source;
+            Name = name;
+            RawValue = rawValue;
+            Status = status;
+            ValueKind = valueKind;
+            MappedToken = mappedToken;
+            ParsedValue = parsedValue;
+            AffectedAsset = affectedAsset;
         }
 
-        public GPUISkinPalette Palette { get; }
-        public GPUICssImportReport Report { get; }
+        public string Source { get; }
+        public string Name { get; }
+        public string RawValue { get; }
+        public GPUICssImportMappingStatus Status { get; }
+        public GPUICssImportValueKind ValueKind { get; }
+        public string MappedToken { get; }
+        public string ParsedValue { get; }
+        public string AffectedAsset { get; }
     }
 }

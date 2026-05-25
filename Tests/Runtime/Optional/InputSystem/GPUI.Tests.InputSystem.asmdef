@@ -1,0 +1,31 @@
+{
+  "name": "GPUI.Tests.InputSystem",
+  "rootNamespace": "RedCorp.GPUI.Tests",
+  "references": [
+    "GPUI.Core",
+    "GPUI.InputSystem",
+    "Unity.InputSystem",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS",
+    "GPUI_ENABLE_INPUT_SYSTEM"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.unity.inputsystem",
+      "expression": "1.0.0",
+      "define": "GPUI_ENABLE_INPUT_SYSTEM"
+    }
+  ],
+  "noEngineReferences": false
+}

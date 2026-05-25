@@ -2,9 +2,9 @@
   "name": "GPUI.Skins",
   "rootNamespace": "RedCorp.GPUI",
   "references": [
-    "GPUI.Core",
     "GPUI.SkinKeys",
-    "Unity.TextMeshPro"
+    "GPUI.SkinBase",
+    "GPUI.Palettes"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

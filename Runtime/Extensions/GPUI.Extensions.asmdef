@@ -1,0 +1,23 @@
+{
+  "name": "GPUI.Extensions",
+  "rootNamespace": "RedCorp.GPUI",
+  "references": [
+    "GPUI.Core",
+    "GPUI.Palettes",
+    "GPUI.Graphics",
+    "GPUI.Elements",
+    "GPUI.Motion",
+    "GPUI.Windows",
+    "Unity.TextMeshPro",
+    "Unity.ugui"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

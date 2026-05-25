@@ -2,7 +2,7 @@
 
 This package is now treated as a greenfield implementation of the GPUI master plan.
 
-The previous package remains useful only as source material for:
+The previous rebuild1 package has been moved to `Legacy~/Rebuild1` and remains useful only as source material for:
 
 - procedural mesh generation algorithms, especially `GPUIShapeRect`, `GPUIShapeSector`, and related shape renderers;
 - Skin Studio workflow ideas and editor interaction patterns;
@@ -22,7 +22,9 @@ The first implemented layer follows Phase 1 of the roadmap:
 - default Skin bindings;
 - Skin Key replacement bindings;
 - resolver tests for parent fallback, child override, replacement, default Skin lookup, and parent cycle protection.
+- shared appearance data and the first greenfield Skin hierarchy;
+- clean procedural `GPUIShapeRect` and `GPUIShapeSector` renderers reintroduced without rebuild1 style dependencies.
 
 ## Compatibility Boundary
 
-The existing codebase still contains legacy modules while the new architecture is brought online. New work should prefer the greenfield namespaces, assets, and resolver model added under `Runtime/Palettes`, `Runtime/Palettes/SkinKeys`, and `Runtime/Skins/Base`.
+The active package should stay focused on greenfield modules while the new architecture is brought online. New work should prefer the greenfield namespaces, assets, and resolver model added under `Runtime/Palettes`, `Runtime/Palettes/SkinKeys`, `Runtime/Graphics`, `Runtime/Skins/Base`, and `Runtime/Skins`.

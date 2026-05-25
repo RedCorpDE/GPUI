@@ -1,40 +1,19 @@
 namespace RedCorp.GPUI
 {
-    public enum GPUIFlexDirection
+    public enum GPUILayoutMode
     {
-        Row,
-        Column
+        Horizontal,
+        Vertical,
+        Grid,
+        HorizontalWrap,
+        VerticalWrap
     }
 
-    public enum GPUIFlexWrap
-    {
-        NoWrap,
-        Wrap
-    }
-
-    public enum GPUIMainAlignment
+    public enum GPUILayoutAlignment
     {
         Start,
         Center,
         End,
-        SpaceBetween,
-        SpaceAround,
-        SpaceEvenly
-    }
-
-    public enum GPUICrossAlignment
-    {
-        Auto,
-        Start,
-        Center,
-        End,
-        Stretch
-    }
-
-    public enum GPUIChildSizeMode
-    {
-        Keep,
-        Control,
         Stretch
     }
 }

@@ -1,0 +1,25 @@
+{
+    "name": "GPUI.ThemeStudio.Editor",
+    "rootNamespace": "RedCorp.GPUI.ThemeStudio.Editor",
+    "references": [
+        "GPUI.Palettes",
+        "GPUI.SkinBase",
+        "GPUI.Skins",
+        "GPUI.Graphics",
+        "Unity.ugui",
+        "GPUI.Editor",
+        "GPUI.SkinKeys",
+        "GPUI.Core"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

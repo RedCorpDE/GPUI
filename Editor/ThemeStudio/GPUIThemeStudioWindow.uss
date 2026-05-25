@@ -1,0 +1,161 @@
+.gpui-theme-studio {
+    flex-grow: 1;
+    flex-direction: column;
+    background-color: #18191d;
+}
+
+.gpui-theme-studio__toolbar {
+    height: 30px;
+    flex-shrink: 0;
+    flex-direction: row;
+    align-items: center;
+    padding-left: 6px;
+    padding-right: 6px;
+    border-bottom-width: 1px;
+    border-bottom-color: #30333a;
+}
+
+.gpui-theme-studio__toolbar-spacer {
+    flex-grow: 1;
+}
+
+.gpui-theme-studio__toolbar-label {
+    margin-left: 8px;
+    margin-right: 4px;
+    color: #a9afbc;
+}
+
+.gpui-theme-studio__palette-name {
+    width: 220px;
+}
+
+.gpui-theme-studio__selected-palette {
+    width: 280px;
+}
+
+.gpui-theme-studio__body {
+    flex-grow: 1;
+    flex-direction: row;
+}
+
+.gpui-theme-studio__asset-tree {
+    min-width: 240px;
+    max-width: 380px;
+    width: 280px;
+    flex-shrink: 0;
+    border-right-width: 1px;
+    border-right-color: #30333a;
+    padding: 8px;
+}
+
+.gpui-theme-studio__main {
+    flex-grow: 1;
+    flex-direction: row;
+}
+
+.gpui-theme-studio__details-column {
+    min-width: 360px;
+    flex-grow: 1;
+}
+
+.gpui-theme-studio__details-scroll {
+    flex-grow: 1;
+    padding: 10px;
+}
+
+.gpui-theme-studio__preview {
+    min-width: 380px;
+    width: 440px;
+    border-left-width: 1px;
+    border-left-color: #30333a;
+}
+
+.gpui-theme-studio__preview-header {
+    flex-shrink: 0;
+    flex-direction: row;
+    align-items: center;
+    padding: 6px;
+    border-bottom-width: 1px;
+    border-bottom-color: #30333a;
+}
+
+.gpui-theme-studio__preview-title {
+    -unity-font-style: bold;
+    color: #f4f6fb;
+    margin-right: 8px;
+}
+
+.gpui-theme-studio__preview-skin {
+    flex-grow: 1;
+    min-width: 140px;
+    margin-right: 6px;
+}
+
+.gpui-theme-studio__preview-state {
+    width: 122px;
+    margin-right: 6px;
+}
+
+.gpui-theme-studio__preview-size {
+    width: 118px;
+    margin-right: 6px;
+}
+
+.gpui-theme-studio__preview-render {
+    flex-shrink: 0;
+}
+
+.gpui-theme-studio__preview-content {
+    flex-grow: 1;
+    padding: 10px;
+}
+
+.gpui-theme-studio__section-title {
+    -unity-font-style: bold;
+    color: #f4f6fb;
+    margin-top: 6px;
+    margin-bottom: 4px;
+}
+
+.gpui-theme-studio__subsection-title {
+    -unity-font-style: bold;
+    color: #a9afbc;
+    margin-top: 8px;
+    margin-bottom: 2px;
+    font-size: 11px;
+}
+
+.gpui-theme-studio__search-field {
+    width: 100%;
+    margin-bottom: 4px;
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.gpui-theme-studio__palette-list,
+.gpui-theme-studio__inspector-host {
+    flex-grow: 1;
+}
+
+.gpui-theme-studio__skin-list {
+    height: 150px;
+}
+
+.gpui-theme-studio__skin-key-list {
+    height: 120px;
+}
+
+.gpui-theme-studio__diagnostics-pane {
+    margin-top: 8px;
+}
+
+.gpui-theme-studio__skin-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-top: 4px;
+    margin-bottom: 6px;
+}
+
+.gpui-theme-studio__details-scroll Button {
+    margin-top: 4px;
+}

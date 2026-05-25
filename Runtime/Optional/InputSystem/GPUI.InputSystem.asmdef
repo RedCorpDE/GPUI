@@ -2,7 +2,7 @@
   "name": "GPUI.InputSystem",
   "rootNamespace": "RedCorp.GPUI",
   "references": [
-    "GPUI.Navigation",
+    "GPUI.Core",
     "Unity.InputSystem"
   ],
   "includePlatforms": [],
@@ -12,13 +12,13 @@
   "precompiledReferences": [],
   "autoReferenced": true,
   "defineConstraints": [
-    "GPUI_INPUT_SYSTEM"
+    "GPUI_ENABLE_INPUT_SYSTEM"
   ],
   "versionDefines": [
     {
       "name": "com.unity.inputsystem",
       "expression": "1.0.0",
-      "define": "GPUI_HAS_INPUT_SYSTEM"
+      "define": "GPUI_ENABLE_INPUT_SYSTEM"
     }
   ],
   "noEngineReferences": false

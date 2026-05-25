@@ -2,8 +2,11 @@
   "name": "GPUI.Localization",
   "rootNamespace": "RedCorp.GPUI",
   "references": [
-    "GPUI.Components",
-    "Unity.Localization"
+    "GPUI.Core",
+    "GPUI.Elements",
+    "Unity.Localization",
+    "Unity.TextMeshPro",
+    "GPUI.Palettes"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],
@@ -12,13 +15,13 @@
   "precompiledReferences": [],
   "autoReferenced": true,
   "defineConstraints": [
-    "GPUI_LOCALIZATION"
+    "GPUI_ENABLE_LOCALIZATION"
   ],
   "versionDefines": [
     {
       "name": "com.unity.localization",
       "expression": "1.0.0",
-      "define": "GPUI_HAS_LOCALIZATION"
+      "define": "GPUI_ENABLE_LOCALIZATION"
     }
   ],
   "noEngineReferences": false

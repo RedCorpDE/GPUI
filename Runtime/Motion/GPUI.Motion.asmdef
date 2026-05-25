@@ -1,0 +1,19 @@
+{
+  "name": "GPUI.Motion",
+  "rootNamespace": "RedCorp.GPUI",
+  "references": [
+    "GPUI.Core",
+    "GPUI.Graphics",
+    "GPUI.Elements",
+    "Unity.ugui"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

@@ -1,0 +1,33 @@
+{
+  "name": "GPUI.Tests.Localization",
+  "rootNamespace": "RedCorp.GPUI.Tests",
+  "references": [
+    "GPUI.Core",
+    "GPUI.Elements",
+    "GPUI.Localization",
+    "Unity.Localization",
+    "Unity.TextMeshPro",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS",
+    "GPUI_ENABLE_LOCALIZATION"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.unity.localization",
+      "expression": "1.0.0",
+      "define": "GPUI_ENABLE_LOCALIZATION"
+    }
+  ],
+  "noEngineReferences": false
+}

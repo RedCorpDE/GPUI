@@ -2,6 +2,9 @@
   "name": "GPUI.Core",
   "rootNamespace": "RedCorp.GPUI",
   "references": [
+    "GPUI.SkinBase",
+    "GPUI.Palettes",
+    "GPUI.SkinKeys",
     "Unity.ugui"
   ],
   "includePlatforms": [],

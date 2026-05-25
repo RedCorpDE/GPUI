@@ -2,6 +2,7 @@
   "name": "GPUI.Layout",
   "rootNamespace": "RedCorp.GPUI",
   "references": [
+    "GPUI.Palettes",
     "Unity.ugui"
   ],
   "includePlatforms": [],

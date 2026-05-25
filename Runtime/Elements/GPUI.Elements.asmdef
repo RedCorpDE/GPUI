@@ -1,0 +1,22 @@
+{
+  "name": "GPUI.Elements",
+  "rootNamespace": "RedCorp.GPUI",
+  "references": [
+    "GPUI.Core",
+    "GPUI.Palettes",
+    "GPUI.Skins",
+    "GPUI.Graphics",
+    "Unity.TextMeshPro",
+    "Unity.ugui",
+    "GPUI.SkinBase"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

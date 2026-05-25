@@ -1,0 +1,58 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="True">
+    <ui:VisualElement name="gpui-theme-studio-root" class="gpui-theme-studio">
+        <uie:Toolbar name="theme-studio-toolbar" class="gpui-theme-studio__toolbar">
+            <uie:ToolbarButton name="refresh-button" text="Refresh" />
+            <uie:ToolbarButton name="create-palette-button" text="Create Palette" />
+            <uie:ToolbarButton name="create-child-palette-button" text="Create Child" />
+            <uie:ToolbarButton name="ping-selected-button" text="Ping" />
+            <uie:ToolbarButton name="reveal-selected-button" text="Reveal" />
+            <ui:VisualElement name="toolbar-spacer" class="gpui-theme-studio__toolbar-spacer" />
+            <ui:Label text="Palette Name" class="gpui-theme-studio__toolbar-label" />
+            <ui:VisualElement name="palette-name-slot" class="gpui-theme-studio__palette-name" />
+            <ui:Label text="Selected" class="gpui-theme-studio__toolbar-label" />
+            <ui:VisualElement name="selected-palette-slot" class="gpui-theme-studio__selected-palette" />
+        </uie:Toolbar>
+        <ui:TwoPaneSplitView name="body-split" fixed-pane-index="0" fixed-pane-initial-dimension="280" orientation="Horizontal" class="gpui-theme-studio__body">
+            <ui:VisualElement name="asset-tree-slot" class="gpui-theme-studio__asset-tree">
+                <ui:Label text="Palette Assets" class="gpui-theme-studio__section-title" />
+                <ui:VisualElement name="palette-list-slot" class="gpui-theme-studio__palette-list" />
+                <ui:Label text="Managed Assets" class="gpui-theme-studio__section-title" />
+                <uie:ToolbarSearchField name="skin-search-field" class="gpui-theme-studio__search-field" />
+                <ui:Label text="Skins" class="gpui-theme-studio__subsection-title" />
+                <ui:VisualElement name="skin-list-slot" class="gpui-theme-studio__skin-list" />
+                <ui:Label text="Skin Keys" class="gpui-theme-studio__subsection-title" />
+                <uie:ToolbarSearchField name="skin-key-search-field" class="gpui-theme-studio__search-field" />
+                <ui:VisualElement name="skin-key-list-slot" class="gpui-theme-studio__skin-key-list" />
+            </ui:VisualElement>
+            <ui:TwoPaneSplitView name="main-split" fixed-pane-index="1" fixed-pane-initial-dimension="440" orientation="Horizontal" class="gpui-theme-studio__main">
+                <ui:VisualElement name="details-column" class="gpui-theme-studio__details-column">
+                    <ui:ScrollView name="details-scroll" mode="Vertical" class="gpui-theme-studio__details-scroll">
+                        <ui:Label text="Skin Assets" class="gpui-theme-studio__section-title" />
+                        <ui:VisualElement name="skin-creation-controls-slot" />
+                        <ui:Label text="Skin Keys / Replacements" class="gpui-theme-studio__section-title" />
+                        <ui:VisualElement name="replacement-controls-slot" />
+                        <ui:Label text="CSS Import" class="gpui-theme-studio__section-title" />
+                        <ui:VisualElement name="css-import-controls-slot" />
+                        <ui:Label text="Scene Selection" class="gpui-theme-studio__section-title" />
+                        <ui:VisualElement name="scene-element-controls-slot" />
+                        <ui:Label text="Inspector" class="gpui-theme-studio__section-title" />
+                        <ui:VisualElement name="inspector-target-slot" />
+                        <ui:VisualElement name="skin-edit-actions-slot" class="gpui-theme-studio__skin-actions" />
+                        <ui:VisualElement name="inspector-host-slot" class="gpui-theme-studio__inspector-host" />
+                        <ui:VisualElement name="diagnostics-pane" class="gpui-theme-studio__diagnostics-pane" />
+                    </ui:ScrollView>
+                </ui:VisualElement>
+                <ui:VisualElement name="preview-slot" class="gpui-theme-studio__preview">
+                    <ui:VisualElement name="preview-header" class="gpui-theme-studio__preview-header">
+                        <ui:Label text="Preview" class="gpui-theme-studio__preview-title" />
+                        <ui:VisualElement name="preview-skin-slot" class="gpui-theme-studio__preview-skin" />
+                        <ui:VisualElement name="preview-state-slot" class="gpui-theme-studio__preview-state" />
+                        <ui:VisualElement name="preview-size-slot" class="gpui-theme-studio__preview-size" />
+                        <ui:Button name="render-preview-button" text="Render" class="gpui-theme-studio__preview-render" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="preview-pane" class="gpui-theme-studio__preview-content" />
+                </ui:VisualElement>
+            </ui:TwoPaneSplitView>
+        </ui:TwoPaneSplitView>
+    </ui:VisualElement>
+</ui:UXML>

@@ -2,15 +2,16 @@
     "name": "GPUI.Editor",
     "rootNamespace": "RedCorp.GPUI.Editor",
     "references": [
-        "GPUI.Core",
+        "GPUI.SkinKeys",
+        "GPUI.SkinBase",
+        "GPUI.Palettes",
         "GPUI.Skins",
-        "GPUI.Shapes",
-        "GPUI.Components",
         "GPUI.Layout",
-        "GPUI.Navigation",
-        "GPUI.Animation",
+        "GPUI.Elements",
         "Unity.TextMeshPro",
-        "Unity.ugui"
+        "Unity.ugui",
+        "GPUI.Core",
+        "GPUI.Graphics"
     ],
     "includePlatforms": [
         "Editor"

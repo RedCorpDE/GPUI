@@ -27,42 +27,6 @@
   "dependencies": {
     "com.unity.ugui": "2.5.0"
   },
-  "samples": [
-    {
-      "displayName": "Base Content",
-      "description": "Base GPUI prefabs, skins, palettes, and shape styles.",
-      "path": "Samples~/Base"
-    },
-    {
-      "displayName": "Main Menu",
-      "description": "A complete skinnable main menu sample.",
-      "path": "Samples~/MainMenu"
-    },
-    {
-      "displayName": "Pause Menu",
-      "description": "A pause menu with windows, modals, and back handling.",
-      "path": "Samples~/PauseMenu"
-    },
-    {
-      "displayName": "Settings Menu",
-      "description": "A settings screen using toggles, sliders, tabs, dropdowns, and layout presets.",
-      "path": "Samples~/SettingsMenu"
-    },
-    {
-      "displayName": "Card Game HUD",
-      "description": "A game UI sample with panels, tooltips, context menus, and responsive layout.",
-      "path": "Samples~/CardGameHUD"
-    },
-    {
-      "displayName": "Runtime Theme Switching",
-      "description": "Demonstrates switching GPUI palettes at runtime.",
-      "path": "Samples~/RuntimeThemes"
-    },
-    {
-      "displayName": "CSS Imported Theme",
-      "description": "A sample theme generated from the supported GPUI CSS subset.",
-      "path": "Samples~/CssImportedTheme"
-    }
-  ],
+  "samples": [],
   "documentationUrl": "https://redcorp-studios.com/documentation/gpui"
 }

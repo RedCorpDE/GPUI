@@ -2,15 +2,19 @@
     "name": "GPUI.Tests.Editor",
     "rootNamespace": "RedCorp.GPUI.Tests.Editor",
     "references": [
-        "GPUI.Core",
+        "GPUI.SkinKeys",
+        "GPUI.SkinBase",
+        "GPUI.Palettes",
         "GPUI.Skins",
         "GPUI.Layout",
         "GPUI.Editor",
-        "GPUI.Css.Editor",
+        "GPUI.ThemeStudio.Editor",
+        "GPUI.Elements",
+        "Unity.TextMeshPro",
+        "Unity.ugui",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
-        "UnityEngine.UI",
-        "Unity.TextMeshPro"
+        "GPUI.Graphics"
     ],
     "includePlatforms": [
         "Editor"

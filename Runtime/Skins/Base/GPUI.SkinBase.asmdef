@@ -1,0 +1,16 @@
+{
+  "name": "GPUI.SkinBase",
+  "rootNamespace": "RedCorp.GPUI",
+  "references": [
+    "GPUI.SkinKeys"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
