@@ -1,0 +1,102 @@
+.gpui-root {
+    flex-grow: 1;
+    background-color: #202225;
+    color: #e8e8e8;
+}
+
+.gpui-toolbar {
+    height: 32px;
+}
+
+.gpui-body {
+    flex-grow: 1;
+    flex-direction: row;
+}
+
+.gpui-panel {
+    margin: 6px;
+    padding: 8px;
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-left-color: #3a3d42;
+    border-right-color: #3a3d42;
+    border-top-color: #3a3d42;
+    border-bottom-color: #3a3d42;
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+    border-bottom-left-radius: 6px;
+    border-bottom-right-radius: 6px;
+    background-color: #282b30;
+}
+
+.gpui-sidebar {
+    width: 240px;
+}
+
+.gpui-workbench {
+    flex-grow: 1;
+}
+
+.gpui-inspector {
+    width: 300px;
+}
+
+.gpui-preview {
+    width: 260px;
+}
+
+.gpui-title {
+    unity-font-style: bold;
+    margin-bottom: 6px;
+}
+
+.gpui-list {
+    min-height: 120px;
+    margin-bottom: 8px;
+}
+
+.gpui-scroll {
+    flex-grow: 1;
+}
+
+.gpui-token-row {
+    margin-bottom: 8px;
+    flex-direction: row;
+    align-items: flex-end;
+}
+
+.gpui-token-row > * {
+    margin-right: 6px;
+}
+
+.gpui-token-map-row {
+    flex-direction: row;
+    align-items: center;
+    min-height: 24px;
+    margin-bottom: 4px;
+}
+
+.gpui-token-map-label {
+    flex-grow: 1;
+}
+
+.gpui-preview-surface {
+    flex-grow: 1;
+    align-items: center;
+    justify-content: center;
+    background-color: #17191c;
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+    border-bottom-left-radius: 6px;
+    border-bottom-right-radius: 6px;
+}
+
+.gpui-validation {
+    min-height: 120px;
+    max-height: 180px;
+    margin: 6px;
+    padding: 8px;
+    background-color: #1c1e21;
+}

@@ -1,0 +1,103 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace RedCorp.GPUI.Runtime
+{
+    [ExecuteAlways]
+    [AddComponentMenu("RedCorp GPUI/Controls/Button")]
+    public sealed class UiButton : Button, IUiStyledElement
+    {
+        [SerializeField] private UiComponentStyleMode styleMode = UiComponentStyleMode.StyleAsset;
+        [SerializeField] private ButtonUiStyle authoredStyle;
+        [SerializeField] private UiButtonStyleData localStyle = new UiButtonStyleData();
+        [SerializeField] private UiRectShape background;
+        [SerializeField] private UiText label;
+        [SerializeField] private UiImage icon;
+        private UiTheme activeTheme;
+        private UiButtonStyleData effectiveStyle;
+        private SelectionState lastSelectionState = SelectionState.Normal;
+
+        public UiButtonStyleData LocalStyle => localStyle ?? (localStyle = new UiButtonStyleData());
+
+        protected override void OnEnable()
+        {
+            base.OnEnable();
+            RefreshThemeScope();
+            RefreshStyle();
+        }
+
+        public void RefreshThemeScope()
+        {
+            activeTheme = UiThemeLookup.FindActiveTheme(this, authoredStyle);
+        }
+
+        public void RefreshStyle()
+        {
+            ButtonUiStyle style = styleMode == UiComponentStyleMode.StyleAsset
+                ? UiStyleResolver.ResolveEffectiveStyle(authoredStyle, activeTheme)
+                : null;
+            effectiveStyle = style != null ? style.Data : LocalStyle;
+            ApplyState(lastSelectionState, true);
+        }
+
+        protected override void DoStateTransition(SelectionState state, bool instant)
+        {
+            base.DoStateTransition(state, instant);
+            lastSelectionState = state;
+            ApplyState(state, instant);
+        }
+
+        private void ApplyState(SelectionState state, bool instant)
+        {
+            if (effectiveStyle == null)
+                return;
+
+            UiButtonStateStyleData stateStyle = GetStateStyle(effectiveStyle, state);
+            if (background != null)
+                background.Apply(stateStyle.background, activeTheme);
+            if (label != null)
+                label.ApplyTextStyle(stateStyle.label, activeTheme);
+            if (icon != null)
+                icon.ApplyImageStyle(stateStyle.icon, activeTheme);
+
+            RectTransform targetTransform = transform as RectTransform;
+            if (targetTransform == null)
+                return;
+
+            Vector3 targetScale = Vector3.one * Mathf.Max(0.01f, stateStyle.scale <= 0f ? 1f : stateStyle.scale);
+            if (instant || !Application.isPlaying || effectiveStyle.transitionDuration <= 0f)
+                targetTransform.localScale = targetScale;
+            else
+                UiTweenRunner.PlayScale(targetTransform, targetScale, effectiveStyle.transitionDuration, effectiveStyle.transitionCurve);
+        }
+
+        private static UiButtonStateStyleData GetStateStyle(UiButtonStyleData style, SelectionState state)
+        {
+            switch (state)
+            {
+                case SelectionState.Highlighted:
+                    return style.highlighted;
+                case SelectionState.Pressed:
+                    return style.pressed;
+                case SelectionState.Selected:
+                    return style.selected;
+                case SelectionState.Disabled:
+                    return style.disabled;
+                default:
+                    return style.normal;
+            }
+        }
+
+#if UNITY_EDITOR
+        protected override void OnValidate()
+        {
+            base.OnValidate();
+            if (Application.isPlaying)
+                return;
+
+            RefreshThemeScope();
+            RefreshStyle();
+        }
+#endif
+    }
+}

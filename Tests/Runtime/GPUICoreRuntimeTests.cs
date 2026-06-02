@@ -1,0 +1,566 @@
+using NUnit.Framework;
+using RedCorp.GPUI.Runtime;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+
+namespace RedCorp.GPUI.Tests.Runtime
+{
+    public sealed class GPUICoreRuntimeTests
+    {
+        [Test]
+        public void Theme_ReturnsFallbackForMissingColorToken()
+        {
+            UiTheme theme = ScriptableObject.CreateInstance<UiTheme>();
+            UiColorToken token = ScriptableObject.CreateInstance<UiColorToken>();
+
+            bool resolved = theme.TryResolve(token, out Color value);
+
+            Assert.False(resolved);
+            Assert.AreEqual(UiTokenFallbacks.Color, value);
+        }
+
+        [Test]
+        public void Theme_SetToken_ResolvesColorToken()
+        {
+            UiTheme theme = ScriptableObject.CreateInstance<UiTheme>();
+            UiColorToken token = ScriptableObject.CreateInstance<UiColorToken>();
+            Color expected = Color.cyan;
+
+            theme.SetToken(token, expected);
+            bool resolved = theme.TryResolve(token, out Color value);
+
+            Assert.True(resolved);
+            Assert.AreEqual(expected, value);
+        }
+
+        [Test]
+        public void Theme_SetToken_ResolvesAllTypedTokenApis()
+        {
+            UiTheme theme = ScriptableObject.CreateInstance<UiTheme>();
+            UiGradientToken gradientToken = ScriptableObject.CreateInstance<UiGradientToken>();
+            UiSpacingToken spacingToken = ScriptableObject.CreateInstance<UiSpacingToken>();
+            UiCornerRadiusToken radiusToken = ScriptableObject.CreateInstance<UiCornerRadiusToken>();
+            UiBorderToken borderToken = ScriptableObject.CreateInstance<UiBorderToken>();
+            UiShadowToken shadowToken = ScriptableObject.CreateInstance<UiShadowToken>();
+            UiSpriteToken spriteToken = ScriptableObject.CreateInstance<UiSpriteToken>();
+            UiMaterialToken materialToken = ScriptableObject.CreateInstance<UiMaterialToken>();
+            Sprite sprite = Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 1f, 1f), Vector2.zero);
+
+            theme.SetToken(gradientToken, UiGradientDefinition.Solid(Color.red));
+            theme.SetToken(spacingToken, 12f);
+            theme.SetToken(radiusToken, Vector4.one * 4f);
+            theme.SetToken(borderToken, new UiBorderDefinition { color = Color.green, width = 2f });
+            theme.SetToken(shadowToken, new UiShadowDefinition { color = Color.black, offset = Vector2.one });
+            theme.SetToken(spriteToken, sprite);
+            theme.SetToken(materialToken, null);
+
+            Assert.True(theme.TryResolve(gradientToken, out _));
+            Assert.True(theme.TryResolve(spacingToken, out float spacing));
+            Assert.True(theme.TryResolve(radiusToken, out Vector4 radius));
+            Assert.True(theme.TryResolve(borderToken, out UiBorderDefinition border));
+            Assert.True(theme.TryResolve(shadowToken, out UiShadowDefinition shadow));
+            Assert.True(theme.TryResolve(spriteToken, out Sprite resolvedSprite));
+            Assert.True(theme.TryResolve(materialToken, out Material resolvedMaterial));
+            Assert.AreEqual(12f, spacing);
+            Assert.AreEqual(Vector4.one * 4f, radius);
+            Assert.AreEqual(2f, border.width);
+            Assert.AreEqual(Vector2.one, shadow.offset);
+            Assert.AreSame(sprite, resolvedSprite);
+            Assert.IsNull(resolvedMaterial);
+
+            Object.DestroyImmediate(sprite);
+        }
+
+        [Test]
+        public void Theme_RemoveToken_RemovesAllTypedTokenMappings()
+        {
+            UiTheme theme = ScriptableObject.CreateInstance<UiTheme>();
+            UiColorToken colorToken = ScriptableObject.CreateInstance<UiColorToken>();
+            UiGradientToken gradientToken = ScriptableObject.CreateInstance<UiGradientToken>();
+            UiSpacingToken spacingToken = ScriptableObject.CreateInstance<UiSpacingToken>();
+            UiCornerRadiusToken radiusToken = ScriptableObject.CreateInstance<UiCornerRadiusToken>();
+            UiBorderToken borderToken = ScriptableObject.CreateInstance<UiBorderToken>();
+            UiShadowToken shadowToken = ScriptableObject.CreateInstance<UiShadowToken>();
+            UiSpriteToken spriteToken = ScriptableObject.CreateInstance<UiSpriteToken>();
+            UiMaterialToken materialToken = ScriptableObject.CreateInstance<UiMaterialToken>();
+
+            theme.SetToken(colorToken, Color.red);
+            theme.SetToken(gradientToken, UiGradientDefinition.Solid(Color.red));
+            theme.SetToken(spacingToken, 12f);
+            theme.SetToken(radiusToken, Vector4.one);
+            theme.SetToken(borderToken, UiBorderDefinition.None);
+            theme.SetToken(shadowToken, UiShadowDefinition.None);
+            theme.SetToken(spriteToken, null);
+            theme.SetToken(materialToken, null);
+
+            Assert.True(theme.RemoveToken(colorToken));
+            Assert.True(theme.RemoveToken(gradientToken));
+            Assert.True(theme.RemoveToken(spacingToken));
+            Assert.True(theme.RemoveToken(radiusToken));
+            Assert.True(theme.RemoveToken(borderToken));
+            Assert.True(theme.RemoveToken(shadowToken));
+            Assert.True(theme.RemoveToken(spriteToken));
+            Assert.True(theme.RemoveToken(materialToken));
+            Assert.False(theme.TryResolve(colorToken, out _));
+            Assert.False(theme.TryResolve(gradientToken, out _));
+            Assert.False(theme.TryResolve(spacingToken, out _));
+            Assert.False(theme.TryResolve(radiusToken, out _));
+            Assert.False(theme.TryResolve(borderToken, out _));
+            Assert.False(theme.TryResolve(shadowToken, out _));
+            Assert.False(theme.TryResolve(spriteToken, out _));
+            Assert.False(theme.TryResolve(materialToken, out _));
+        }
+
+        [Test]
+        public void StyleResolver_ReplacesAuthoredStyleByRole()
+        {
+            UiTheme theme = ScriptableObject.CreateInstance<UiTheme>();
+            ButtonStyleRole role = ScriptableObject.CreateInstance<ButtonStyleRole>();
+            ButtonUiStyle authored = ScriptableObject.CreateInstance<ButtonUiStyle>();
+            ButtonUiStyle replacement = ScriptableObject.CreateInstance<ButtonUiStyle>();
+            authored.Role = role;
+            replacement.Role = role;
+            theme.AddStyle(replacement);
+
+            ButtonUiStyle result = UiStyleResolver.ResolveEffectiveStyle(authored, theme);
+
+            Assert.AreSame(replacement, result);
+        }
+
+        [Test]
+        public void ThemeValidation_ReportsDuplicateStyleRoles()
+        {
+            UiTheme theme = ScriptableObject.CreateInstance<UiTheme>();
+            PanelStyleRole role = ScriptableObject.CreateInstance<PanelStyleRole>();
+            PanelUiStyle first = ScriptableObject.CreateInstance<PanelUiStyle>();
+            PanelUiStyle second = ScriptableObject.CreateInstance<PanelUiStyle>();
+            first.Role = role;
+            second.Role = role;
+            theme.AddStyle(first);
+            theme.AddStyle(second);
+
+            Assert.That(theme.Validate(), Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public void Panel_LocalStyle_IsInlineSerializableData()
+        {
+            GameObject go = new GameObject("Panel", typeof(RectTransform), typeof(UiPanel));
+            UiPanel panel = go.GetComponent<UiPanel>();
+
+            panel.LocalStyle.cornerRadius = Vector4.one * 9f;
+
+            Assert.AreEqual(Vector4.one * 9f, panel.LocalStyle.cornerRadius);
+            Object.DestroyImmediate(go);
+        }
+
+        [Test]
+        public void NewControls_LocalStyles_AreInlineSerializableData()
+        {
+            GameObject root = new GameObject("Controls", typeof(RectTransform));
+            root.SetActive(false);
+            UiToggle toggle = root.AddComponent<UiToggle>();
+            UiProgressBar progress = root.AddComponent<UiProgressBar>();
+            UiSlider slider = root.AddComponent<UiSlider>();
+            UiInputField input = root.AddComponent<UiInputField>();
+            UiDropdown dropdown = root.AddComponent<UiDropdown>();
+
+            toggle.LocalStyle.onAlpha = 0.75f;
+            progress.LocalStyle.showLabel = false;
+            slider.LocalStyle.handlePressedScale = 1.2f;
+            input.LocalStyle.caretColor = UiColorReference.Literal(Color.green);
+            dropdown.LocalStyle.caption.fontSize = 21f;
+
+            Assert.AreEqual(0.75f, toggle.LocalStyle.onAlpha);
+            Assert.False(progress.LocalStyle.showLabel);
+            Assert.AreEqual(1.2f, slider.LocalStyle.handlePressedScale);
+            Assert.AreEqual(Color.green, input.LocalStyle.caretColor.Resolve(null));
+            Assert.AreEqual(21f, dropdown.LocalStyle.caption.fontSize);
+            Object.DestroyImmediate(root);
+        }
+
+        [Test]
+        public void StyleResolver_ReplacesExpandedControlStylesByRole()
+        {
+            UiTheme theme = ScriptableObject.CreateInstance<UiTheme>();
+            ToggleStyleRole role = ScriptableObject.CreateInstance<ToggleStyleRole>();
+            ToggleUiStyle authored = ScriptableObject.CreateInstance<ToggleUiStyle>();
+            ToggleUiStyle replacement = ScriptableObject.CreateInstance<ToggleUiStyle>();
+            authored.Role = role;
+            replacement.Role = role;
+            theme.AddStyle(replacement);
+
+            ToggleUiStyle result = UiStyleResolver.ResolveEffectiveStyle(authored, theme);
+
+            Assert.AreSame(replacement, result);
+        }
+
+        [Test]
+        public void Theme_SetStyle_ReplacesSameTypedRole()
+        {
+            UiTheme theme = ScriptableObject.CreateInstance<UiTheme>();
+            SliderStyleRole role = ScriptableObject.CreateInstance<SliderStyleRole>();
+            SliderUiStyle first = ScriptableObject.CreateInstance<SliderUiStyle>();
+            SliderUiStyle second = ScriptableObject.CreateInstance<SliderUiStyle>();
+            first.Role = role;
+            second.Role = role;
+
+            bool firstReplaced = theme.SetStyle(first);
+            bool secondReplaced = theme.SetStyle(second);
+
+            Assert.False(firstReplaced);
+            Assert.True(secondReplaced);
+            Assert.AreEqual(1, theme.Styles.Count);
+            Assert.AreSame(second, theme.Styles[0]);
+            Assert.True(theme.RemoveStyle<SliderUiStyle>(role));
+            Assert.AreEqual(0, theme.Styles.Count);
+        }
+
+        [Test]
+        public void ProgressBar_SetValue_ClampsValue()
+        {
+            GameObject root = new GameObject("Progress", typeof(RectTransform), typeof(UiProgressBar));
+            UiProgressBar progress = root.GetComponent<UiProgressBar>();
+
+            progress.SetValue(2f);
+
+            Assert.AreEqual(1f, progress.Value);
+            Object.DestroyImmediate(root);
+        }
+
+        [Test]
+        public void ThemeValidation_UsesReferenceComparisonWithoutObjectIds()
+        {
+            UiTheme theme = ScriptableObject.CreateInstance<UiTheme>();
+            UiColorToken token = ScriptableObject.CreateInstance<UiColorToken>();
+
+            theme.SetToken(token, Color.red);
+            theme.SetToken(token, Color.blue);
+
+            Assert.That(theme.ColorTokens, Has.Count.EqualTo(1));
+            Assert.That(theme.Validate(), Is.Empty);
+        }
+
+        [Test]
+        public void ThemeScope_SetTheme_RefreshesChildStyledElements()
+        {
+            GameObject root = new GameObject("Theme Scope Root");
+            GameObject child = new GameObject("Styled Child");
+            child.transform.SetParent(root.transform);
+            UiThemeScope scope = root.AddComponent<UiThemeScope>();
+            TestStyledElement element = child.AddComponent<TestStyledElement>();
+            UiTheme theme = ScriptableObject.CreateInstance<UiTheme>();
+
+            scope.SetTheme(theme);
+
+            Assert.AreEqual(1, element.ScopeRefreshCount);
+            Assert.AreEqual(1, element.StyleRefreshCount);
+            Object.DestroyImmediate(root);
+        }
+
+        [Test]
+        public void ThemeScope_SetTheme_RefreshesExpandedStyledComponents()
+        {
+            GameObject root = new GameObject("Theme Scope Root");
+            GameObject child = new GameObject("Styled Controls", typeof(RectTransform));
+            child.transform.SetParent(root.transform);
+            child.SetActive(false);
+            child.AddComponent<UiPanel>();
+            child.AddComponent<UiText>();
+            child.AddComponent<UiImage>();
+            child.AddComponent<UiButton>();
+            child.AddComponent<UiToggle>();
+            child.AddComponent<UiProgressBar>();
+            child.AddComponent<UiSlider>();
+            child.AddComponent<UiInputField>();
+            child.AddComponent<UiDropdown>();
+            child.AddComponent<UiAutoLayout>();
+            UiThemeScope scope = root.AddComponent<UiThemeScope>();
+            UiTheme theme = ScriptableObject.CreateInstance<UiTheme>();
+
+            Assert.DoesNotThrow(() => scope.SetTheme(theme));
+
+            Object.DestroyImmediate(root);
+        }
+
+        [Test]
+        public void AutoLayout_PlacesChildrenWithGap()
+        {
+            GameObject root = new GameObject("Layout", typeof(RectTransform), typeof(UiAutoLayout));
+            RectTransform rootRect = root.GetComponent<RectTransform>();
+            rootRect.sizeDelta = new Vector2(300f, 100f);
+            UiAutoLayout layout = root.GetComponent<UiAutoLayout>();
+            layout.padding = new RectOffset(0, 0, 0, 0);
+
+            RectTransform first = CreateLayoutChild(root.transform, "First", 40f, 20f);
+            RectTransform second = CreateLayoutChild(root.transform, "Second", 40f, 20f);
+
+            LayoutRebuilder.ForceRebuildLayoutImmediate(rootRect);
+
+            Assert.Less(first.anchoredPosition.x, second.anchoredPosition.x);
+            Assert.GreaterOrEqual(Mathf.Abs(second.anchoredPosition.x - first.anchoredPosition.x), 40f);
+            Object.DestroyImmediate(root);
+        }
+
+        [Test]
+        public void AutoLayout_WrapsChildrenOntoNextRow()
+        {
+            GameObject root = new GameObject("Wrapped Layout", typeof(RectTransform), typeof(UiAutoLayout));
+            RectTransform rootRect = root.GetComponent<RectTransform>();
+            rootRect.sizeDelta = new Vector2(90f, 100f);
+            UiAutoLayout layout = root.GetComponent<UiAutoLayout>();
+            layout.padding = new RectOffset(0, 0, 0, 0);
+            layout.LocalStyle.direction = UiAutoLayoutDirection.HorizontalWrap;
+            layout.LocalStyle.gap = UiFloatReference.Literal(0f);
+            layout.RefreshStyle();
+
+            RectTransform first = CreateLayoutChild(root.transform, "First", 50f, 20f);
+            RectTransform second = CreateLayoutChild(root.transform, "Second", 50f, 20f);
+
+            LayoutRebuilder.ForceRebuildLayoutImmediate(rootRect);
+
+            Assert.Greater(Mathf.Abs(second.anchoredPosition.y - first.anchoredPosition.y), 0.1f);
+            Object.DestroyImmediate(root);
+        }
+
+        [Test]
+        public void RectShape_ContainsLocalPoint_ExcludesRoundedCorners()
+        {
+            GameObject root = new GameObject("Shape", typeof(RectTransform), typeof(UiRectShape));
+            RectTransform rect = root.GetComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(100f, 100f);
+            UiRectShape shape = root.GetComponent<UiRectShape>();
+            shape.CornerRadius = Vector4.one * 50f;
+
+            Assert.True(shape.ContainsLocalPoint(Vector2.zero));
+            Assert.True(shape.ContainsLocalPoint(new Vector2(0f, 49f)));
+            Assert.False(shape.ContainsLocalPoint(new Vector2(-49f, 49f)));
+            Object.DestroyImmediate(root);
+        }
+
+        [Test]
+        public void RectShape_CornerRadius_AppliesOnlyToSelectedCorner()
+        {
+            GameObject root = new GameObject("Shape", typeof(RectTransform), typeof(UiRectShape));
+            RectTransform rect = root.GetComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(100f, 100f);
+            UiRectShape shape = root.GetComponent<UiRectShape>();
+            shape.CornerRadius = new Vector4(30f, 0f, 0f, 0f);
+
+            Assert.False(shape.ContainsLocalPoint(new Vector2(-49f, 49f)));
+            Assert.True(shape.ContainsLocalPoint(new Vector2(49f, 49f)));
+            Assert.True(shape.ContainsLocalPoint(new Vector2(49f, -49f)));
+            Assert.True(shape.ContainsLocalPoint(new Vector2(-49f, -49f)));
+            Object.DestroyImmediate(root);
+        }
+
+        [Test]
+        public void RectShape_RoundedOutline_DoesNotSelfIntersect()
+        {
+            GameObject root = new GameObject("Shape", typeof(RectTransform), typeof(UiRectShape));
+            RectTransform rect = root.GetComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(260f, 70f);
+            UiRectShape shape = root.GetComponent<UiRectShape>();
+            shape.CornerRadius = Vector4.one * 35f;
+
+            List<Vector2> points = shape.BuildPreviewOutlinePoints();
+
+            Assert.False(HasNonAdjacentIntersections(points));
+            Object.DestroyImmediate(root);
+        }
+
+        [Test]
+        public void RectShape_BorderPreview_UsesMatchingInnerAndOuterPaths()
+        {
+            GameObject root = new GameObject("Shape", typeof(RectTransform), typeof(UiRectShape));
+            RectTransform rect = root.GetComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(120f, 80f);
+            UiRectShape shape = root.GetComponent<UiRectShape>();
+            shape.CornerRadius = new Vector4(24f, 0f, 12f, 0f);
+            shape.Border = new UiBorderDefinition
+            {
+                color = Color.white,
+                width = 8f,
+                placement = UiShapeOutlinePlacement.Center
+            };
+
+            List<Vector2> outer = shape.BuildPreviewBorderOuterPoints();
+            List<Vector2> inner = shape.BuildPreviewBorderInnerPoints();
+
+            Assert.AreEqual(outer.Count, inner.Count);
+            Assert.False(HasNonAdjacentIntersections(outer));
+            Assert.False(HasNonAdjacentIntersections(inner));
+            Assert.Greater(MaxX(outer), MaxX(inner));
+            Assert.Less(MinX(outer), MinX(inner));
+            Object.DestroyImmediate(root);
+        }
+
+        [Test]
+        public void RectShape_BorderPreview_RespectsInsideAndOutsidePlacement()
+        {
+            GameObject root = new GameObject("Shape", typeof(RectTransform), typeof(UiRectShape));
+            RectTransform rect = root.GetComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(100f, 100f);
+            UiRectShape shape = root.GetComponent<UiRectShape>();
+            shape.CornerRadius = Vector4.one * 10f;
+            shape.Border = new UiBorderDefinition
+            {
+                color = Color.white,
+                width = 6f,
+                placement = UiShapeOutlinePlacement.Inside
+            };
+
+            List<Vector2> insideOuter = shape.BuildPreviewBorderOuterPoints();
+            List<Vector2> insideInner = shape.BuildPreviewBorderInnerPoints();
+            shape.Border = new UiBorderDefinition
+            {
+                color = Color.white,
+                width = 6f,
+                placement = UiShapeOutlinePlacement.Outside
+            };
+            List<Vector2> outsideOuter = shape.BuildPreviewBorderOuterPoints();
+            List<Vector2> outsideInner = shape.BuildPreviewBorderInnerPoints();
+
+            Assert.AreEqual(50f, MaxX(insideOuter), 0.01f);
+            Assert.Less(MaxX(insideInner), MaxX(insideOuter));
+            Assert.Greater(MaxX(outsideOuter), 50f);
+            Assert.AreEqual(50f, MaxX(outsideInner), 0.01f);
+            Object.DestroyImmediate(root);
+        }
+
+        [Test]
+        public void ProgressBar_SetValue_UpdatesFillAnchor()
+        {
+            GameObject root = new GameObject("Progress", typeof(RectTransform), typeof(UiProgressBar));
+            GameObject fill = new GameObject("Fill", typeof(RectTransform));
+            fill.transform.SetParent(root.transform, false);
+            UiProgressBar progress = root.GetComponent<UiProgressBar>();
+            progress.SetFillRect(fill.GetComponent<RectTransform>());
+
+            progress.SetValue(0.25f);
+
+            Assert.AreEqual(0.25f, progress.FillRect.anchorMax.x);
+            Assert.AreEqual(1f, progress.FillRect.anchorMax.y);
+            Object.DestroyImmediate(root);
+        }
+
+        [Test]
+        public void VisibilityController_HideAndShow_UpdateInteractionAndLayoutState()
+        {
+            GameObject root = new GameObject("Visibility", typeof(UiVisibilityController));
+            UiVisibilityController visibility = root.GetComponent<UiVisibilityController>();
+
+            visibility.Hide();
+
+            CanvasGroup group = root.GetComponent<CanvasGroup>();
+            LayoutElement element = root.GetComponent<LayoutElement>();
+            Assert.True(visibility.Hidden);
+            Assert.False(group.interactable);
+            Assert.False(group.blocksRaycasts);
+            Assert.True(element.ignoreLayout);
+
+            visibility.Show();
+
+            Assert.False(visibility.Hidden);
+            Assert.True(group.interactable);
+            Assert.True(group.blocksRaycasts);
+            Assert.False(element.ignoreLayout);
+            Object.DestroyImmediate(root);
+        }
+
+        [UnityTest]
+        public IEnumerator TweenRunner_PlayAlpha_Completes()
+        {
+            GameObject root = new GameObject("Tween", typeof(CanvasGroup));
+            CanvasGroup group = root.GetComponent<CanvasGroup>();
+            group.alpha = 1f;
+
+            UiTweenRunner.PlayAlpha(group, 0f, 0.01f, AnimationCurve.Linear(0f, 0f, 1f, 1f));
+            for (int i = 0; i < 5; i++)
+                yield return null;
+
+            Assert.AreEqual(0f, group.alpha, 0.01f);
+            Object.DestroyImmediate(root);
+        }
+
+        private static RectTransform CreateLayoutChild(Transform parent, string name, float width, float height)
+        {
+            GameObject child = new GameObject(name, typeof(RectTransform), typeof(LayoutElement));
+            child.transform.SetParent(parent, false);
+            LayoutElement element = child.GetComponent<LayoutElement>();
+            element.preferredWidth = width;
+            element.preferredHeight = height;
+            return child.GetComponent<RectTransform>();
+        }
+
+        private static bool HasNonAdjacentIntersections(IReadOnlyList<Vector2> points)
+        {
+            for (int i = 0; i < points.Count; i++)
+            {
+                Vector2 a = points[i];
+                Vector2 b = points[(i + 1) % points.Count];
+                for (int j = i + 1; j < points.Count; j++)
+                {
+                    if (Mathf.Abs(i - j) <= 1 || i == 0 && j == points.Count - 1)
+                        continue;
+
+                    Vector2 c = points[j];
+                    Vector2 d = points[(j + 1) % points.Count];
+                    if (SegmentsIntersect(a, b, c, d))
+                        return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static float MaxX(IReadOnlyList<Vector2> points)
+        {
+            float value = float.MinValue;
+            for (int i = 0; i < points.Count; i++)
+                value = Mathf.Max(value, points[i].x);
+            return value;
+        }
+
+        private static float MinX(IReadOnlyList<Vector2> points)
+        {
+            float value = float.MaxValue;
+            for (int i = 0; i < points.Count; i++)
+                value = Mathf.Min(value, points[i].x);
+            return value;
+        }
+
+        private static bool SegmentsIntersect(Vector2 a, Vector2 b, Vector2 c, Vector2 d)
+        {
+            float abC = Cross(b - a, c - a);
+            float abD = Cross(b - a, d - a);
+            float cdA = Cross(d - c, a - c);
+            float cdB = Cross(d - c, b - c);
+            return abC * abD < 0f && cdA * cdB < 0f;
+        }
+
+        private static float Cross(Vector2 left, Vector2 right)
+        {
+            return left.x * right.y - left.y * right.x;
+        }
+
+        private sealed class TestStyledElement : MonoBehaviour, IUiStyledElement
+        {
+            public int ScopeRefreshCount { get; private set; }
+            public int StyleRefreshCount { get; private set; }
+
+            public void RefreshThemeScope()
+            {
+                ScopeRefreshCount++;
+            }
+
+            public void RefreshStyle()
+            {
+                StyleRefreshCount++;
+            }
+        }
+    }
+}

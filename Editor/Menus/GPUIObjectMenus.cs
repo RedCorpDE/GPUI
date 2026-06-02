@@ -1,0 +1,359 @@
+using RedCorp.GPUI.Runtime;
+using TMPro;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace RedCorp.GPUI.Editor
+{
+    public static class GPUIObjectMenus
+    {
+        [MenuItem("GameObject/UI/RedCorp GPUI/Panel", false, 10)]
+        public static void CreatePanel()
+        {
+            if (TryInstantiateTemplate("Panel.prefab"))
+                return;
+
+            GameObject go = CreateUiObject("GPUI Panel");
+            go.AddComponent<UiRectShape>();
+            go.AddComponent<UiPanel>();
+            Select(go);
+        }
+
+        [MenuItem("GameObject/UI/RedCorp GPUI/Text", false, 11)]
+        public static void CreateText()
+        {
+            if (TryInstantiateTemplate("Text.prefab"))
+                return;
+
+            GameObject go = CreateUiObject("GPUI Text");
+            UiText text = go.AddComponent<UiText>();
+            text.text = "GPUI Text";
+            text.alignment = TextAlignmentOptions.Center;
+            Select(go);
+        }
+
+        [MenuItem("GameObject/UI/RedCorp GPUI/Image", false, 12)]
+        public static void CreateImage()
+        {
+            if (TryInstantiateTemplate("Image.prefab"))
+                return;
+
+            GameObject go = CreateUiObject("GPUI Image");
+            go.AddComponent<UiImage>();
+            Select(go);
+        }
+
+        [MenuItem("GameObject/UI/RedCorp GPUI/Button", false, 13)]
+        public static void CreateButton()
+        {
+            if (TryInstantiateTemplate("Button.prefab"))
+                return;
+
+            GameObject go = CreateUiObject("GPUI Button");
+            UiRectShape shape = go.AddComponent<UiRectShape>();
+            UiButton button = go.AddComponent<UiButton>();
+            RectTransform rect = go.GetComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(180f, 48f);
+
+            GameObject labelObject = new GameObject("Label", typeof(RectTransform), typeof(UiText));
+            labelObject.transform.SetParent(go.transform, false);
+            RectTransform labelRect = labelObject.GetComponent<RectTransform>();
+            labelRect.anchorMin = Vector2.zero;
+            labelRect.anchorMax = Vector2.one;
+            labelRect.offsetMin = Vector2.zero;
+            labelRect.offsetMax = Vector2.zero;
+            UiText label = labelObject.GetComponent<UiText>();
+            label.text = "Button";
+            label.alignment = TextAlignmentOptions.Center;
+
+            SerializedObject serializedButton = new SerializedObject(button);
+            serializedButton.FindProperty("background").objectReferenceValue = shape;
+            serializedButton.FindProperty("label").objectReferenceValue = label;
+            serializedButton.ApplyModifiedPropertiesWithoutUndo();
+            Select(go);
+        }
+
+        [MenuItem("GameObject/UI/RedCorp GPUI/Auto Layout Container", false, 14)]
+        public static void CreateAutoLayout()
+        {
+            if (TryInstantiateTemplate("Auto Layout Container.prefab"))
+                return;
+
+            GameObject go = CreateUiObject("GPUI Auto Layout");
+            go.AddComponent<UiAutoLayout>();
+            Select(go);
+        }
+
+        [MenuItem("GameObject/UI/RedCorp GPUI/Toggle", false, 20)]
+        public static void CreateToggle()
+        {
+            if (TryInstantiateTemplate("Toggle.prefab"))
+                return;
+
+            Select(BuildToggleObject());
+        }
+
+        [MenuItem("GameObject/UI/RedCorp GPUI/Progress Bar", false, 21)]
+        public static void CreateProgressBar()
+        {
+            if (TryInstantiateTemplate("Progress Bar.prefab"))
+                return;
+
+            Select(BuildProgressBarObject());
+        }
+
+        [MenuItem("GameObject/UI/RedCorp GPUI/Slider", false, 22)]
+        public static void CreateSlider()
+        {
+            if (TryInstantiateTemplate("Slider.prefab"))
+                return;
+
+            Select(BuildSliderObject());
+        }
+
+        [MenuItem("GameObject/UI/RedCorp GPUI/Input Field", false, 23)]
+        public static void CreateInputField()
+        {
+            if (TryInstantiateTemplate("Input Field.prefab"))
+                return;
+
+            Select(BuildInputFieldObject());
+        }
+
+        [MenuItem("GameObject/UI/RedCorp GPUI/Dropdown", false, 24)]
+        public static void CreateDropdown()
+        {
+            if (TryInstantiateTemplate("Dropdown.prefab"))
+                return;
+
+            Select(BuildDropdownObject());
+        }
+
+        private static bool TryInstantiateTemplate(string prefabName)
+        {
+            string path = FindTemplatePrefabPath(prefabName);
+            if (string.IsNullOrEmpty(path))
+                return false;
+
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (prefab == null)
+                return false;
+
+            GPUIEditorCompatibility.EnsureEventSystem();
+            Canvas canvas = GPUIEditorCompatibility.FindCanvas();
+            if (canvas == null)
+            {
+                GameObject canvasObject = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+                canvas = canvasObject.GetComponent<Canvas>();
+                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                Undo.RegisterCreatedObjectUndo(canvasObject, "Create GPUI Canvas");
+            }
+
+            GameObject instance = GPUIEditorCompatibility.InstantiatePrefab(prefab, Selection.activeTransform != null ? Selection.activeTransform : canvas.transform);
+            if (instance == null)
+                return false;
+
+            Undo.RegisterCreatedObjectUndo(instance, $"Create {prefab.name}");
+            EditorSceneManager.MarkSceneDirty(instance.scene);
+            Select(instance);
+            return true;
+        }
+
+        private static string FindTemplatePrefabPath(string prefabName)
+        {
+            string[] candidates =
+            {
+                $"Packages/com.redcorp.gpui/Samples~/PrefabTemplates/{prefabName}",
+                $"Packages/Unity-Modular-General-Purpose-User-Interface-Framework-Package/Samples~/PrefabTemplates/{prefabName}"
+            };
+
+            for (int i = 0; i < candidates.Length; i++)
+            {
+                if (AssetDatabase.LoadAssetAtPath<GameObject>(candidates[i]) != null)
+                    return candidates[i];
+            }
+
+            return null;
+        }
+
+        private static GameObject CreateUiObject(string name)
+        {
+            GPUIEditorCompatibility.EnsureEventSystem();
+            Canvas canvas = GPUIEditorCompatibility.FindCanvas();
+            if (canvas == null)
+            {
+                GameObject canvasObject = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+                canvas = canvasObject.GetComponent<Canvas>();
+                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                Undo.RegisterCreatedObjectUndo(canvasObject, "Create GPUI Canvas");
+            }
+
+            GameObject go = new GameObject(name, typeof(RectTransform));
+            Undo.RegisterCreatedObjectUndo(go, $"Create {name}");
+            GameObjectUtility.SetParentAndAlign(go, Selection.activeGameObject != null ? Selection.activeGameObject : canvas.gameObject);
+            RectTransform rect = go.GetComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(160f, 48f);
+            EditorSceneManager.MarkSceneDirty(go.scene);
+            return go;
+        }
+
+        private static GameObject BuildToggleObject()
+        {
+            GameObject go = CreateUiObject("GPUI Toggle");
+            RectTransform rect = go.GetComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(180f, 32f);
+            UiRectShape background = go.AddComponent<UiRectShape>();
+            UiToggle toggle = go.AddComponent<UiToggle>();
+
+            GameObject checkObject = CreateChild(go.transform, "Checkmark", new Vector2(24f, 24f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(12f, 0f));
+            UiImage checkmark = checkObject.AddComponent<UiImage>();
+            GameObject labelObject = CreateChild(go.transform, "Label", Vector2.zero, new Vector2(0f, 0f), Vector2.one, new Vector2(28f, 0f));
+            UiText label = labelObject.AddComponent<UiText>();
+            label.text = "Toggle";
+            label.alignment = TextAlignmentOptions.MidlineLeft;
+
+            toggle.targetGraphic = background;
+            toggle.graphic = checkmark;
+            SerializedObject serializedToggle = new SerializedObject(toggle);
+            serializedToggle.FindProperty("background").objectReferenceValue = background;
+            serializedToggle.FindProperty("checkmark").objectReferenceValue = checkmark;
+            serializedToggle.FindProperty("label").objectReferenceValue = label;
+            serializedToggle.ApplyModifiedPropertiesWithoutUndo();
+            return go;
+        }
+
+        private static GameObject BuildProgressBarObject()
+        {
+            GameObject go = CreateUiObject("GPUI Progress Bar");
+            RectTransform rect = go.GetComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(220f, 24f);
+            UiRectShape background = go.AddComponent<UiRectShape>();
+            UiProgressBar progress = go.AddComponent<UiProgressBar>();
+
+            GameObject fillObject = CreateChild(go.transform, "Fill", Vector2.zero, Vector2.zero, Vector2.one, Vector2.zero);
+            UiRectShape fill = fillObject.AddComponent<UiRectShape>();
+            GameObject labelObject = CreateChild(go.transform, "Label", Vector2.zero, Vector2.zero, Vector2.one, Vector2.zero);
+            UiText label = labelObject.AddComponent<UiText>();
+            label.text = "50%";
+            label.alignment = TextAlignmentOptions.Center;
+
+            SerializedObject serializedProgress = new SerializedObject(progress);
+            serializedProgress.FindProperty("background").objectReferenceValue = background;
+            serializedProgress.FindProperty("fill").objectReferenceValue = fill;
+            serializedProgress.FindProperty("fillRect").objectReferenceValue = fillObject.GetComponent<RectTransform>();
+            serializedProgress.FindProperty("label").objectReferenceValue = label;
+            serializedProgress.ApplyModifiedPropertiesWithoutUndo();
+            return go;
+        }
+
+        private static GameObject BuildSliderObject()
+        {
+            GameObject go = CreateUiObject("GPUI Slider");
+            RectTransform rect = go.GetComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(220f, 32f);
+            UiSlider slider = go.AddComponent<UiSlider>();
+
+            GameObject trackObject = CreateChild(go.transform, "Track", new Vector2(0f, 8f), new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), Vector2.zero);
+            UiRectShape track = trackObject.AddComponent<UiRectShape>();
+            GameObject fillObject = CreateChild(trackObject.transform, "Fill", Vector2.zero, Vector2.zero, new Vector2(0.5f, 1f), Vector2.zero);
+            UiRectShape fill = fillObject.AddComponent<UiRectShape>();
+            GameObject handleObject = CreateChild(go.transform, "Handle", new Vector2(24f, 24f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero);
+            UiRectShape handle = handleObject.AddComponent<UiRectShape>();
+
+            slider.targetGraphic = handle;
+            slider.fillRect = fillObject.GetComponent<RectTransform>();
+            slider.handleRect = handleObject.GetComponent<RectTransform>();
+            SerializedObject serializedSlider = new SerializedObject(slider);
+            serializedSlider.FindProperty("trackShape").objectReferenceValue = track;
+            serializedSlider.FindProperty("fillShape").objectReferenceValue = fill;
+            serializedSlider.FindProperty("handleShape").objectReferenceValue = handle;
+            serializedSlider.ApplyModifiedPropertiesWithoutUndo();
+            return go;
+        }
+
+        private static GameObject BuildInputFieldObject()
+        {
+            GameObject go = CreateUiObject("GPUI Input Field");
+            RectTransform rect = go.GetComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(220f, 40f);
+            UiRectShape background = go.AddComponent<UiRectShape>();
+            UiInputField input = go.AddComponent<UiInputField>();
+
+            GameObject textArea = CreateChild(go.transform, "Text Area", Vector2.zero, Vector2.zero, Vector2.one, Vector2.zero);
+            textArea.AddComponent<RectMask2D>();
+            RectTransform textAreaRect = textArea.GetComponent<RectTransform>();
+            textAreaRect.offsetMin = new Vector2(12f, 6f);
+            textAreaRect.offsetMax = new Vector2(-12f, -6f);
+
+            GameObject placeholderObject = CreateChild(textArea.transform, "Placeholder", Vector2.zero, Vector2.zero, Vector2.one, Vector2.zero);
+            UiText placeholder = placeholderObject.AddComponent<UiText>();
+            placeholder.text = "Enter text...";
+            placeholder.alignment = TextAlignmentOptions.MidlineLeft;
+
+            GameObject textObject = CreateChild(textArea.transform, "Text", Vector2.zero, Vector2.zero, Vector2.one, Vector2.zero);
+            UiText text = textObject.AddComponent<UiText>();
+            text.text = string.Empty;
+            text.alignment = TextAlignmentOptions.MidlineLeft;
+
+            input.textViewport = textAreaRect;
+            input.textComponent = text;
+            input.placeholder = placeholder;
+            SerializedObject serializedInput = new SerializedObject(input);
+            serializedInput.FindProperty("background").objectReferenceValue = background;
+            serializedInput.ApplyModifiedPropertiesWithoutUndo();
+            return go;
+        }
+
+        private static GameObject BuildDropdownObject()
+        {
+            GameObject go = CreateUiObject("GPUI Dropdown");
+            RectTransform rect = go.GetComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(220f, 40f);
+            UiRectShape background = go.AddComponent<UiRectShape>();
+            UiDropdown dropdown = go.AddComponent<UiDropdown>();
+
+            GameObject labelObject = CreateChild(go.transform, "Caption", Vector2.zero, Vector2.zero, Vector2.one, Vector2.zero);
+            RectTransform labelRect = labelObject.GetComponent<RectTransform>();
+            labelRect.offsetMin = new Vector2(12f, 0f);
+            labelRect.offsetMax = new Vector2(-36f, 0f);
+            UiText caption = labelObject.AddComponent<UiText>();
+            caption.text = "Option A";
+            caption.alignment = TextAlignmentOptions.MidlineLeft;
+
+            GameObject arrowObject = CreateChild(go.transform, "Arrow", new Vector2(20f, 20f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-18f, 0f));
+            UiImage arrow = arrowObject.AddComponent<UiImage>();
+
+            dropdown.captionText = caption;
+            dropdown.options.Clear();
+            dropdown.options.Add(new TMP_Dropdown.OptionData("Option A"));
+            dropdown.options.Add(new TMP_Dropdown.OptionData("Option B"));
+            SerializedObject serializedDropdown = new SerializedObject(dropdown);
+            serializedDropdown.FindProperty("background").objectReferenceValue = background;
+            serializedDropdown.FindProperty("arrow").objectReferenceValue = arrow;
+            serializedDropdown.ApplyModifiedPropertiesWithoutUndo();
+            return go;
+        }
+
+        private static GameObject CreateChild(Transform parent, string name, Vector2 size, Vector2 anchorMin, Vector2 anchorMax, Vector2 anchoredPosition)
+        {
+            GameObject child = new GameObject(name, typeof(RectTransform));
+            child.transform.SetParent(parent, false);
+            RectTransform rect = child.GetComponent<RectTransform>();
+            rect.anchorMin = anchorMin;
+            rect.anchorMax = anchorMax;
+            rect.sizeDelta = size;
+            rect.anchoredPosition = anchoredPosition;
+            rect.offsetMin = anchorMin == Vector2.zero && anchorMax == Vector2.one ? Vector2.zero : rect.offsetMin;
+            rect.offsetMax = anchorMin == Vector2.zero && anchorMax == Vector2.one ? Vector2.zero : rect.offsetMax;
+            return child;
+        }
+
+        private static void Select(GameObject go)
+        {
+            Selection.activeGameObject = go;
+            EditorGUIUtility.PingObject(go);
+        }
+    }
+}

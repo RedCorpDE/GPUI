@@ -1,36 +1,33 @@
 {
-  "name": "com.red.gpui-system",
-  "version": "2.0.21-Pre-Release",
-  "displayName": "GPUI-System",
+  "name": "com.redcorp.gpui",
+  "displayName": "Red Corp's Modular General Purpose UI Framework",
+  "version": "1.0.0-pre.1",
+  "unity": "6000.3",
+  "description": "Designer-friendly, themeable uGUI framework with design tokens, procedural shapes, reusable styles, and first-pass authoring tools.",
   "type": "tool",
-  "unity": "2022.3",
-  "hideInEditor": false,
+  "dependencies": {
+    "com.unity.ugui": "2.0.0",
+    "com.unity.textmeshpro": "3.2.0"
+  },
   "keywords": [
-    "GPUI",
-    "UI"
+    "UI",
+    "UGUI",
+    "TextMeshPro",
+    "Theme",
+    "Design System",
+    "RedCorp"
   ],
   "author": {
-    "name": "Niko \"Red\" Becker"
-  },
-  "dependencies": {
-    "com.unity.burst": "1.6.0",
-    "com.unity.collections": "1.5.1",
-    "com.unity.mathematics": "1.0.1",
-    "com.unity.ugui": "2.0.0",
-    "com.hextantstudios.utilities": "https://github.com/hextantstudios/com.hextantstudios.utilities.git",
-    "com.annulusgames.lit-motion": "https://github.com/annulusgames/LitMotion.git?path=src/LitMotion/Assets/LitMotion",
-    "com.unity.vectorgraphics": "2.0.0-preview.25"
+    "name": "Red Corp. - Studios",
+    "url": "https://redcorp-studios.com",
+    "email": "hello@redcorp-studios.com"
   },
   "samples": [
     {
-      "displayName": "Base Content",
-      "description": "Contains base prefabs + skins",
-      "path": "Samples~/Base"
-    },
-    {
-      "displayName": "Icons",
-      "description": "Contains FluentUI Icons. Roughly 5000 Icons, this will take some time to import!",
-      "path": "Samples~/Icons"
+      "displayName": "GPUI Prefab Templates",
+      "description": "Editable starter notes and pre-RC template guidance for GPUI components.",
+      "path": "Samples~/PrefabTemplates"
     }
-  ]
+  ],
+  "documentationUrl": "https://redcorp-studios.com/documentation/gpui/"
 }

@@ -1,0 +1,27 @@
+{
+  "name": "RedCorp.GPUI.Tests.Editor",
+  "rootNamespace": "RedCorp.GPUI.Tests.Editor",
+  "references": [
+    "RedCorp.GPUI.Runtime",
+    "RedCorp.GPUI.Editor",
+    "Unity.ugui",
+    "Unity.TextMeshPro",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

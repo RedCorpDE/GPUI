@@ -1,0 +1,321 @@
+using NUnit.Framework;
+using RedCorp.GPUI.Editor;
+using RedCorp.GPUI.Runtime;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using UnityEngine.UIElements;
+
+using Object = UnityEngine.Object;
+
+namespace RedCorp.GPUI.Tests.Editor
+{
+    public sealed class GPUIEditorTests
+    {
+        [Test]
+        public void ThemeStudio_UxmlContainsRequiredSlots()
+        {
+            VisualTreeAsset tree = GPUIThemeStudioWindow.LoadVisualTree();
+            Assert.NotNull(tree);
+
+            VisualElement root = new VisualElement();
+            tree.CloneTree(root);
+
+            foreach (string slotName in GPUIThemeStudioWindow.RequiredSlotNames)
+                Assert.NotNull(root.Q(slotName), $"Missing UXML slot '{slotName}'.");
+        }
+
+        [Test]
+        public void ProjectSettingsProvider_CreatesSettingsAsset()
+        {
+            UiFrameworkProjectSettings settings = GPUIProjectSettingsProvider.GetOrCreateSettings();
+
+            Assert.NotNull(settings);
+            Assert.False(string.IsNullOrEmpty(AssetDatabase.GetAssetPath(settings)));
+        }
+
+        [Test]
+        public void ThemeStudioAssetUtility_CreatesThemeAsset()
+        {
+            const string path = "Assets/GPUIThemeStudioAssetUtilityTest.asset";
+            AssetDatabase.DeleteAsset(path);
+
+            UiTheme theme = GPUIThemeStudioAssetUtility.CreateTheme(path);
+            AssetDatabase.SaveAssets();
+
+            Assert.NotNull(theme);
+            Assert.AreEqual(path, AssetDatabase.GetAssetPath(theme));
+
+            AssetDatabase.DeleteAsset(path);
+        }
+
+        [Test]
+        public void ThemeStudioAssetUtility_CreatesRequestedStyleTypes()
+        {
+            Assert.IsInstanceOf<PanelUiStyle>(GPUIThemeStudioAssetUtility.CreateStyle(UiStyleAssetType.Panel));
+            Assert.IsInstanceOf<TextUiStyle>(GPUIThemeStudioAssetUtility.CreateStyle(UiStyleAssetType.Text));
+            Assert.IsInstanceOf<ImageUiStyle>(GPUIThemeStudioAssetUtility.CreateStyle(UiStyleAssetType.Image));
+            Assert.IsInstanceOf<ButtonUiStyle>(GPUIThemeStudioAssetUtility.CreateStyle(UiStyleAssetType.Button));
+            Assert.IsInstanceOf<AutoLayoutUiStyle>(GPUIThemeStudioAssetUtility.CreateStyle(UiStyleAssetType.AutoLayout));
+            Assert.IsInstanceOf<ToggleUiStyle>(GPUIThemeStudioAssetUtility.CreateStyle(UiStyleAssetType.Toggle));
+            Assert.IsInstanceOf<ProgressBarUiStyle>(GPUIThemeStudioAssetUtility.CreateStyle(UiStyleAssetType.ProgressBar));
+            Assert.IsInstanceOf<SliderUiStyle>(GPUIThemeStudioAssetUtility.CreateStyle(UiStyleAssetType.Slider));
+            Assert.IsInstanceOf<InputFieldUiStyle>(GPUIThemeStudioAssetUtility.CreateStyle(UiStyleAssetType.InputField));
+            Assert.IsInstanceOf<DropdownUiStyle>(GPUIThemeStudioAssetUtility.CreateStyle(UiStyleAssetType.Dropdown));
+        }
+
+        [Test]
+        public void ThemeStudioAssetUtility_CreatesMatchingRoleTypes()
+        {
+            const string folder = "Assets/GPUIRoleFactoryTest";
+            AssetDatabase.DeleteAsset(folder);
+            AssetDatabase.CreateFolder("Assets", "GPUIRoleFactoryTest");
+
+            Assert.IsInstanceOf<PanelStyleRole>(GPUIThemeStudioAssetUtility.CreateRole(UiStyleAssetType.Panel, $"{folder}/PanelRole.asset"));
+            Assert.IsInstanceOf<TextStyleRole>(GPUIThemeStudioAssetUtility.CreateRole(UiStyleAssetType.Text, $"{folder}/TextRole.asset"));
+            Assert.IsInstanceOf<ImageStyleRole>(GPUIThemeStudioAssetUtility.CreateRole(UiStyleAssetType.Image, $"{folder}/ImageRole.asset"));
+            Assert.IsInstanceOf<ButtonStyleRole>(GPUIThemeStudioAssetUtility.CreateRole(UiStyleAssetType.Button, $"{folder}/ButtonRole.asset"));
+            Assert.IsInstanceOf<AutoLayoutStyleRole>(GPUIThemeStudioAssetUtility.CreateRole(UiStyleAssetType.AutoLayout, $"{folder}/AutoLayoutRole.asset"));
+            Assert.IsInstanceOf<ToggleStyleRole>(GPUIThemeStudioAssetUtility.CreateRole(UiStyleAssetType.Toggle, $"{folder}/ToggleRole.asset"));
+            Assert.IsInstanceOf<ProgressBarStyleRole>(GPUIThemeStudioAssetUtility.CreateRole(UiStyleAssetType.ProgressBar, $"{folder}/ProgressRole.asset"));
+            Assert.IsInstanceOf<SliderStyleRole>(GPUIThemeStudioAssetUtility.CreateRole(UiStyleAssetType.Slider, $"{folder}/SliderRole.asset"));
+            Assert.IsInstanceOf<InputFieldStyleRole>(GPUIThemeStudioAssetUtility.CreateRole(UiStyleAssetType.InputField, $"{folder}/InputRole.asset"));
+            Assert.IsInstanceOf<DropdownStyleRole>(GPUIThemeStudioAssetUtility.CreateRole(UiStyleAssetType.Dropdown, $"{folder}/DropdownRole.asset"));
+
+            AssetDatabase.DeleteAsset(folder);
+        }
+
+        [Test]
+        public void ThemeStudioAssetUtility_ValidatesRoleTypeAgainstStyleType()
+        {
+            ButtonStyleRole buttonRole = ScriptableObject.CreateInstance<ButtonStyleRole>();
+            PanelStyleRole panelRole = ScriptableObject.CreateInstance<PanelStyleRole>();
+
+            Assert.True(GPUIThemeStudioAssetUtility.IsRoleCompatible(UiStyleAssetType.Button, buttonRole));
+            Assert.False(GPUIThemeStudioAssetUtility.IsRoleCompatible(UiStyleAssetType.Button, panelRole));
+            Assert.True(GPUIThemeStudioAssetUtility.IsRoleCompatible(UiStyleAssetType.Button, null));
+
+            Object.DestroyImmediate(buttonRole);
+            Object.DestroyImmediate(panelRole);
+        }
+
+        [Test]
+        public void ThemeStudioAssetUtility_AddOrReplaceStyleInTheme_UsesRoleReplacement()
+        {
+            const string themePath = "Assets/GPUIThemeStudioStyleReplacementTest.asset";
+            AssetDatabase.DeleteAsset(themePath);
+
+            UiTheme theme = GPUIThemeStudioAssetUtility.CreateTheme(themePath);
+            ButtonStyleRole role = ScriptableObject.CreateInstance<ButtonStyleRole>();
+            ButtonUiStyle first = ScriptableObject.CreateInstance<ButtonUiStyle>();
+            ButtonUiStyle second = ScriptableObject.CreateInstance<ButtonUiStyle>();
+            first.Role = role;
+            second.Role = role;
+
+            GPUIThemeStudioAssetUtility.AddOrReplaceStyleInTheme(theme, first, themePath);
+            GPUIThemeStudioAssetUtility.AddOrReplaceStyleInTheme(theme, second, themePath);
+
+            Assert.AreEqual(1, theme.Styles.Count);
+            Assert.AreSame(second, theme.Styles[0]);
+
+            AssetDatabase.DeleteAsset(themePath);
+            Object.DestroyImmediate(role);
+        }
+
+        [Test]
+        public void ThemeStudioAssetUtility_CreatesAndMutatesTokenMappings()
+        {
+            const string themePath = "Assets/GPUIThemeStudioTokenThemeTest.asset";
+            const string colorPath = "Assets/GPUIThemeStudioColorTokenTest.asset";
+            const string spacingPath = "Assets/GPUIThemeStudioSpacingTokenTest.asset";
+            AssetDatabase.DeleteAsset(themePath);
+            AssetDatabase.DeleteAsset(colorPath);
+            AssetDatabase.DeleteAsset(spacingPath);
+
+            UiTheme theme = GPUIThemeStudioAssetUtility.CreateTheme(themePath);
+            UiColorToken colorToken = GPUIThemeStudioAssetUtility.CreateToken<UiColorToken>(colorPath);
+            UiSpacingToken spacingToken = GPUIThemeStudioAssetUtility.CreateToken<UiSpacingToken>(spacingPath);
+
+            GPUIThemeStudioAssetUtility.SetToken(theme, colorToken, Color.magenta);
+            GPUIThemeStudioAssetUtility.SetToken(theme, spacingToken, 18f);
+
+            Assert.True(theme.TryResolve(colorToken, out Color color));
+            Assert.True(theme.TryResolve(spacingToken, out float spacing));
+            Assert.AreEqual(Color.magenta, color);
+            Assert.AreEqual(18f, spacing);
+
+            Assert.True(GPUIThemeStudioAssetUtility.RemoveToken(theme, colorToken));
+            Assert.True(GPUIThemeStudioAssetUtility.RemoveToken(theme, spacingToken));
+            Assert.False(theme.TryResolve(colorToken, out _));
+            Assert.False(theme.TryResolve(spacingToken, out _));
+
+            AssetDatabase.DeleteAsset(themePath);
+            AssetDatabase.DeleteAsset(colorPath);
+            AssetDatabase.DeleteAsset(spacingPath);
+        }
+
+        [Test]
+        public void PrefabTemplateUtility_CreatesEditablePrefabsWithoutMissingScripts()
+        {
+            const string folder = "Assets/GPUIEditorTemplateTest";
+            AssetDatabase.DeleteAsset(folder);
+
+            var prefabs = GPUIPrefabTemplateUtility.CreateTemplatePrefabs(folder);
+            AssetDatabase.SaveAssets();
+
+            Assert.AreEqual(GPUIPrefabTemplateUtility.TemplateFileNames.Length, prefabs.Count);
+            foreach (GameObject prefab in prefabs)
+            {
+                Assert.NotNull(prefab);
+                Assert.AreEqual(0, GPUIEditorCompatibility.CountMissingScripts(prefab));
+            }
+
+            AssetDatabase.DeleteAsset(folder);
+        }
+
+        [Test]
+        public void ObjectMenus_CreateExpectedComponentTypes()
+        {
+            AssertMenuCreates<UiPanel>(GPUIObjectMenus.CreatePanel);
+            AssertMenuCreates<UiText>(GPUIObjectMenus.CreateText);
+            AssertMenuCreates<UiImage>(GPUIObjectMenus.CreateImage);
+            AssertMenuCreates<UiButton>(GPUIObjectMenus.CreateButton);
+            AssertMenuCreates<UiAutoLayout>(GPUIObjectMenus.CreateAutoLayout);
+            AssertMenuCreates<UiToggle>(GPUIObjectMenus.CreateToggle);
+            AssertMenuCreates<UiProgressBar>(GPUIObjectMenus.CreateProgressBar);
+            AssertMenuCreates<UiSlider>(GPUIObjectMenus.CreateSlider);
+            AssertMenuCreates<UiInputField>(GPUIObjectMenus.CreateInputField);
+            AssertMenuCreates<UiDropdown>(GPUIObjectMenus.CreateDropdown);
+            CleanupCreatedSceneObjects();
+        }
+
+        [Test]
+        public void RuntimeComponents_HaveMatchingScriptFiles()
+        {
+            string packageRoot = Path.GetFullPath("Packages/Unity-Modular-General-Purpose-User-Interface-Framework-Package");
+            Type[] componentTypes =
+            {
+                typeof(UiPanel),
+                typeof(UiText),
+                typeof(UiImage),
+                typeof(UiButton),
+                typeof(UiToggle),
+                typeof(UiProgressBar),
+                typeof(UiSlider),
+                typeof(UiInputField),
+                typeof(UiDropdown),
+                typeof(UiRectShape),
+                typeof(UiShadow),
+                typeof(UiAutoLayout),
+                typeof(UiThemeScope),
+                typeof(UiTweenRunner),
+                typeof(UiVisibilityController)
+            };
+
+            List<string> missingFiles = new List<string>();
+            for (int i = 0; i < componentTypes.Length; i++)
+            {
+                string expectedFileName = componentTypes[i].Name + ".cs";
+                if (Directory.GetFiles(packageRoot, expectedFileName, SearchOption.AllDirectories).Length == 0)
+                    missingFiles.Add(expectedFileName);
+            }
+
+            Assert.That(missingFiles, Is.Empty);
+        }
+
+        [Test]
+        public void EditorCompatibility_RefreshOpenSceneStyledElements_AppliesStylesInEditMode()
+        {
+            GameObject go = new GameObject("GPUI Editor Styled Panel", typeof(RectTransform), typeof(UiRectShape), typeof(UiPanel));
+            UiRectShape shape = go.GetComponent<UiRectShape>();
+            UiPanel panel = go.GetComponent<UiPanel>();
+            UiTheme theme = ScriptableObject.CreateInstance<UiTheme>();
+            PanelStyleRole role = ScriptableObject.CreateInstance<PanelStyleRole>();
+            PanelUiStyle style = ScriptableObject.CreateInstance<PanelUiStyle>();
+            style.Role = role;
+            style.Data.fillColor = UiColorReference.Literal(Color.green);
+            theme.SetStyle(style);
+
+            SerializedObject serializedPanel = new SerializedObject(panel);
+            serializedPanel.FindProperty("authoredStyle").objectReferenceValue = style;
+            serializedPanel.FindProperty("background").objectReferenceValue = shape;
+            serializedPanel.ApplyModifiedPropertiesWithoutUndo();
+
+            GPUIEditorCompatibility.RefreshOpenSceneStyledElements();
+
+            Assert.AreEqual(Color.green, shape.color);
+            Object.DestroyImmediate(go);
+            Object.DestroyImmediate(theme);
+            Object.DestroyImmediate(role);
+            Object.DestroyImmediate(style);
+        }
+
+        [Test]
+        public void Source_DoesNotUseKnownObsoleteOrForbiddenApiText()
+        {
+            string packageRoot = Path.GetFullPath("Packages/Unity-Modular-General-Purpose-User-Interface-Framework-Package");
+            string[] banned =
+            {
+                "FindObject" + "OfType",
+                "FindObjects" + "OfType",
+                "Resources.FindObjects" + "OfTypeAll",
+                "GetInstance" + "ID",
+                "Instance" + "ID",
+                "Instance" + "Id",
+                "instance" + "Id",
+                "GetEntity" + "Id",
+                "Entity" + "Id",
+                "entity" + "Id",
+                "currentSelection" + "State"
+            };
+
+            List<string> violations = new List<string>();
+            foreach (string file in Directory.GetFiles(packageRoot, "*.cs", SearchOption.AllDirectories))
+            {
+                if (Path.GetFileName(file) == "GPUIEditorTests.cs")
+                    continue;
+
+                string text = File.ReadAllText(file);
+                foreach (string token in banned)
+                {
+                    if (text.Contains(token))
+                        violations.Add($"{file}: {token}");
+                }
+            }
+
+            Assert.That(violations, Is.Empty);
+        }
+
+        private static void AssertMenuCreates<TComponent>(System.Action create)
+            where TComponent : Component
+        {
+            Selection.activeGameObject = null;
+
+            create();
+
+            GameObject created = Selection.activeGameObject;
+            Assert.NotNull(created);
+            Assert.NotNull(created.GetComponent<TComponent>(), $"Expected menu to create {typeof(TComponent).Name}.");
+        }
+
+        private static void CleanupCreatedSceneObjects()
+        {
+            GameObject[] objects = Object.FindObjectsByType<GameObject>();
+            for (int i = 0; i < objects.Length; i++)
+            {
+                GameObject go = objects[i];
+                if (go == null)
+                    continue;
+
+                bool isGpuiObject = go.name.StartsWith("GPUI ", System.StringComparison.Ordinal);
+                bool isGpuiInfrastructure = go.GetComponent<EventSystem>() != null || go.GetComponent<Canvas>() != null;
+                if (isGpuiObject || isGpuiInfrastructure)
+                    Object.DestroyImmediate(go);
+            }
+        }
+    }
+}

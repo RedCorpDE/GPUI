@@ -1,0 +1,20 @@
+{
+  "name": "RedCorp.GPUI.Editor",
+  "rootNamespace": "RedCorp.GPUI.Editor",
+  "references": [
+    "RedCorp.GPUI.Runtime",
+    "Unity.ugui",
+    "Unity.TextMeshPro"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
