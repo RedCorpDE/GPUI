@@ -11,6 +11,8 @@ namespace RedCorp.GPUI.Runtime
         [SerializeField] private InputFieldUiStyle authoredStyle;
         [SerializeField] private UiInputFieldStyleData localStyle = new UiInputFieldStyleData();
         [SerializeField] private UiRectShape background;
+        [SerializeField, HideInInspector] private UiTextStyleBinding textBinding = new UiTextStyleBinding();
+        [SerializeField, HideInInspector] private UiTextStyleBinding placeholderBinding = new UiTextStyleBinding();
         private UiTheme activeTheme;
 
         public UiInputFieldStyleData LocalStyle => localStyle ?? (localStyle = new UiInputFieldStyleData());
@@ -58,8 +60,8 @@ namespace RedCorp.GPUI.Runtime
 
             if (background != null)
                 background.Apply(style.background, theme);
-            UiTextStyleUtility.Apply(textComponent, style.text, theme);
-            UiTextStyleUtility.Apply(placeholder as TMP_Text, style.placeholder, theme);
+            UiTextStyleUtility.Apply(textComponent, style.text, theme, textBinding ?? (textBinding = new UiTextStyleBinding()));
+            UiTextStyleUtility.Apply(placeholder as TMP_Text, style.placeholder, theme, placeholderBinding ?? (placeholderBinding = new UiTextStyleBinding()));
             // TMP otherwise reads textComponent.color instead of the
             // configured caretColor, even after its setter succeeds.
             customCaretColor = true;

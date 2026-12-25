@@ -566,6 +566,10 @@ namespace RedCorp.GPUI.Tests.Editor
             UiColorToken backgroundToken = ScriptableObject.CreateInstance<UiColorToken>();
             UiTheme first = ScriptableObject.CreateInstance<UiTheme>();
             UiTheme second = ScriptableObject.CreateInstance<UiTheme>();
+            UiTheme withoutSheet = ScriptableObject.CreateInstance<UiTheme>();
+            TMPro.TMP_StyleSheet authoredSheet = ScriptableObject.CreateInstance<TMPro.TMP_StyleSheet>();
+            TMPro.TMP_StyleSheet firstSheet = ScriptableObject.CreateInstance<TMPro.TMP_StyleSheet>();
+            TMPro.TMP_StyleSheet secondSheet = ScriptableObject.CreateInstance<TMPro.TMP_StyleSheet>();
             try
             {
                 EventSystem.current = eventSystem;
@@ -573,15 +577,21 @@ namespace RedCorp.GPUI.Tests.Editor
                 first.SetToken(backgroundToken, Color.blue);
                 second.SetToken(textToken, Color.green);
                 second.SetToken(backgroundToken, Color.yellow);
-                scope.SetTheme(first);
+                withoutSheet.SetToken(textToken, Color.green);
+                withoutSheet.SetToken(backgroundToken, Color.yellow);
+                SetThemeSheet(first, firstSheet);
+                SetThemeSheet(second, secondSheet);
 
                 GameObject instance = Object.Instantiate(prefab, canvasObject.transform);
                 UiDropdown dropdown = instance.GetComponent<UiDropdown>();
+                dropdown.itemText.styleSheet = authoredSheet;
+                scope.SetTheme(first);
                 ConfigurePopupStyle(dropdown, textToken, backgroundToken);
 
                 dropdown.OnPointerClick(new PointerEventData(eventSystem));
                 yield return null;
                 UnityEngine.UI.Toggle[] options = AssertPopupAppearance(dropdown, Color.red, Color.blue);
+                AssertPopupSheet(options, firstSheet);
                 Assert.AreEqual(0, dropdown.value);
                 GameObject selectedBefore = eventSystem.currentSelectedGameObject;
                 Assert.AreSame(options[0].gameObject, selectedBefore);
@@ -593,6 +603,14 @@ namespace RedCorp.GPUI.Tests.Editor
                 CollectionAssert.AreEqual(options, AssertPopupAppearance(dropdown, Color.green, Color.yellow));
                 Assert.AreSame(selectedBefore, eventSystem.currentSelectedGameObject);
                 Assert.AreSame(options[1], options[0].navigation.selectOnDown);
+                AssertPopupSheet(options, secondSheet);
+                scope.SetTheme(withoutSheet);
+                CollectionAssert.AreEqual(options, AssertPopupAppearance(dropdown, Color.green, Color.yellow));
+                AssertPopupSheet(options, authoredSheet);
+                Assert.AreSame(authoredSheet, dropdown.itemText.styleSheet);
+                Assert.AreSame(selectedBefore, eventSystem.currentSelectedGameObject);
+                scope.SetTheme(second);
+                AssertPopupSheet(options, secondSheet);
                 Assert.AreEqual(0, dropdown.value);
                 options[1].isOn = true;
                 Assert.AreEqual(1, dropdown.value);
@@ -638,12 +656,30 @@ namespace RedCorp.GPUI.Tests.Editor
                 Object.Destroy(eventSystem.gameObject);
                 Object.Destroy(first);
                 Object.Destroy(second);
+                Object.Destroy(withoutSheet);
+                Object.Destroy(authoredSheet);
+                Object.Destroy(firstSheet);
+                Object.Destroy(secondSheet);
                 Object.Destroy(textToken);
                 Object.Destroy(backgroundToken);
             }
 
             yield return new ExitPlayMode();
             GPUIPlayModeTestAssets.Cleanup(DropdownTestKey);
+        }
+
+        private static void SetThemeSheet(UiTheme theme, TMPro.TMP_StyleSheet sheet)
+        {
+            SerializedObject serialized = new SerializedObject(theme);
+            serialized.FindProperty("styleSheet").objectReferenceValue = sheet;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            sheet.RefreshStyles();
+        }
+
+        private static void AssertPopupSheet(UnityEngine.UI.Toggle[] options, TMPro.TMP_StyleSheet sheet)
+        {
+            foreach (UnityEngine.UI.Toggle option in options)
+                Assert.AreSame(sheet, option.GetComponentInChildren<TMPro.TMP_Text>().styleSheet);
         }
 
         private static void ConfigurePopupStyle(UiDropdown dropdown, UiColorToken textToken, UiColorToken backgroundToken)

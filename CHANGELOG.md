@@ -2,6 +2,8 @@
 
 ## 1.0.0-rc.1
 
+- UiText and native TMP control slots share text styling, including the native named TMP style selector. Theme stylesheet swaps, missing names and clearing a binding now restore the previous authored native selection instead of retaining the last theme sheet; raw dropdown options carry the template baseline.
+
 - Tabs, toolbar action links and modal cancel forwarding accept ordinary native uGUI Buttons as well as styled UiButtons, retaining native submit, navigation and cancel events. UiTab.Button, UiToolbar.Actions and ConfigureNavigation use the native Button type; see the asset upgrade notes for explicit API typing.
 
 - Button, Slider and Toggle styling now derives active selection/disabled state from native uGUI Selectable instead of maintaining separate cached state. Native instant-clear behavior and GPUI theme/scale/checkmark visual ownership remain intact.

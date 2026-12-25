@@ -14,6 +14,8 @@ namespace RedCorp.GPUI.Runtime
         [SerializeField] private UiRectShape background;
         [SerializeField] private UiImage arrow;
         [SerializeField] private UiRectShape itemBackground;
+        [SerializeField, HideInInspector] private UiTextStyleBinding captionBinding = new UiTextStyleBinding();
+        [SerializeField, HideInInspector] private UiTextStyleBinding itemBinding = new UiTextStyleBinding();
         private UiTheme activeTheme;
         private UiDropdownStyleData effectiveStyle;
         private DropdownItem authoredItem;
@@ -77,8 +79,8 @@ namespace RedCorp.GPUI.Runtime
 
             if (background != null)
                 background.Apply(style.background, theme);
-            UiTextStyleUtility.Apply(captionText, style.caption, theme);
-            UiTextStyleUtility.Apply(itemText, style.itemText, theme);
+            UiTextStyleUtility.Apply(captionText, style.caption, theme, captionBinding ?? (captionBinding = new UiTextStyleBinding()));
+            UiTextStyleUtility.Apply(itemText, style.itemText, theme, itemBinding ?? (itemBinding = new UiTextStyleBinding()));
             if (arrow != null)
                 arrow.ApplyImageStyle(style.arrow, theme);
             if (itemBackground != null)
@@ -127,7 +129,7 @@ namespace RedCorp.GPUI.Runtime
                     clonedBackground = clone.GetComponent<UiRectShape>();
             }
 
-            var live = new LiveItem(item, clonedBackground);
+            var live = new LiveItem(item, clonedBackground, itemBinding?.CopyFor(item.text) ?? new UiTextStyleBinding());
             liveItems.Add(live);
             if (live.OwnedText != null)
                 liveOwnedText.Add(live.OwnedText);
@@ -152,7 +154,7 @@ namespace RedCorp.GPUI.Runtime
 
         private static void ApplyLiveItem(LiveItem live, UiDropdownStyleData style, UiTheme theme)
         {
-            UiTextStyleUtility.Apply(live.Item.text, style.itemText, theme);
+            UiTextStyleUtility.Apply(live.Item.text, style.itemText, theme, live.TextBinding);
             if (live.Background != null)
                 live.Background.Apply(style.itemBackground, theme);
         }
@@ -174,12 +176,14 @@ namespace RedCorp.GPUI.Runtime
             public readonly DropdownItem Item;
             public readonly UiRectShape Background;
             public readonly UiText OwnedText;
+            public readonly UiTextStyleBinding TextBinding;
 
-            public LiveItem(DropdownItem item, UiRectShape background)
+            public LiveItem(DropdownItem item, UiRectShape background, UiTextStyleBinding binding)
             {
                 Item = item;
                 Background = background;
                 OwnedText = item.text as UiText;
+                TextBinding = binding;
             }
         }
 
