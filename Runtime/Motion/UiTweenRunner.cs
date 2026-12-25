@@ -4,6 +4,7 @@ using UnityEngine;
 namespace RedCorp.GPUI.Runtime
 {
     [DisallowMultipleComponent]
+    [AddComponentMenu("")]
     public sealed class UiTweenRunner : MonoBehaviour
     {
         private static readonly AnimationCurve LinearCurve = AnimationCurve.Linear(0f, 0f, 1f, 1f);
@@ -14,7 +15,7 @@ namespace RedCorp.GPUI.Runtime
             if (target == null)
                 return;
 
-            if (!Application.IsPlaying(target.gameObject) || !target.gameObject.activeInHierarchy || duration <= 0f)
+            if (!Application.IsPlaying(target.gameObject) || !target.gameObject.activeInHierarchy || !IsPositiveDuration(duration))
             {
                 CancelScale(target);
                 target.localScale = scale;
@@ -37,7 +38,7 @@ namespace RedCorp.GPUI.Runtime
             if (target == null)
                 return;
 
-            if (!Application.IsPlaying(target.gameObject) || !target.gameObject.activeInHierarchy || duration <= 0f)
+            if (!Application.IsPlaying(target.gameObject) || !target.gameObject.activeInHierarchy || !IsPositiveDuration(duration))
             {
                 CancelAlpha(target);
                 target.alpha = alpha;
@@ -55,19 +56,34 @@ namespace RedCorp.GPUI.Runtime
             });
         }
 
+        private static bool IsPositiveDuration(float duration) =>
+            duration > 0f && !float.IsInfinity(duration) && !float.IsNaN(duration);
+
+        private void Awake()
+        {
+            // Idle controls must not leave one enabled Update callback each.
+            enabled = false;
+        }
+
         internal static void CancelScale(RectTransform target) => Cancel(target, UiTweenProperty.Scale);
         internal static void CancelAlpha(CanvasGroup target) => Cancel(target, UiTweenProperty.Alpha);
 
         private static void Cancel(Component target, UiTweenProperty property)
         {
             if (target != null && target.TryGetComponent(out UiTweenRunner runner))
+            {
                 runner.Remove(target, property);
+                runner.SleepIfIdle();
+            }
         }
 
         private static UiTweenRunner For(Component target)
         {
             if (!target.TryGetComponent(out UiTweenRunner runner))
+            {
                 runner = target.gameObject.AddComponent<UiTweenRunner>();
+                runner.hideFlags = HideFlags.HideInInspector | HideFlags.DontSaveInEditor | HideFlags.DontSaveInBuild;
+            }
 
             return runner;
         }
@@ -75,13 +91,16 @@ namespace RedCorp.GPUI.Runtime
         private void Replace(Track track)
         {
             Remove(track.target, track.property);
+            tracks.Add(track);
+            if (!enabled)
+                enabled = true;
+
             if (!isActiveAndEnabled)
             {
                 Apply(track, 1f);
-                return;
+                tracks.Clear();
+                SleepIfIdle();
             }
-
-            tracks.Add(track);
         }
 
         private void Remove(Component target, UiTweenProperty property)
@@ -125,6 +144,14 @@ namespace RedCorp.GPUI.Runtime
                 else
                     tracks[i] = track;
             }
+
+            SleepIfIdle();
+        }
+
+        private void SleepIfIdle()
+        {
+            if (tracks.Count == 0 && enabled)
+                enabled = false;
         }
 
         private static void Apply(Track track, float t)

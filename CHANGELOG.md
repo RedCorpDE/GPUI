@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## 1.0.0-rc.1
+
+- Raised the package floor to Unity 6000.5, with editor-matched bundled uGUI/TMP. Added the versioned native layout maximum-size contract introduced by uGUI 2.6, including capped flexible-space redistribution.
+- Idle tween runners no longer update each frame; overlapping and nonfinite transitions are bounded. Control transitions preserve the authored scale and restore it on disable.
+- Visibility transitions preserve authored interaction and layout-ignore flags, and support explicit focus handoff when hiding a selected subtree.
+- Reused procedural mesh buffers and excluded decorative shadows from layout and raycasts. Added a real Player-compatible smoke test assembly; editor/player/runtime profiling remain release gates.
+- Documented the exact Unity 6.5 and 6.7 rehearsal matrix and experimental CoreCLR scope. No commercial licensing or compatibility guarantee is implied.
 
 - Added one-click project-owned starter kit with editable shared tokens/roles, Light/Dark themes and native interactive gallery; repeated creation never overwrites existing assets.
 - Added setup diagnostics, explicit project default/preload configuration, and color swatches, token editing, typed role filtering and state/contrast previews in Theme Studio.

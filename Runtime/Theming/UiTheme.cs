@@ -24,7 +24,7 @@ namespace RedCorp.GPUI.Runtime
         [SerializeField] private List<UiBaseStyle> styles = new List<UiBaseStyle>();
 
         public string DisplayName => string.IsNullOrWhiteSpace(displayName) ? name : displayName;
-        public int ShapeSegmentCount => Mathf.Max(1, shapeSegmentCount);
+        public int ShapeSegmentCount => Mathf.Clamp(shapeSegmentCount, 1, 48);
         public TMP_StyleSheet StyleSheet => styleSheet;
         public IReadOnlyList<UiColorTokenValue> ColorTokens => colorTokens;
         public IReadOnlyList<UiGradientTokenValue> GradientTokens => gradientTokens;

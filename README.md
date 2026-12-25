@@ -1,6 +1,6 @@
 # RedCorp GPUI
 
-RedCorp GPUI is a greenfield Unity 6 uGUI/TextMeshPro package for designer-friendly, themeable UI. This pre-RC focuses on a complete core workflow: semantic tokens, theme-owned styles, theme scopes, procedural shapes, text/images/buttons, basic controls, visibility/tweening, layout, generated prefab templates, and a UI Toolkit/UXML Theme Studio.
+RedCorp GPUI is a greenfield Unity 6 uGUI/TextMeshPro package for designer-friendly, themeable UI. This release candidate focuses on a complete core workflow: semantic tokens, theme-owned styles, theme scopes, procedural shapes, text/images/buttons, basic controls, visibility/tweening, layout, generated prefab templates, and a UI Toolkit/UXML Theme Studio.
 
 ## Quick Start
 
@@ -14,7 +14,7 @@ For manual authoring:
 4. Add a `UiThemeScope` to a Canvas or UI subtree and assign a theme.
 5. Create objects from `GameObject > UI > RedCorp GPUI`.
 
-## Pre-RC Scope
+## Release candidate scope
 
 Included:
 
@@ -26,7 +26,7 @@ Included:
 - Generated editable prefab templates for the core and first expanded control set.
 - Focused runtime/editor tests for the core workflow.
 
-Deferred from this pre-RC:
+Deferred from this release candidate:
 
 - Advanced control polish beyond Toggle, Progress Bar, Slider, Input Field, and Dropdown.
 - Windows/dialogs/tabs.
@@ -36,8 +36,10 @@ Deferred from this pre-RC:
 
 ## Requirements
 
-- Unity 6000.3 or newer.
-- The editor-matched Unity uGUI core package (TextMeshPro is included from uGUI 2.0 onward).
+- Unity 6000.5 minimum; Unity 6.7 LTS is the intended production validation target.
+- The editor-matched Unity uGUI package (2.5.x for 6.5; 2.6.x for 6.6; 2.7.x for 6.7). TextMeshPro is included; do not install a separate legacy TMP package.
 - TMP Essential Resources in the project for rendered examples.
 
 For user-editable prefab templates, use `Window > RedCorp GPUI > Create Sample Prefab Templates`. Templates are generated under `Assets/RedCorp GPUI/Prefab Templates`; package contents and existing templates are not overwritten.
+
+See the [release-candidate validation checklist](Documentation~/RELEASE_CANDIDATE.md) for clean installation, actual PlayMode/player testing and experimental CoreCLR testing. The candidate is not yet a tested compatibility or performance guarantee. The current [license](LICENSE.md) is an internal evaluation placeholder, not a commercial distribution grant.

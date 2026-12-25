@@ -13,10 +13,10 @@ namespace RedCorp.GPUI.Runtime
         {
             return new UiCornerRadii
             {
-                topLeft = Mathf.Max(0f, value.x),
-                topRight = Mathf.Max(0f, value.y),
-                bottomRight = Mathf.Max(0f, value.z),
-                bottomLeft = Mathf.Max(0f, value.w)
+                topLeft = FiniteRadius(value.x),
+                topRight = FiniteRadius(value.y),
+                bottomRight = FiniteRadius(value.z),
+                bottomLeft = FiniteRadius(value.w)
             };
         }
 
@@ -24,10 +24,10 @@ namespace RedCorp.GPUI.Runtime
         {
             return new UiCornerRadii
             {
-                topLeft = Mathf.Max(0f, topLeft + amount),
-                topRight = Mathf.Max(0f, topRight + amount),
-                bottomRight = Mathf.Max(0f, bottomRight + amount),
-                bottomLeft = Mathf.Max(0f, bottomLeft + amount)
+                topLeft = FiniteRadius(topLeft + amount),
+                topRight = FiniteRadius(topRight + amount),
+                bottomRight = FiniteRadius(bottomRight + amount),
+                bottomLeft = FiniteRadius(bottomLeft + amount)
             };
         }
 
@@ -52,6 +52,9 @@ namespace RedCorp.GPUI.Runtime
 
             return result;
         }
+
+        private static float FiniteRadius(float value) =>
+            float.IsNaN(value) || float.IsInfinity(value) ? 0f : Mathf.Max(0f, value);
 
         private static float MinScale(float current, float totalRadius, float available)
         {

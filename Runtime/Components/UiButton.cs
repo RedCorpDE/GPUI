@@ -16,14 +16,34 @@ namespace RedCorp.GPUI.Runtime
         private UiTheme activeTheme;
         private UiButtonStyleData effectiveStyle;
         private SelectionState lastSelectionState = SelectionState.Normal;
+        private Vector3 authoredScale;
+        private bool hasAuthoredScale;
 
         public UiButtonStyleData LocalStyle => localStyle ?? (localStyle = new UiButtonStyleData());
 
         protected override void OnEnable()
         {
+            if (!hasAuthoredScale && Application.IsPlaying(gameObject) && transform is RectTransform rect)
+            {
+                authoredScale = rect.localScale;
+                hasAuthoredScale = true;
+            }
+
             base.OnEnable();
             RefreshThemeScope();
             RefreshStyle();
+        }
+
+        protected override void OnDisable()
+        {
+            base.OnDisable();
+            if (hasAuthoredScale && transform is RectTransform rect)
+            {
+                UiTweenRunner.CancelScale(rect);
+                rect.localScale = authoredScale;
+            }
+
+            hasAuthoredScale = false;
         }
 
         protected override void OnTransformParentChanged()
@@ -64,12 +84,22 @@ namespace RedCorp.GPUI.Runtime
             ApplyState(state, instant);
         }
 
+        protected override void InstantClearState()
+        {
+            base.InstantClearState();
+            lastSelectionState = SelectionState.Normal;
+            ApplyState(lastSelectionState, true);
+        }
+
         private void ApplyState(SelectionState state, bool instant)
         {
             if (effectiveStyle == null)
                 return;
 
-            UiButtonStateStyleData stateStyle = GetStateStyle(effectiveStyle, state);
+            UiButtonStateStyleData stateStyle = GetStateStyle(effectiveStyle, state) ?? effectiveStyle.normal;
+            if (stateStyle == null)
+                return;
+
             if (background != null)
                 background.Apply(stateStyle.background, activeTheme);
             if (label != null)
@@ -78,11 +108,21 @@ namespace RedCorp.GPUI.Runtime
                 icon.ApplyImageStyle(stateStyle.icon, activeTheme);
 
             RectTransform targetTransform = transform as RectTransform;
-            if (targetTransform == null)
-                return;
+            if (targetTransform == null || !Application.IsPlaying(gameObject))
+                return; // Do not write animated state into authored prefab transforms.
 
-            Vector3 targetScale = Vector3.one * Mathf.Max(0.01f, stateStyle.scale <= 0f ? 1f : stateStyle.scale);
-            if (instant || !Application.IsPlaying(gameObject) || effectiveStyle.transitionDuration <= 0f)
+            if (!hasAuthoredScale)
+            {
+                authoredScale = targetTransform.localScale;
+                hasAuthoredScale = true;
+            }
+
+            float factor = stateStyle.scale;
+            if (factor <= 0f || float.IsNaN(factor) || float.IsInfinity(factor))
+                factor = 1f;
+
+            Vector3 targetScale = authoredScale * Mathf.Max(0.01f, factor);
+            if (instant || effectiveStyle.transitionDuration <= 0f)
             {
                 UiTweenRunner.CancelScale(targetTransform);
                 targetTransform.localScale = targetScale;
