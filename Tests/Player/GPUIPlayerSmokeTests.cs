@@ -25,12 +25,23 @@ namespace RedCorp.GPUI.Tests.Player
             InputActionReference navigateReference = null;
             InputActionReference submitReference = null;
             Keyboard keyboard = null;
-            InputSettings.BackgroundBehavior previousBackgroundBehavior = InputSystem.settings.backgroundBehavior;
+            InputSettings settings = InputSystem.settings;
+            InputSettings.BackgroundBehavior previousBackgroundBehavior = settings.backgroundBehavior;
+            InputSettings.UpdateMode previousUpdateMode = settings.updateMode;
+#if UNITY_EDITOR
+            InputSettings.EditorInputBehaviorInPlayMode previousEditorInputBehavior = settings.editorInputBehaviorInPlayMode;
+#endif
             try
             {
-                // The test can run in a background player or unfocused Editor.
-                // Scope the temporary setting to this fixture and restore it.
-                InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+                // Input System 1.20 routes keyboard events into Editor state
+                // when the Game View lacks focus unless BOTH focus settings
+                // allow player input. Native UI submit also samples the
+                // dynamic update. Scope these settings to the test only.
+                settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+#if UNITY_EDITOR
+                settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+#endif
+                settings.updateMode = InputSettings.UpdateMode.ProcessEventsInDynamicUpdate;
                 keyboard = InputSystem.AddDevice<Keyboard>();
                 var map = new InputActionMap("UI");
                 actions.AddActionMap(map);
@@ -40,6 +51,10 @@ namespace RedCorp.GPUI.Tests.Player
                     .With("Up", "<Keyboard>/upArrow").With("Down", "<Keyboard>/downArrow")
                     .With("Left", "<Keyboard>/leftArrow").With("Right", "<Keyboard>/rightArrow");
                 InputAction submit = map.AddAction("Submit", InputActionType.Button, "<Keyboard>/enter");
+                Vector2 deliveredMove = Vector2.zero;
+                int deliveredSubmit = 0;
+                navigate.performed += context => deliveredMove = context.ReadValue<Vector2>();
+                submit.performed += _ => deliveredSubmit++;
                 navigateReference = InputActionReference.Create(navigate);
                 submitReference = InputActionReference.Create(submit);
 
@@ -68,19 +83,29 @@ namespace RedCorp.GPUI.Tests.Player
                 Assert.AreSame(module, events.currentInputModule);
                 Assert.IsTrue(navigate.enabled);
                 Assert.IsTrue(submit.enabled);
+                Assert.AreSame(navigate, module.move.action);
+                Assert.AreSame(submit, module.submit.action);
+                Assert.IsTrue(events.sendNavigationEvents);
+                Assert.AreSame(firstObject, events.currentSelectedGameObject);
 
                 // InputSystem.Update is explicitly supported in tests. Process the
                 // actual native module synchronously to avoid frame-rate races.
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.DownArrow));
                 InputSystem.Update();
+                Assert.IsTrue(keyboard.downArrowKey.isPressed, "Synthetic keyboard state must reach the player update.");
+                Assert.AreEqual(Vector2.down, deliveredMove, "The private native navigation action must receive the keyboard event.");
                 module.Process();
                 Assert.AreSame(secondObject, events.currentSelectedGameObject, "Input System navigation should reach the native GPUI selectable.");
 
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState());
                 InputSystem.Update();
+                Assert.IsFalse(keyboard.downArrowKey.isPressed);
+                Assert.AreEqual(Vector2.zero, deliveredMove);
                 module.Process();
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Enter));
                 InputSystem.Update();
+                Assert.IsTrue(keyboard.enterKey.isPressed);
+                Assert.AreEqual(1, deliveredSubmit, "The private native submit action must receive the keyboard event exactly once.");
                 module.Process();
                 Assert.AreEqual(1, submitted, "Input System submit should invoke the native GPUI button exactly once.");
             }
@@ -92,7 +117,11 @@ namespace RedCorp.GPUI.Tests.Player
                     EventSystem.current = previous;
                 if (keyboard != null && keyboard.added)
                     InputSystem.RemoveDevice(keyboard);
-                InputSystem.settings.backgroundBehavior = previousBackgroundBehavior;
+                settings.updateMode = previousUpdateMode;
+#if UNITY_EDITOR
+                settings.editorInputBehaviorInPlayMode = previousEditorInputBehavior;
+#endif
+                settings.backgroundBehavior = previousBackgroundBehavior;
                 if (navigateReference != null)
                     Object.Destroy(navigateReference);
                 if (submitReference != null)
