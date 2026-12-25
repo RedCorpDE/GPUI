@@ -210,6 +210,103 @@ namespace RedCorp.GPUI.Tests.Player
         }
 
         [Test]
+        public void NativeSelectable_RefreshUsesCurrentFocusPressAndAncestorInteraction()
+        {
+            EventSystem events = EventSystem.current;
+            GameObject temporaryEvents = null;
+            if (events == null)
+            {
+                temporaryEvents = new GameObject("Native state events", typeof(EventSystem));
+                events = temporaryEvents.GetComponent<EventSystem>();
+            }
+            GameObject previousSelection = events.currentSelectedGameObject;
+            GameObject root = new GameObject("Native state host", typeof(RectTransform), typeof(CanvasGroup));
+            CanvasGroup ancestor = root.GetComponent<CanvasGroup>();
+            try
+            {
+                var buttonObject = new GameObject("Button", typeof(RectTransform));
+                buttonObject.SetActive(false);
+                buttonObject.transform.SetParent(root.transform, false);
+                Vector3 authoredButtonScale = new Vector3(2f, 1.5f, 1f);
+                buttonObject.transform.localScale = authoredButtonScale;
+                UiButton button = buttonObject.AddComponent<UiButton>();
+                button.LocalStyle.transitionDuration = 0f;
+                button.LocalStyle.normal.scale = 1f;
+                button.LocalStyle.selected.scale = 1.2f;
+                button.LocalStyle.pressed.scale = 0.8f;
+                button.LocalStyle.disabled.scale = 0.6f;
+                buttonObject.SetActive(true);
+
+                events.SetSelectedGameObject(buttonObject);
+                button.RefreshStyle();
+                Assert.AreEqual(authoredButtonScale * 1.2f, button.transform.localScale);
+
+                var pointer = new PointerEventData(events) { button = PointerEventData.InputButton.Left };
+                button.OnPointerDown(pointer);
+                button.RefreshStyle();
+                Assert.AreEqual(authoredButtonScale * 0.8f, button.transform.localScale);
+                ancestor.interactable = false;
+                Assert.IsFalse(button.IsInteractable());
+                button.RefreshStyle();
+                Assert.AreEqual(authoredButtonScale * 0.6f, button.transform.localScale);
+                button.OnPointerUp(pointer);
+                ancestor.interactable = true;
+                button.RefreshStyle();
+                Assert.AreSame(buttonObject, events.currentSelectedGameObject);
+                Assert.AreEqual(authoredButtonScale * 1.2f, button.transform.localScale);
+                events.SetSelectedGameObject(null);
+                button.RefreshStyle();
+                Assert.AreEqual(authoredButtonScale, button.transform.localScale);
+
+                // Component disable retains native instant-clear behavior;
+                // enabling an authored non-interactable control uses Disabled.
+                button.enabled = false;
+                button.interactable = false;
+                button.RefreshStyle();
+                Assert.AreEqual(authoredButtonScale, button.transform.localScale);
+                button.enabled = true;
+                button.RefreshStyle();
+                Assert.AreEqual(authoredButtonScale * 0.6f, button.transform.localScale);
+
+                GameObject sliderObject = new GameObject("Slider", typeof(RectTransform));
+                sliderObject.SetActive(false);
+                sliderObject.transform.SetParent(root.transform, false);
+                UiSlider slider = sliderObject.AddComponent<UiSlider>();
+                GameObject handleObject = new GameObject("Handle", typeof(RectTransform));
+                handleObject.transform.SetParent(sliderObject.transform, false);
+                RectTransform handle = handleObject.GetComponent<RectTransform>();
+                Vector3 authoredHandleScale = new Vector3(1.5f, 2f, 1f);
+                handle.localScale = authoredHandleScale;
+                slider.handleRect = handle;
+                slider.LocalStyle.transitionDuration = 0f;
+                slider.LocalStyle.handlePressedScale = 0.5f;
+                sliderObject.SetActive(true);
+                slider.OnPointerDown(pointer);
+                slider.RefreshStyle();
+                Assert.AreEqual(authoredHandleScale * 0.5f, handle.localScale);
+                ancestor.interactable = false;
+                Assert.IsFalse(slider.IsInteractable());
+                slider.RefreshStyle();
+                Assert.AreEqual(authoredHandleScale, handle.localScale);
+                ancestor.interactable = true;
+                slider.OnPointerUp(pointer);
+                slider.RefreshStyle();
+                Assert.AreEqual(authoredHandleScale, handle.localScale);
+            }
+            finally
+            {
+                events.SetSelectedGameObject(previousSelection);
+                root.SetActive(false);
+                Object.Destroy(root);
+                if (temporaryEvents != null)
+                {
+                    temporaryEvents.SetActive(false);
+                    Object.Destroy(temporaryEvents);
+                }
+            }
+        }
+
+        [Test]
         public void Slider_RemovingPressedHandleRestoresItsAuthoredScale()
         {
             EventSystem events = EventSystem.current;

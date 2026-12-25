@@ -15,7 +15,6 @@ namespace RedCorp.GPUI.Runtime
         [SerializeField] private UiRectShape handleShape;
         private UiTheme activeTheme;
         private UiSliderStyleData effectiveStyle;
-        private SelectionState lastSelectionState = SelectionState.Normal;
         private RectTransform scaledHandle;
         private Vector3 authoredHandleScale;
 
@@ -71,21 +70,20 @@ namespace RedCorp.GPUI.Runtime
                 : null;
             effectiveStyle = style != null ? style.Data : LocalStyle;
             ApplySliderStyle(effectiveStyle, activeTheme);
-            ApplyHandleState(lastSelectionState, true);
+            ApplyHandleState(isActiveAndEnabled ? currentSelectionState : SelectionState.Normal, true);
         }
 
         protected override void DoStateTransition(SelectionState state, bool instant)
         {
             base.DoStateTransition(state, instant);
-            lastSelectionState = state;
             ApplyHandleState(state, instant);
         }
 
         protected override void InstantClearState()
         {
             base.InstantClearState();
-            lastSelectionState = SelectionState.Normal;
-            ApplyHandleState(lastSelectionState, true);
+            // Native InstantClearState deliberately clears pointer/focus visuals.
+            ApplyHandleState(SelectionState.Normal, true);
         }
 
         private void ApplySliderStyle(UiSliderStyleData style, UiTheme theme)

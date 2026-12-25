@@ -15,7 +15,6 @@ namespace RedCorp.GPUI.Runtime
         [SerializeField] private UiText label;
         private UiTheme activeTheme;
         private UiToggleStyleData effectiveStyle;
-        private SelectionState lastSelectionState = SelectionState.Normal;
         private UiImage lastNativeCheckmark;
         private bool appliedIsOn;
 
@@ -108,7 +107,6 @@ namespace RedCorp.GPUI.Runtime
         protected override void DoStateTransition(SelectionState state, bool instant)
         {
             base.DoStateTransition(state, instant);
-            lastSelectionState = state;
 #if UNITY_EDITOR
             if (!Application.IsPlaying(gameObject))
             {
@@ -196,7 +194,7 @@ namespace RedCorp.GPUI.Runtime
 
             if (instant || !Application.IsPlaying(gameObject) || !isActiveAndEnabled ||
                 toggleTransition == ToggleTransition.None || effectiveStyle.transitionDuration <= 0f ||
-                lastSelectionState == SelectionState.Disabled)
+                currentSelectionState == SelectionState.Disabled)
             {
                 UiTweenRunner.CancelAlpha(group);
                 group.alpha = alpha;
