@@ -2,6 +2,8 @@
 
 ## 1.0.0-rc.1
 
+- Fixed Unity 6.7 test fixture composition: each native Selectable/Graphic gets its own GameObject, and failed assertions cannot leave the fixture alive to trigger later validation. A Panel on an incompatible Graphic reports a bounded diagnostic instead of dereferencing a failed background creation. Existing starter gallery and menu tests use a true isolated preview scene with Unity's explicit-scene ObjectFactory (6.5+), so an untitled unsaved host scene no longer blocks authoring or requires saving it.
+
 - Classified capture-free layout selectors, the private fallback tween curve and editor-owned validation subscriptions as intentionally domain-lifetime state for Unity 6.5+. Discard queued authoring refreshes across mode transitions, restore the configured project default (including no asset) after play, and make authoring subscription registration idempotent. Added focused Editor lifecycle callback regressions; actual consecutive domain-reload-off Play sessions remain a verification gate.
 
 - Made modal opening/closing atomic across synchronous native CanvasGroup and activation callbacks, preserving externally assigned focus during dismissal and closing if the host raycaster disappears. Deferred replacement after externally destroyed toast views so scene teardown does not instantiate queued notifications. Restored a pressed slider handle's original scale when its native handle reference is removed.

@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace RedCorp.GPUI.Runtime
 {
@@ -11,6 +12,7 @@ namespace RedCorp.GPUI.Runtime
         [SerializeField] private UiPanelStyleData localStyle = new UiPanelStyleData();
         [SerializeField] private UiRectShape background;
         private UiTheme activeTheme;
+        private bool warnedAboutBackground;
 
         public UiPanelStyleData LocalStyle => localStyle ?? (localStyle = new UiPanelStyleData());
         public UiRectShape Background => background;
@@ -51,6 +53,11 @@ namespace RedCorp.GPUI.Runtime
         {
             if (background == null)
                 background = GetComponent<UiRectShape>();
+            if (background == null && GetComponent<Graphic>() != null)
+            {
+                WarnAboutBackground();
+                return;
+            }
             if (background == null)
             {
 #if UNITY_EDITOR
@@ -66,7 +73,23 @@ namespace RedCorp.GPUI.Runtime
                     background = gameObject.AddComponent<UiRectShape>();
             }
 
+            if (background == null)
+            {
+                WarnAboutBackground();
+                return;
+            }
+
+            warnedAboutBackground = false;
             background.Apply(style, theme);
+        }
+
+        private void WarnAboutBackground()
+        {
+            if (warnedAboutBackground)
+                return;
+
+            warnedAboutBackground = true;
+            Debug.LogWarning("GPUI Panel requires an available UiRectShape background. Assign a background on a separate child if this object already owns another Graphic.", this);
         }
 
 #if UNITY_EDITOR

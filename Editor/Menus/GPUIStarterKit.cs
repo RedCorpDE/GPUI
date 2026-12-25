@@ -248,29 +248,26 @@ namespace RedCorp.GPUI.Editor
         {
             // Asset generation must not add transient controls to the user's active
             // scene, change its EventSystem, or save over it.
-            Scene previous = SceneManager.GetActiveScene();
             Object previousSelection = Selection.activeObject;
-            Scene temporary = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            Scene temporary = EditorSceneManager.NewPreviewScene();
             try
             {
-                if (!SceneManager.SetActiveScene(temporary))
-                    throw new InvalidOperationException("Could not activate the temporary gallery scene.");
+                if (!temporary.IsValid())
+                    throw new InvalidOperationException("Could not create the temporary gallery preview scene.");
 
-                return BuildGallery(light, dark, palette, roles, path);
+                return BuildGallery(light, dark, palette, roles, path, temporary);
             }
             finally
             {
-                if (previous.IsValid() && previous.isLoaded)
-                    SceneManager.SetActiveScene(previous);
-
-                EditorSceneManager.CloseScene(temporary, true);
+                if (temporary.IsValid())
+                    EditorSceneManager.ClosePreviewScene(temporary);
                 Selection.activeObject = previousSelection;
             }
         }
 
-        private static GameObject BuildGallery(UiTheme light, UiTheme dark, Palette palette, Dictionary<UiStyleAssetType, UiStyleRole> roles, string path)
+        private static GameObject BuildGallery(UiTheme light, UiTheme dark, Palette palette, Dictionary<UiStyleAssetType, UiStyleRole> roles, string path, Scene temporary)
         {
-            GameObject root = GPUIPrefabTemplateUtility.CreateControlObject(UiStyleAssetType.Panel);
+            GameObject root = GPUIPrefabTemplateUtility.CreateControlObject(UiStyleAssetType.Panel, temporary);
             root.name = "GPUI Control Gallery";
             try
             {
@@ -340,7 +337,7 @@ namespace RedCorp.GPUI.Editor
         private static GameObject AddControl(Transform parent, UiStyleAssetType type, UiTheme theme,
             Dictionary<UiStyleAssetType, UiStyleRole> roles, float width, float height)
         {
-            GameObject control = GPUIPrefabTemplateUtility.CreateControlObject(type);
+            GameObject control = GPUIPrefabTemplateUtility.CreateControlObject(type, parent.gameObject.scene);
             control.transform.SetParent(parent, false);
             var sizing = control.AddComponent<LayoutElement>();
             sizing.minWidth = sizing.preferredWidth = width;

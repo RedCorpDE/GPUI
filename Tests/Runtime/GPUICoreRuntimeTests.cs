@@ -158,28 +158,55 @@ namespace RedCorp.GPUI.Tests.Runtime
         }
 
         [Test]
+        public void Panel_ConflictingGraphic_DoesNotThrowOrRetryEveryRefresh()
+        {
+            GameObject root = new GameObject("Panel with existing graphic", typeof(RectTransform));
+            root.SetActive(false);
+            try
+            {
+                Assert.NotNull(root.AddComponent<UiImage>());
+                UiPanel panel = root.AddComponent<UiPanel>();
+                Assert.NotNull(panel);
+                LogAssert.Expect(LogType.Warning, "GPUI Panel requires an available UiRectShape background. Assign a background on a separate child if this object already owns another Graphic.");
+                Assert.DoesNotThrow(panel.RefreshStyle);
+                Assert.DoesNotThrow(panel.RefreshStyle);
+                Assert.IsNull(panel.Background);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
         public void NewControls_LocalStyles_AreInlineSerializableData()
         {
             GameObject root = new GameObject("Controls", typeof(RectTransform));
             root.SetActive(false);
-            UiToggle toggle = root.AddComponent<UiToggle>();
-            UiProgressBar progress = root.AddComponent<UiProgressBar>();
-            UiSlider slider = root.AddComponent<UiSlider>();
-            UiInputField input = root.AddComponent<UiInputField>();
-            UiDropdown dropdown = root.AddComponent<UiDropdown>();
+            try
+            {
+                UiToggle toggle = AddControl<UiToggle>(root.transform);
+                UiProgressBar progress = AddControl<UiProgressBar>(root.transform);
+                UiSlider slider = AddControl<UiSlider>(root.transform);
+                UiInputField input = AddControl<UiInputField>(root.transform);
+                UiDropdown dropdown = AddControl<UiDropdown>(root.transform);
 
-            toggle.LocalStyle.onAlpha = 0.75f;
-            progress.LocalStyle.showLabel = false;
-            slider.LocalStyle.handlePressedScale = 1.2f;
-            input.LocalStyle.caretColor = UiColorReference.Literal(Color.green);
-            dropdown.LocalStyle.caption.fontSize = 21f;
+                toggle.LocalStyle.onAlpha = 0.75f;
+                progress.LocalStyle.showLabel = false;
+                slider.LocalStyle.handlePressedScale = 1.2f;
+                input.LocalStyle.caretColor = UiColorReference.Literal(Color.green);
+                dropdown.LocalStyle.caption.fontSize = 21f;
 
-            Assert.AreEqual(0.75f, toggle.LocalStyle.onAlpha);
-            Assert.False(progress.LocalStyle.showLabel);
-            Assert.AreEqual(1.2f, slider.LocalStyle.handlePressedScale);
-            Assert.AreEqual(Color.green, input.LocalStyle.caretColor.Resolve(null));
-            Assert.AreEqual(21f, dropdown.LocalStyle.caption.fontSize);
-            Object.DestroyImmediate(root);
+                Assert.AreEqual(0.75f, toggle.LocalStyle.onAlpha);
+                Assert.False(progress.LocalStyle.showLabel);
+                Assert.AreEqual(1.2f, slider.LocalStyle.handlePressedScale);
+                Assert.AreEqual(Color.green, input.LocalStyle.caretColor.Resolve(null));
+                Assert.AreEqual(21f, dropdown.LocalStyle.caption.fontSize);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
         }
 
         [Test]
@@ -264,26 +291,41 @@ namespace RedCorp.GPUI.Tests.Runtime
         [Test]
         public void ThemeScope_SetTheme_RefreshesExpandedStyledComponents()
         {
-            GameObject root = new GameObject("Theme Scope Root");
-            GameObject child = new GameObject("Styled Controls", typeof(RectTransform));
-            child.transform.SetParent(root.transform);
-            child.SetActive(false);
-            child.AddComponent<UiPanel>();
-            child.AddComponent<UiText>();
-            child.AddComponent<UiImage>();
-            child.AddComponent<UiButton>();
-            child.AddComponent<UiToggle>();
-            child.AddComponent<UiProgressBar>();
-            child.AddComponent<UiSlider>();
-            child.AddComponent<UiInputField>();
-            child.AddComponent<UiDropdown>();
-            child.AddComponent<UiAutoLayout>();
-            UiThemeScope scope = root.AddComponent<UiThemeScope>();
+            GameObject root = new GameObject("Theme Scope Root", typeof(RectTransform));
+            root.SetActive(false);
             UiTheme theme = ScriptableObject.CreateInstance<UiTheme>();
+            try
+            {
+                UiPanel panel = AddControl<UiPanel>(root.transform);
+                AddControl<UiText>(root.transform);
+                AddControl<UiImage>(root.transform);
+                AddControl<UiButton>(root.transform);
+                AddControl<UiToggle>(root.transform);
+                AddControl<UiProgressBar>(root.transform);
+                AddControl<UiSlider>(root.transform);
+                AddControl<UiInputField>(root.transform);
+                AddControl<UiDropdown>(root.transform);
+                AddControl<UiAutoLayout>(root.transform);
+                UiThemeScope scope = root.AddComponent<UiThemeScope>();
 
-            Assert.DoesNotThrow(() => scope.SetTheme(theme));
+                Assert.DoesNotThrow(() => scope.SetTheme(theme));
+                Assert.AreSame(theme, scope.Theme);
+                Assert.NotNull(panel.Background);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+                Object.DestroyImmediate(theme);
+            }
+        }
 
-            Object.DestroyImmediate(root);
+        private static T AddControl<T>(Transform parent) where T : Component
+        {
+            GameObject child = new GameObject(typeof(T).Name, typeof(RectTransform));
+            child.transform.SetParent(parent, false);
+            T control = child.AddComponent<T>();
+            Assert.NotNull(control, $"Expected a valid {typeof(T).Name} component.");
+            return control;
         }
 
         [Test]

@@ -459,28 +459,33 @@ namespace RedCorp.GPUI.Tests.Editor
         public void ObjectMenus_CreateExpectedComponentTypes()
         {
             Scene previous = SceneManager.GetActiveScene();
-            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-            SceneManager.SetActiveScene(scene);
             Object selection = Selection.activeObject;
+            Scene scene = EditorSceneManager.NewPreviewScene();
+            Undo.IncrementCurrentGroup();
+            int undoGroup = Undo.GetCurrentGroup();
             try
             {
-                AssertMenuCreates<UiPanel>(GPUIObjectMenus.CreatePanel);
-                AssertMenuCreates<UiText>(GPUIObjectMenus.CreateText);
-                AssertMenuCreates<UiImage>(GPUIObjectMenus.CreateImage);
-                AssertMenuCreates<UiButton>(GPUIObjectMenus.CreateButton);
-                AssertMenuCreates<UiAutoLayout>(GPUIObjectMenus.CreateAutoLayout);
-                AssertMenuCreates<UiToggle>(GPUIObjectMenus.CreateToggle);
-                AssertMenuCreates<UiProgressBar>(GPUIObjectMenus.CreateProgressBar);
-                AssertMenuCreates<UiSlider>(GPUIObjectMenus.CreateSlider);
-                AssertMenuCreates<UiInputField>(GPUIObjectMenus.CreateInputField);
-                AssertMenuCreates<UiDropdown>(GPUIObjectMenus.CreateDropdown);
+                GameObject canvas = ObjectFactory.CreateGameObject(scene, HideFlags.None,
+                    "GPUI Test Canvas", typeof(RectTransform), typeof(Canvas));
+                Assert.AreEqual(scene, canvas.scene);
+                AssertMenuCreates<UiPanel>(GPUIObjectMenus.CreatePanel, canvas);
+                AssertMenuCreates<UiText>(GPUIObjectMenus.CreateText, canvas);
+                AssertMenuCreates<UiImage>(GPUIObjectMenus.CreateImage, canvas);
+                AssertMenuCreates<UiButton>(GPUIObjectMenus.CreateButton, canvas);
+                AssertMenuCreates<UiAutoLayout>(GPUIObjectMenus.CreateAutoLayout, canvas);
+                AssertMenuCreates<UiToggle>(GPUIObjectMenus.CreateToggle, canvas);
+                AssertMenuCreates<UiProgressBar>(GPUIObjectMenus.CreateProgressBar, canvas);
+                AssertMenuCreates<UiSlider>(GPUIObjectMenus.CreateSlider, canvas);
+                AssertMenuCreates<UiInputField>(GPUIObjectMenus.CreateInputField, canvas);
+                AssertMenuCreates<UiDropdown>(GPUIObjectMenus.CreateDropdown, canvas);
                 AssertDropdownTemplate(Selection.activeGameObject.GetComponent<UiDropdown>());
             }
             finally
             {
-                SceneManager.SetActiveScene(previous);
-                EditorSceneManager.CloseScene(scene, true);
+                Undo.RevertAllDownToGroup(undoGroup);
+                EditorSceneManager.ClosePreviewScene(scene);
                 Selection.activeObject = selection;
+                Assert.AreEqual(previous, SceneManager.GetActiveScene());
             }
         }
 
@@ -677,16 +682,18 @@ namespace RedCorp.GPUI.Tests.Editor
             Assert.That(violations, Is.Empty);
         }
 
-        private static void AssertMenuCreates<TComponent>(System.Action create)
+        private static void AssertMenuCreates<TComponent>(System.Action create, GameObject canvas)
             where TComponent : Component
         {
-            Selection.activeGameObject = null;
+            Selection.activeGameObject = canvas;
 
             create();
 
             GameObject created = Selection.activeGameObject;
             Assert.NotNull(created);
             Assert.NotNull(created.GetComponent<TComponent>(), $"Expected menu to create {typeof(TComponent).Name}.");
+            Assert.AreEqual(canvas.scene, created.scene);
+            Assert.IsTrue(created.transform.IsChildOf(canvas.transform));
         }
 
         private static void AssertDropdownTemplate(UiDropdown dropdown)

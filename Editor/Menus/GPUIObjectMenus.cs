@@ -59,7 +59,8 @@ namespace RedCorp.GPUI.Editor
             RectTransform rect = go.GetComponent<RectTransform>();
             rect.sizeDelta = new Vector2(180f, 48f);
 
-            GameObject labelObject = new GameObject("Label", typeof(RectTransform), typeof(UiText));
+            GameObject labelObject = CreateRectObject(go.transform, "Label");
+            labelObject.AddComponent<UiText>();
             labelObject.transform.SetParent(go.transform, false);
             RectTransform labelRect = labelObject.GetComponent<RectTransform>();
             labelRect.anchorMin = Vector2.zero;
@@ -180,6 +181,13 @@ namespace RedCorp.GPUI.Editor
         {
             PrefabStage stage = PrefabStageUtility.GetCurrentPrefabStage();
             Transform selected = Selection.activeTransform;
+            // An explicitly selected Canvas in an isolated preview scene is
+            // already an authoring context; do not redirect to another stage.
+            if (selected is RectTransform && !EditorUtility.IsPersistent(selected)
+                && EditorSceneManager.IsPreviewScene(selected.gameObject.scene)
+                && selected.GetComponentInParent<Canvas>() != null)
+                return selected;
+
             if (stage != null)
             {
                 Transform root = stage.prefabContentsRoot.transform;
@@ -189,10 +197,14 @@ namespace RedCorp.GPUI.Editor
                 return root;
             }
 
-            GPUIEditorCompatibility.EnsureEventSystem();
             if (selected is RectTransform && !EditorUtility.IsPersistent(selected)
                 && selected.GetComponentInParent<Canvas>() != null)
+            {
+                GPUIEditorCompatibility.EnsureEventSystem();
                 return selected;
+            }
+
+            GPUIEditorCompatibility.EnsureEventSystem();
 
             Canvas canvas = GPUIEditorCompatibility.FindCanvas();
             if (canvas != null)
@@ -204,10 +216,18 @@ namespace RedCorp.GPUI.Editor
             return canvasObject.transform;
         }
 
+        private static GameObject CreateRectObject(Transform parent, string name)
+        {
+            if (EditorSceneManager.IsPreviewScene(parent.gameObject.scene))
+                return ObjectFactory.CreateGameObject(parent.gameObject.scene, HideFlags.None, name, typeof(RectTransform));
+
+            return new GameObject(name, typeof(RectTransform));
+        }
+
         private static GameObject CreateUiObject(string name)
         {
             Transform parent = ResolveParent();
-            GameObject go = new GameObject(name, typeof(RectTransform));
+            GameObject go = CreateRectObject(parent, name);
             Undo.RegisterCreatedObjectUndo(go, $"Create {name}");
             GameObjectUtility.SetParentAndAlign(go, parent.gameObject);
             RectTransform rect = go.GetComponent<RectTransform>();
@@ -336,7 +356,7 @@ namespace RedCorp.GPUI.Editor
 
         private static GameObject CreateChild(Transform parent, string name, Vector2 size, Vector2 anchorMin, Vector2 anchorMax, Vector2 anchoredPosition)
         {
-            GameObject child = new GameObject(name, typeof(RectTransform));
+            GameObject child = CreateRectObject(parent, name);
             child.transform.SetParent(parent, false);
             RectTransform rect = child.GetComponent<RectTransform>();
             rect.anchorMin = anchorMin;
