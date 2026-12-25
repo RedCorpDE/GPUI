@@ -17,13 +17,16 @@ namespace RedCorp.GPUI.Runtime
         [SerializeField] private bool controlChildWidth = true;
         [SerializeField] private bool controlChildHeight = true;
         private UiTheme activeTheme;
-        private static readonly Func<ILayoutElement, float> MinWidth = element => element.minWidth;
-        private static readonly Func<ILayoutElement, float> MinHeight = element => element.minHeight;
-        private static readonly Func<ILayoutElement, float> PreferredWidth = element => element.preferredWidth;
-        private static readonly Func<ILayoutElement, float> PreferredHeight = element => element.preferredHeight;
+        private static readonly Func<ILayoutElement, float> MinWidth = element => FiniteProviderSize(element.minWidth);
+        private static readonly Func<ILayoutElement, float> MinHeight = element => FiniteProviderSize(element.minHeight);
+        private static readonly Func<ILayoutElement, float> PreferredWidth = element => FiniteProviderSize(element.preferredWidth);
+        private static readonly Func<ILayoutElement, float> PreferredHeight = element => FiniteProviderSize(element.preferredHeight);
+        private static readonly Func<ILayoutElement, float> FlexibleWidth = element => FiniteProviderSize(element.flexibleWidth);
+        private static readonly Func<ILayoutElement, float> FlexibleHeight = element => FiniteProviderSize(element.flexibleHeight);
 
         private readonly List<LayoutLine> lines = new List<LayoutLine>();
         private readonly List<MainAllocation> allocations = new List<MainAllocation>();
+        private readonly List<int> horizontalPassColumns = new List<int>();
 
         public UiAutoLayoutStyleData LocalStyle => localStyle ?? (localStyle = new UiAutoLayoutStyleData());
         public float Gap => gap;
@@ -54,6 +57,8 @@ namespace RedCorp.GPUI.Runtime
                 : null;
             UiAutoLayoutStyleData data = style != null ? style.Data : LocalStyle;
 
+            if (direction != data.direction)
+                horizontalPassColumns.Clear();
             direction = data.direction;
             float resolvedGap = data.gap.Resolve(activeTheme);
             gap = float.IsNaN(resolvedGap) || float.IsInfinity(resolvedGap) ? 0f : Mathf.Max(0f, resolvedGap);
@@ -178,10 +183,14 @@ namespace RedCorp.GPUI.Runtime
 
         private float ChildSize(RectTransform child, int axis, bool preferred)
         {
-            float actual = Mathf.Max(0f, child.rect.size[axis]);
             bool control = axis == 0 ? controlChildWidth : controlChildHeight;
+            // Native LayoutGroup drives anchors to the top-left even for a
+            // non-controlled dimension. Its sizeDelta is the retained size,
+            // not the previous stretched rect measured before that change.
             if (!control)
-                return actual;
+                return FiniteRectSize(child.sizeDelta[axis]);
+
+            float actual = FiniteRectSize(child.rect.size[axis]);
 
             // Unlike GetPreferredSize (which defaults to zero), preserve an
             // authored zero while distinguishing an absent layout-size provider.
@@ -190,7 +199,15 @@ namespace RedCorp.GPUI.Runtime
 
             float max = ChildMax(child, axis);
             if (min < 0f && request < 0f)
+            {
+                // A flex-only provider is not an absent size provider. In a
+                // straight run use native zero minimum/preferred; otherwise
+                // a previously driven flexible size becomes a permanent new
+                // minimum, preventing the layout from shrinking on reflow.
+                if (!Wrap && ChildFlex(child, axis) > 0f)
+                    return 0f;
                 return Mathf.Min(actual, max);
+            }
 
             // A provider with preferred size but no explicit minimum follows
             // uGUI's zero minimum convention, not the pre-layout Rect size.
@@ -202,7 +219,7 @@ namespace RedCorp.GPUI.Runtime
         {
             bool control = axis == 0 ? controlChildWidth : controlChildHeight;
             if (!control)
-                return Mathf.Max(0f, child.rect.size[axis]);
+                return float.PositiveInfinity; // Native uncontrolled child does not cap its group.
 
 #if UNITY_6000_6_OR_NEWER
             float min = Mathf.Max(0f, LayoutUtility.GetLayoutProperty(child, axis == 0 ? MinWidth : MinHeight, -1f));
@@ -218,11 +235,18 @@ namespace RedCorp.GPUI.Runtime
             if (!control)
                 return 0f;
 
-            float flexible = LayoutUtility.GetFlexibleSize(child, axis);
-            return float.IsNaN(flexible) || float.IsInfinity(flexible) ? 0f : Mathf.Max(0f, flexible);
+            return Mathf.Max(0f, LayoutUtility.GetLayoutProperty(child,
+                axis == 0 ? FlexibleWidth : FlexibleHeight, 0f));
         }
 
-        private void BuildLines(int main)
+        // Reject malformed size providers before native priority resolution,
+        // so an invalid high-priority value cannot mask a valid lower one.
+        private static float FiniteProviderSize(float value) =>
+            float.IsNaN(value) || float.IsInfinity(value) || value < 0f ? -1f : value;
+
+        private static float FiniteRectSize(float value) => Mathf.Max(0f, FiniteProviderSize(value));
+
+        private void BuildLines(int main, List<int> forcedColumns = null)
         {
             lines.Clear();
             int cross = 1 - main;
@@ -230,14 +254,19 @@ namespace RedCorp.GPUI.Runtime
                 (main == 0 ? padding.horizontal : padding.vertical));
 
             LayoutLine line = default;
+            int column = 0;
             for (int i = 0; i < rectChildren.Count; i++)
             {
                 RectTransform child = rectChildren[i];
                 float size = ChildSize(child, main, true);
-                if (Wrap && line.count > 0 && line.mainPreferred + gap + size > available)
+                bool newLine = forcedColumns != null
+                    ? line.count >= forcedColumns[column]
+                    : line.mainPreferred + gap + size > available;
+                if (Wrap && line.count > 0 && newLine)
                 {
                     lines.Add(line);
                     line = default;
+                    column++;
                 }
 
                 if (line.count == 0)
@@ -265,6 +294,27 @@ namespace RedCorp.GPUI.Runtime
             int main = MainAxis;
             int cross = 1 - main;
             BuildLines(main);
+            if (Wrap && main == 1)
+            {
+                if (axis == 0)
+                {
+                    horizontalPassColumns.Clear();
+                    for (int i = 0; i < lines.Count; i++)
+                        horizontalPassColumns.Add(lines[i].count);
+                }
+                else if (HasHorizontalPartition() && !MatchesHorizontalPartition())
+                {
+                    // A parent may drive the height during Unity's vertical
+                    // pass, after we already placed the horizontal columns.
+                    // Keep the same partition for both axes this pass (no
+                    // overlap), then request native reflow. Do not write X in
+                    // SetLayoutVertical or size children on the wrong axis.
+                    BuildLines(main, horizontalPassColumns);
+                    SetDirty();
+                }
+            }
+            else
+                horizontalPassColumns.Clear();
 
             float availableMain = Mathf.Max(0f, rectTransform.rect.size[main] -
                 (main == 0 ? padding.horizontal : padding.vertical));
@@ -317,11 +367,30 @@ namespace RedCorp.GPUI.Runtime
             }
         }
 
+        private bool HasHorizontalPartition()
+        {
+            if (horizontalPassColumns.Count == 0)
+                return false;
+            int count = 0;
+            for (int i = 0; i < horizontalPassColumns.Count; i++)
+                count += horizontalPassColumns[i];
+            return count == rectChildren.Count;
+        }
+
+        private bool MatchesHorizontalPartition()
+        {
+            if (lines.Count != horizontalPassColumns.Count)
+                return false;
+            for (int i = 0; i < lines.Count; i++)
+                if (lines[i].count != horizontalPassColumns[i])
+                    return false;
+            return true;
+        }
+
         private float AllocateMainSizes(LayoutLine line, int axis, float sizeFactor, float available)
         {
             allocations.Clear();
-            float baseTotal = Mathf.Max(0, line.count - 1) * gap;
-            double totalFlex = 0d;
+            double baseTotal = Math.Max(0, line.count - 1) * (double)gap;
             for (int i = line.start; i < line.start + line.count; i++)
             {
                 RectTransform child = rectChildren[i];
@@ -330,15 +399,21 @@ namespace RedCorp.GPUI.Runtime
                 float flex = Wrap ? 0f : ChildFlex(child, axis);
                 allocations.Add(new MainAllocation { size = size, maximum = maximum, flex = flex });
                 baseTotal += size;
-                totalFlex += flex;
             }
 
             // Water-fill only genuinely flexible children. Once a child reaches
             // its native maximum, its unused share is redistributed to the rest.
             // The reusable allocation list avoids extra per-layout child arrays.
-            double surplus = Mathf.Max(0f, available - baseTotal);
-            while (surplus > 0d && totalFlex > 0d)
+            double surplus = Math.Max(0d, available - baseTotal);
+            while (surplus > 0d)
             {
+                // Recompute after each cap rather than subtracting a huge
+                // weight from its rounded sum and losing a small survivor.
+                double totalFlex = 0d;
+                for (int i = 0; i < allocations.Count; i++)
+                    totalFlex += allocations[i].flex;
+                if (totalFlex <= 0d)
+                    break;
                 double unit = surplus / totalFlex;
                 bool capped = false;
                 for (int i = 0; i < allocations.Count; i++)
@@ -353,7 +428,6 @@ namespace RedCorp.GPUI.Runtime
 
                     entry.size += room;
                     surplus = Math.Max(0d, surplus - room);
-                    totalFlex = Math.Max(0d, totalFlex - entry.flex);
                     entry.flex = 0f;
                     allocations[i] = entry;
                     capped = true;

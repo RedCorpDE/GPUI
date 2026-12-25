@@ -2,6 +2,8 @@
 
 ## 1.0.0-rc.1
 
+- Corrected native uncontrolled child measurement and maximum dimensions, flexible-only shrink/grow reflow, finite provider priority resolution and capped flex redistribution. Vertical wrapping retains the horizontal column partition when a parent drives height during the vertical pass, then requests native reflow instead of overlapping columns or writing horizontal geometry in the vertical pass.
+
 - Corrected empty nested theme-scope inheritance and same-role replacement fallback for controls referencing retired theme-owned style assets. Explicit sprite-token null values now clear the prior image instead of retaining a previous theme's sprite.
 - Preserved the native Toggle animator callback's prior logical state while GPUI owns checkmark opacity. Added nested-scope, asset reimport, sprite-token and unchanged native animation-state regressions.
 
