@@ -2,6 +2,9 @@
 
 ## 1.0.0-rc.1
 
+- Corrected empty nested theme-scope inheritance and same-role replacement fallback for controls referencing retired theme-owned style assets. Explicit sprite-token null values now clear the prior image instead of retaining a previous theme's sprite.
+- Preserved the native Toggle animator callback's prior logical state while GPUI owns checkmark opacity. Added nested-scope, asset reimport, sprite-token and unchanged native animation-state regressions.
+
 - Added bounded local UiToastHost/UiToastView with FIFO acceptance, unscaled visible-time expiry, focused-toast pause, dismiss/clear, host disable cleanup, plain text, semantic tone token references and optional existing tween entrance. No global input or gameplay dependencies.
 - Added actual editable Toast Host menu/template, inspector configuration and PlayMode preview; authored Player queue/expiry/focus and Editor prefab regression tests. Unity execution remains a release gate.
 

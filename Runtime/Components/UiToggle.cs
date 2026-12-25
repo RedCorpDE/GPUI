@@ -16,6 +16,8 @@ namespace RedCorp.GPUI.Runtime
         private UiTheme activeTheme;
         private UiToggleStyleData effectiveStyle;
         private SelectionState lastSelectionState = SelectionState.Normal;
+        private UiImage lastNativeCheckmark;
+        private bool appliedIsOn;
 
         public UiToggleStyleData LocalStyle => localStyle ?? (localStyle = new UiToggleStyleData());
 
@@ -32,6 +34,24 @@ namespace RedCorp.GPUI.Runtime
             onValueChanged.RemoveListener(HandleToggleChanged);
             base.OnDisable();
             ApplyCheckmarkAlpha(true);
+        }
+
+        protected override void OnDidApplyAnimationProperties()
+        {
+            // Native Toggle infers the previously applied logical state from
+            // CanvasRenderer alpha (0/1). Our unified GPUI checkmark normally
+            // keeps that channel at 1 and owns alpha through its CanvasGroup.
+            // Recreate the prior logical native value only for this callback,
+            // so an unchanged off state is not mistaken for an animation-
+            // driven value transition. Let Unity handle actual changes.
+            bool owned = checkmark != null && graphic == checkmark && lastNativeCheckmark == checkmark;
+            if (owned)
+                checkmark.canvasRenderer.SetAlpha(appliedIsOn ? 1f : 0f);
+
+            base.OnDidApplyAnimationProperties();
+
+            if (owned)
+                ApplyCheckmarkAlpha(true);
         }
 
         protected override void OnTransformParentChanged()
@@ -110,10 +130,19 @@ namespace RedCorp.GPUI.Runtime
             // A plain native Graphic remains owned by Unity. The explicitly
             // authored GPUI checkmark is the only visual we manage.
             if (effectiveStyle == null || checkmark == null)
+            {
+                lastNativeCheckmark = null;
                 return;
+            }
 
             if (graphic == checkmark)
+            {
+                lastNativeCheckmark = checkmark;
+                appliedIsOn = isOn;
                 checkmark.ResetNativeToggleAlpha();
+            }
+            else
+                lastNativeCheckmark = null;
 
             float alpha = isOn ? effectiveStyle.onAlpha : effectiveStyle.offAlpha;
             alpha = float.IsNaN(alpha) ? (isOn ? 1f : 0f) : Mathf.Clamp01(alpha);

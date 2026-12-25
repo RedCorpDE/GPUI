@@ -88,7 +88,10 @@ namespace RedCorp.GPUI.Runtime
 
             color = style.tint.Resolve(theme);
             Sprite resolvedSprite = style.sprite.Resolve(theme);
-            if (resolvedSprite != null)
+            // A configured token owns its resolution, including a null
+            // value/fallback. An entirely unconfigured sprite reference
+            // deliberately preserves an authored native sprite.
+            if (resolvedSprite != null || (style.sprite.useToken && style.sprite.token != null))
                 sprite = resolvedSprite;
             material = style.material.Resolve(theme);
         }
