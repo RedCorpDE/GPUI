@@ -280,11 +280,13 @@ namespace RedCorp.GPUI.Tests.Editor
         [UnityTearDown]
         public IEnumerator CleanupPlayModeFixture()
         {
-            if (string.IsNullOrEmpty(SessionState.GetString("RedCorp.GPUI.Tests.StarterGallery_ThemeButtonsUsePersistedEventsAndNativeNavigation", string.Empty)))
+            if (string.IsNullOrEmpty(SessionState.GetString("RedCorp.GPUI.Tests.StarterGallery_ThemeButtonsUsePersistedEventsAndNativeNavigation", string.Empty)) &&
+                string.IsNullOrEmpty(SessionState.GetString(DropdownTestKey, string.Empty)))
                 yield break;
             if (EditorApplication.isPlaying)
                 yield return new ExitPlayMode();
             GPUIPlayModeTestAssets.Cleanup("RedCorp.GPUI.Tests.StarterGallery_ThemeButtonsUsePersistedEventsAndNativeNavigation");
+            GPUIPlayModeTestAssets.Cleanup(DropdownTestKey);
         }
 
         [UnityTest]
@@ -541,36 +543,133 @@ namespace RedCorp.GPUI.Tests.Editor
             }
         }
 
+        private const string DropdownTestKey = "RedCorp.GPUI.Tests.GeneratedDropdown_OpensAndSelectsNativeOption";
+
         [UnityTest]
         public IEnumerator GeneratedDropdown_OpensAndSelectsNativeOption()
         {
-            // Generated assets are project-local, not written to the UPM package.
-            const string folder = "Assets/GPUIDropdownPlayModeTest";
-            AssetDatabase.DeleteAsset(folder);
+            string folder = GPUIPlayModeTestAssets.Begin(DropdownTestKey, "GPUIDropdownPlayModeTest");
             GPUIPrefabTemplateUtility.CreateTemplatePrefabs(folder);
             AssetDatabase.SaveAssets();
 
             yield return new EnterPlayMode();
 
+            folder = GPUIPlayModeTestAssets.Resume(DropdownTestKey);
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{folder}/Dropdown.prefab");
-            GameObject canvasObject = new GameObject("GPUI Test Canvas", typeof(Canvas), typeof(GraphicRaycaster));
+            Assert.NotNull(prefab);
+            EventSystem previous = EventSystem.current;
+            GameObject canvasObject = new GameObject("GPUI Test Canvas", typeof(Canvas), typeof(GraphicRaycaster), typeof(UiThemeScope));
             canvasObject.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            UiThemeScope scope = canvasObject.GetComponent<UiThemeScope>();
             EventSystem eventSystem = new GameObject("GPUI Test EventSystem", typeof(EventSystem)).GetComponent<EventSystem>();
-            GameObject instance = Object.Instantiate(prefab, canvasObject.transform);
-            UiDropdown dropdown = instance.GetComponent<UiDropdown>();
-            dropdown.OnPointerClick(new PointerEventData(eventSystem));
-            yield return null;
+            UiColorToken textToken = ScriptableObject.CreateInstance<UiColorToken>();
+            UiColorToken backgroundToken = ScriptableObject.CreateInstance<UiColorToken>();
+            UiTheme first = ScriptableObject.CreateInstance<UiTheme>();
+            UiTheme second = ScriptableObject.CreateInstance<UiTheme>();
+            try
+            {
+                EventSystem.current = eventSystem;
+                first.SetToken(textToken, Color.red);
+                first.SetToken(backgroundToken, Color.blue);
+                second.SetToken(textToken, Color.green);
+                second.SetToken(backgroundToken, Color.yellow);
+                scope.SetTheme(first);
 
+                GameObject instance = Object.Instantiate(prefab, canvasObject.transform);
+                UiDropdown dropdown = instance.GetComponent<UiDropdown>();
+                ConfigurePopupStyle(dropdown, textToken, backgroundToken);
+
+                dropdown.OnPointerClick(new PointerEventData(eventSystem));
+                yield return null;
+                UnityEngine.UI.Toggle[] options = AssertPopupAppearance(dropdown, Color.red, Color.blue);
+                Assert.AreEqual(0, dropdown.value);
+                GameObject selectedBefore = eventSystem.currentSelectedGameObject;
+                Assert.AreSame(options[0].gameObject, selectedBefore);
+                Assert.AreSame(options[1], options[0].navigation.selectOnDown);
+
+                // Theme switches must update the visible native clones in
+                // place, retaining option identities, navigation and selection.
+                scope.SetTheme(second);
+                CollectionAssert.AreEqual(options, AssertPopupAppearance(dropdown, Color.green, Color.yellow));
+                Assert.AreSame(selectedBefore, eventSystem.currentSelectedGameObject);
+                Assert.AreSame(options[1], options[0].navigation.selectOnDown);
+                Assert.AreEqual(0, dropdown.value);
+                options[1].isOn = true;
+                Assert.AreEqual(1, dropdown.value);
+                Assert.AreEqual("Option B", dropdown.captionText.text);
+
+                instance.SetActive(false);
+                yield return null;
+                instance.SetActive(true);
+                dropdown.Show();
+                yield return null;
+                AssertPopupAppearance(dropdown, Color.green, Color.yellow);
+                Assert.AreEqual(1, dropdown.value);
+                instance.SetActive(false);
+
+                // An authored UiText option label is also a legitimate native
+                // template slot. Its standalone local style must not override
+                // the dropdown's current owned style on the cloned option.
+                UiDropdown custom = Object.Instantiate(prefab, canvasObject.transform).GetComponent<UiDropdown>();
+                GameObject oldLabel = custom.itemText.gameObject;
+                GameObject customLabelObject = new GameObject("Authored GPUI option", typeof(RectTransform), typeof(UiText));
+                customLabelObject.transform.SetParent(oldLabel.transform.parent, false);
+                UiText customLabel = customLabelObject.GetComponent<UiText>();
+                customLabel.LocalStyle.color = UiColorReference.Literal(Color.magenta);
+                oldLabel.SetActive(false);
+                custom.itemText = customLabel;
+                ConfigurePopupStyle(custom, textToken, backgroundToken);
+                custom.Show();
+                yield return null;
+                UnityEngine.UI.Toggle[] customOptions = AssertPopupAppearance(custom, Color.green, Color.yellow);
+                Assert.NotNull(customOptions[0].GetComponentInChildren<UiText>());
+                scope.SetTheme(first);
+                CollectionAssert.AreEqual(customOptions, AssertPopupAppearance(custom, Color.red, Color.blue));
+                customOptions[1].isOn = true;
+                Assert.AreEqual(1, custom.value);
+            }
+            finally
+            {
+                canvasObject.SetActive(false);
+                eventSystem.gameObject.SetActive(false);
+                if (previous != null)
+                    EventSystem.current = previous;
+                Object.Destroy(canvasObject);
+                Object.Destroy(eventSystem.gameObject);
+                Object.Destroy(first);
+                Object.Destroy(second);
+                Object.Destroy(textToken);
+                Object.Destroy(backgroundToken);
+            }
+
+            yield return new ExitPlayMode();
+            GPUIPlayModeTestAssets.Cleanup(DropdownTestKey);
+        }
+
+        private static void ConfigurePopupStyle(UiDropdown dropdown, UiColorToken textToken, UiColorToken backgroundToken)
+        {
+            dropdown.LocalStyle.itemText.color = new UiColorReference { useToken = true, token = textToken };
+            dropdown.LocalStyle.itemBackground.fillColor = new UiColorReference { useToken = true, token = backgroundToken };
+            dropdown.RefreshThemeScope();
+            dropdown.RefreshStyle();
+        }
+
+        private static UnityEngine.UI.Toggle[] AssertPopupAppearance(UiDropdown dropdown, Color text, Color background)
+        {
+            Assert.IsTrue(dropdown.IsExpanded);
             UnityEngine.UI.Toggle[] options = dropdown.GetComponentsInChildren<UnityEngine.UI.Toggle>();
             Assert.AreEqual(2, options.Length);
-            options[1].isOn = true;
-            Assert.AreEqual(1, dropdown.value);
-            Assert.AreEqual("Option B", dropdown.captionText.text);
+            foreach (UnityEngine.UI.Toggle option in options)
+            {
+                TMPro.TMP_Text label = option.GetComponentInChildren<TMPro.TMP_Text>();
+                UiRectShape shape = option.GetComponent<UiRectShape>();
+                Assert.NotNull(label);
+                Assert.NotNull(shape);
+                Assert.AreEqual(text, label.color);
+                Assert.AreEqual(background, shape.color);
+            }
 
-            Object.Destroy(canvasObject);
-            Object.Destroy(eventSystem.gameObject);
-            yield return new ExitPlayMode();
-            AssetDatabase.DeleteAsset(folder);
+            return options;
         }
 
         [Test]
