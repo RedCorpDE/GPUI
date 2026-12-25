@@ -1,0 +1,143 @@
+using System.Collections;
+using NUnit.Framework;
+using RedCorp.GPUI.Runtime;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+
+namespace RedCorp.GPUI.Tests.Player
+{
+    public sealed class GPUIModalPlayerTests
+    {
+        [UnityTest]
+        public IEnumerator Modal_BlocksOwnedBackgroundConfinesFocusAndRestoresSelection()
+        {
+            EventSystem events = EventSystem.current;
+            GameObject temporaryEvents = null;
+            if (events == null)
+            {
+                temporaryEvents = new GameObject("Modal Test Events", typeof(EventSystem));
+                events = temporaryEvents.GetComponent<EventSystem>();
+            }
+            GameObject prior = events.currentSelectedGameObject;
+            GameObject host = new GameObject("Modal Test Host", typeof(RectTransform), typeof(Canvas), typeof(GraphicRaycaster), typeof(UiModal));
+            GameObject external = new GameObject("Unrelated Test Control", typeof(RectTransform), typeof(Button));
+            try
+            {
+                UiModal modal = host.GetComponent<UiModal>();
+                CanvasGroup background = Child(host.transform, "Background").gameObject.AddComponent<CanvasGroup>();
+                UiButton opener = ButtonIn(background.transform, "Open");
+                RectTransform overlay = Child(host.transform, "Overlay");
+                overlay.gameObject.AddComponent<CanvasGroup>();
+                overlay.gameObject.AddComponent<Image>();
+                UiButton closer = ButtonIn(overlay, "Close");
+                overlay.gameObject.SetActive(false);
+
+                Assert.True(modal.TryConfigure(background, overlay, closer, opener));
+                UiModalCancel cancel = closer.gameObject.AddComponent<UiModalCancel>();
+                Assert.True(cancel.TryConfigure(modal));
+                events.SetSelectedGameObject(opener.gameObject);
+                int openCount = 0;
+                int closeCount = 0;
+                modal.OnOpened.AddListener(() => openCount++);
+                modal.OnClosed.AddListener(() => closeCount++);
+
+                Assert.True(modal.TryOpen());
+                Assert.True(modal.TryOpen());
+                Assert.AreEqual(1, openCount);
+                Assert.False(background.interactable);
+                Assert.False(background.blocksRaycasts);
+                Assert.False(opener.IsInteractable());
+                Assert.AreSame(closer.gameObject, events.currentSelectedGameObject);
+
+                events.SetSelectedGameObject(external);
+                yield return null;
+                yield return null;
+                Assert.AreSame(closer.gameObject, events.currentSelectedGameObject);
+                cancel.OnCancel(new BaseEventData(events));
+                Assert.False(modal.IsOpen);
+                Assert.AreEqual(1, closeCount);
+                Assert.False(overlay.gameObject.activeSelf);
+                Assert.True(background.interactable);
+                Assert.True(background.blocksRaycasts);
+                Assert.AreSame(opener.gameObject, events.currentSelectedGameObject);
+
+                // An initially non-raycastable background remains so after
+                // disable teardown; duplicate Close does not emit again.
+                background.blocksRaycasts = false;
+                Assert.True(modal.TryOpen());
+                modal.enabled = false;
+                Assert.False(modal.IsOpen);
+                Assert.True(background.interactable);
+                Assert.False(background.blocksRaycasts);
+                modal.Close();
+                Assert.AreEqual(2, closeCount);
+            }
+            finally
+            {
+                host.SetActive(false);
+                external.SetActive(false);
+                if (events != null)
+                    events.SetSelectedGameObject(prior);
+                Object.Destroy(host);
+                Object.Destroy(external);
+                if (temporaryEvents != null)
+                {
+                    temporaryEvents.SetActive(false);
+                    Object.Destroy(temporaryEvents);
+                }
+            }
+        }
+
+        [Test]
+        public void Modal_RejectsUnsafeBackgroundAndInvalidRegionsWithoutMutation()
+        {
+            GameObject host = new GameObject("Modal Test Host", typeof(RectTransform), typeof(Canvas), typeof(GraphicRaycaster), typeof(UiModal));
+            try
+            {
+                UiModal modal = host.GetComponent<UiModal>();
+                CanvasGroup background = Child(host.transform, "Background").gameObject.AddComponent<CanvasGroup>();
+                UiButton opener = ButtonIn(background.transform, "Open");
+                RectTransform overlay = Child(host.transform, "Overlay");
+                overlay.gameObject.AddComponent<CanvasGroup>();
+                overlay.gameObject.AddComponent<Image>();
+                UiButton closer = ButtonIn(overlay, "Close");
+                overlay.gameObject.SetActive(false);
+                Assert.False(modal.TryConfigure(background, overlay, opener, opener));
+                Assert.True(modal.TryConfigure(background, overlay, closer, opener));
+                CanvasGroup bypass = Child(background.transform, "Bypass").gameObject.AddComponent<CanvasGroup>();
+                bypass.ignoreParentGroups = true;
+                Assert.False(modal.TryOpen());
+                Assert.False(modal.IsOpen);
+                Assert.True(background.interactable);
+                Assert.True(background.blocksRaycasts);
+                Assert.False(overlay.gameObject.activeSelf);
+            }
+            finally
+            {
+                host.SetActive(false);
+                Object.Destroy(host);
+            }
+        }
+
+        private static RectTransform Child(Transform parent, string name)
+        {
+            GameObject child = new GameObject(name, typeof(RectTransform));
+            child.transform.SetParent(parent, false);
+            RectTransform rect = child.GetComponent<RectTransform>();
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            return rect;
+        }
+
+        private static UiButton ButtonIn(Transform parent, string name)
+        {
+            GameObject button = new GameObject(name, typeof(RectTransform), typeof(UiRectShape), typeof(UiButton));
+            button.transform.SetParent(parent, false);
+            return button.GetComponent<UiButton>();
+        }
+    }
+}

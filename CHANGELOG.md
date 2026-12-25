@@ -2,6 +2,9 @@
 
 ## 1.0.0-rc.1
 
+- Added an explicit single-overlay UiModal host for bounded local uGUI interactions. It blocks the owned background, preserves interaction/raycast settings, restores focus, and has optional native button cancel forwarding—without global input, gameplay or overlay managers.
+- Added editable Card/Toolbar-based Modal Reference with actual Button UnityEvents and inspector validation. Added player lifecycle/focus/cancel and editor prefab-reference regression tests; actual Unity execution remains a release gate.
+
 - Added composable Card regions and Toolbar action groups with native layout and explicit, opt-in horizontal button navigation. Shared theme roles and spacing remain the single source of styling; no separate window framework or input manager.
 - Added validated inspector controls, editable menu/template authoring and a functional Settings Panel reference using the real starter themes, slider and meter. Added source-level and Unity test coverage for prefab persistence, layout and navigation; see release gates.
 

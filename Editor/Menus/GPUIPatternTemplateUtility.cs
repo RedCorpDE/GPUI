@@ -157,7 +157,7 @@ namespace RedCorp.GPUI.Editor
             }
         }
 
-        private static void AddToScene(Func<GameObject> create)
+        internal static void AddToScene(Func<GameObject> create)
         {
             GameObject root = create();
             try
@@ -201,7 +201,7 @@ namespace RedCorp.GPUI.Editor
             return layout;
         }
 
-        private static UiText AddText(Transform parent, string label, UiColorReference color, float size, FontStyles style, float height)
+        internal static UiText AddText(Transform parent, string label, UiColorReference color, float size, FontStyles style, float height)
         {
             GameObject control = GPUIPrefabTemplateUtility.CreateControlObject(UiStyleAssetType.Text);
             control.transform.SetParent(parent, false);
@@ -240,7 +240,7 @@ namespace RedCorp.GPUI.Editor
             return control;
         }
 
-        private static UiButton AddButton(Transform parent, string label, ButtonUiStyle style)
+        internal static UiButton AddButton(Transform parent, string label, ButtonUiStyle style)
         {
             GameObject control = AddControl(parent, UiStyleAssetType.Button, style, 44f);
             control.name = label;
@@ -262,7 +262,7 @@ namespace RedCorp.GPUI.Editor
             control.navigation = navigation;
         }
 
-        private static T RequireStyle<T>(UiTheme theme, string folder, UiStyleAssetType type) where T : UiBaseStyle
+        internal static T RequireStyle<T>(UiTheme theme, string folder, UiStyleAssetType type) where T : UiBaseStyle
         {
             UiStyleRole role = AssetDatabase.LoadAssetAtPath<UiStyleRole>($"{folder}/Shared/{type} Role.asset");
             if (role == null || !theme.TryGetStyle(role, out T style) || style == null)
@@ -271,7 +271,7 @@ namespace RedCorp.GPUI.Editor
             return style;
         }
 
-        private static void AssignStyle(MonoBehaviour component, UiBaseStyle style) =>
+        internal static void AssignStyle(MonoBehaviour component, UiBaseStyle style) =>
             GPUIStarterKit.SetAuthoredStyle(component, style);
     }
 }
