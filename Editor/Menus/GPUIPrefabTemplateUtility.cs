@@ -2,8 +2,10 @@ using System.Collections.Generic;
 using RedCorp.GPUI.Runtime;
 using TMPro;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.SceneManagement;
 
 namespace RedCorp.GPUI.Editor
 {
@@ -55,58 +57,59 @@ namespace RedCorp.GPUI.Editor
             return prefabs;
         }
 
-        internal static GameObject CreateControlObject(UiStyleAssetType type)
+        internal static GameObject CreateControlObject(UiStyleAssetType type, Scene scene = default)
         {
             switch (type)
             {
-                case UiStyleAssetType.Panel: return CreatePanelObject();
-                case UiStyleAssetType.Text: return CreateTextObject();
-                case UiStyleAssetType.Image: return CreateImageObject();
-                case UiStyleAssetType.Button: return CreateButtonObject();
-                case UiStyleAssetType.AutoLayout: return CreateAutoLayoutObject();
-                case UiStyleAssetType.Toggle: return CreateToggleObject();
-                case UiStyleAssetType.ProgressBar: return CreateProgressBarObject();
-                case UiStyleAssetType.Slider: return CreateSliderObject();
-                case UiStyleAssetType.InputField: return CreateInputFieldObject();
-                case UiStyleAssetType.Dropdown: return CreateDropdownObject();
+                case UiStyleAssetType.Panel: return CreatePanelObject(scene);
+                case UiStyleAssetType.Text: return CreateTextObject(scene);
+                case UiStyleAssetType.Image: return CreateImageObject(scene);
+                case UiStyleAssetType.Button: return CreateButtonObject(scene);
+                case UiStyleAssetType.AutoLayout: return CreateAutoLayoutObject(scene);
+                case UiStyleAssetType.Toggle: return CreateToggleObject(scene);
+                case UiStyleAssetType.ProgressBar: return CreateProgressBarObject(scene);
+                case UiStyleAssetType.Slider: return CreateSliderObject(scene);
+                case UiStyleAssetType.InputField: return CreateInputFieldObject(scene);
+                case UiStyleAssetType.Dropdown: return CreateDropdownObject(scene);
                 default: throw new System.ArgumentOutOfRangeException(nameof(type));
             }
         }
 
-        private static GameObject CreatePanelObject()
+        private static GameObject CreatePanelObject(Scene scene = default)
         {
-            GameObject go = CreateRoot("GPUI Panel", new Vector2(160f, 80f));
+            GameObject go = CreateRoot("GPUI Panel", new Vector2(160f, 80f), scene);
             go.AddComponent<UiRectShape>();
             go.AddComponent<UiPanel>();
             return go;
         }
 
-        private static GameObject CreateTextObject()
+        private static GameObject CreateTextObject(Scene scene = default)
         {
-            GameObject go = CreateRoot("GPUI Text", new Vector2(200f, 48f));
+            GameObject go = CreateRoot("GPUI Text", new Vector2(200f, 48f), scene);
             UiText text = go.AddComponent<UiText>();
             text.text = "GPUI Text";
             text.alignment = TextAlignmentOptions.Center;
             return go;
         }
 
-        private static GameObject CreateImageObject()
+        private static GameObject CreateImageObject(Scene scene = default)
         {
-            GameObject go = CreateRoot("GPUI Image", new Vector2(96f, 96f));
+            GameObject go = CreateRoot("GPUI Image", new Vector2(96f, 96f), scene);
             go.AddComponent<UiImage>();
             return go;
         }
 
-        private static GameObject CreateButtonObject()
+        private static GameObject CreateButtonObject(Scene scene = default)
         {
-            GameObject go = CreateRoot("GPUI Button", new Vector2(180f, 48f));
+            GameObject go = CreateRoot("GPUI Button", new Vector2(180f, 48f), scene);
             UiRectShape shape = go.AddComponent<UiRectShape>();
             UiButton button = go.AddComponent<UiButton>();
             button.targetGraphic = shape;
             button.transition = Selectable.Transition.None;
 
-            GameObject labelObject = new GameObject("Label", typeof(RectTransform), typeof(UiText));
+            GameObject labelObject = CreateRectObject("Label", go.scene);
             labelObject.transform.SetParent(go.transform, false);
+            labelObject.AddComponent<UiText>();
             RectTransform labelRect = labelObject.GetComponent<RectTransform>();
             labelRect.anchorMin = Vector2.zero;
             labelRect.anchorMax = Vector2.one;
@@ -123,16 +126,16 @@ namespace RedCorp.GPUI.Editor
             return go;
         }
 
-        private static GameObject CreateAutoLayoutObject()
+        private static GameObject CreateAutoLayoutObject(Scene scene = default)
         {
-            GameObject go = CreateRoot("GPUI Auto Layout", new Vector2(360f, 160f));
+            GameObject go = CreateRoot("GPUI Auto Layout", new Vector2(360f, 160f), scene);
             go.AddComponent<UiAutoLayout>();
             return go;
         }
 
-        private static GameObject CreateToggleObject()
+        private static GameObject CreateToggleObject(Scene scene = default)
         {
-            GameObject go = CreateRoot("GPUI Toggle", new Vector2(180f, 32f));
+            GameObject go = CreateRoot("GPUI Toggle", new Vector2(180f, 32f), scene);
             UiRectShape background = go.AddComponent<UiRectShape>();
             UiToggle toggle = go.AddComponent<UiToggle>();
 
@@ -155,9 +158,9 @@ namespace RedCorp.GPUI.Editor
             return go;
         }
 
-        private static GameObject CreateProgressBarObject()
+        private static GameObject CreateProgressBarObject(Scene scene = default)
         {
-            GameObject go = CreateRoot("GPUI Progress Bar", new Vector2(220f, 24f));
+            GameObject go = CreateRoot("GPUI Progress Bar", new Vector2(220f, 24f), scene);
             UiRectShape background = go.AddComponent<UiRectShape>();
             UiProgressBar progress = go.AddComponent<UiProgressBar>();
 
@@ -177,9 +180,9 @@ namespace RedCorp.GPUI.Editor
             return go;
         }
 
-        private static GameObject CreateSliderObject()
+        private static GameObject CreateSliderObject(Scene scene = default)
         {
-            GameObject go = CreateRoot("GPUI Slider", new Vector2(220f, 32f));
+            GameObject go = CreateRoot("GPUI Slider", new Vector2(220f, 32f), scene);
             UiSlider slider = go.AddComponent<UiSlider>();
 
             GameObject trackObject = CreateChild(go.transform, "Track", new Vector2(0f, 8f), new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), Vector2.zero);
@@ -200,9 +203,9 @@ namespace RedCorp.GPUI.Editor
             return go;
         }
 
-        private static GameObject CreateInputFieldObject()
+        private static GameObject CreateInputFieldObject(Scene scene = default)
         {
-            GameObject go = CreateRoot("GPUI Input Field", new Vector2(220f, 40f));
+            GameObject go = CreateRoot("GPUI Input Field", new Vector2(220f, 40f), scene);
             UiRectShape background = go.AddComponent<UiRectShape>();
             UiInputField input = go.AddComponent<UiInputField>();
             input.targetGraphic = background;
@@ -232,9 +235,9 @@ namespace RedCorp.GPUI.Editor
             return go;
         }
 
-        private static GameObject CreateDropdownObject()
+        private static GameObject CreateDropdownObject(Scene scene = default)
         {
-            GameObject go = CreateRoot("GPUI Dropdown", new Vector2(220f, 40f));
+            GameObject go = CreateRoot("GPUI Dropdown", new Vector2(220f, 40f), scene);
             ConfigureDropdown(go);
             return go;
         }
@@ -315,17 +318,27 @@ namespace RedCorp.GPUI.Editor
             dropdown.RefreshShownValue();
         }
 
-        private static GameObject CreateRoot(string name, Vector2 size)
+        private static GameObject CreateRoot(string name, Vector2 size, Scene scene)
         {
-            GameObject go = new GameObject(name, typeof(RectTransform));
+            GameObject go = CreateRectObject(name, scene);
             RectTransform rect = go.GetComponent<RectTransform>();
             rect.sizeDelta = size;
             return go;
         }
 
+        private static GameObject CreateRectObject(string name, Scene scene)
+        {
+            if (!scene.IsValid() || !EditorSceneManager.IsPreviewScene(scene))
+                return new GameObject(name, typeof(RectTransform));
+
+            // The public 6.5+ ObjectFactory scene overload creates directly in
+            // the isolated preview scene, without touching the active scene.
+            return ObjectFactory.CreateGameObject(scene, HideFlags.None, name, typeof(RectTransform));
+        }
+
         private static GameObject CreateChild(Transform parent, string name, Vector2 size, Vector2 anchorMin, Vector2 anchorMax, Vector2 anchoredPosition)
         {
-            GameObject child = new GameObject(name, typeof(RectTransform));
+            GameObject child = CreateRectObject(name, parent.gameObject.scene);
             child.transform.SetParent(parent, false);
             RectTransform rect = child.GetComponent<RectTransform>();
             rect.anchorMin = anchorMin;
