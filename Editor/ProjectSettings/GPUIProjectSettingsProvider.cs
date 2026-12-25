@@ -28,8 +28,9 @@ namespace RedCorp.GPUI.Editor
         private static void LoadEditorDefault()
         {
             UiFrameworkProjectSettings settings = AssetDatabase.LoadAssetAtPath<UiFrameworkProjectSettings>(SettingsPath);
-            if (settings != null)
-                UiThemeLookup.ProjectSettingsOverride = settings;
+            // A missing authoring asset is also a valid baseline. Do not retain
+            // a live override set by the previous Play session in that case.
+            UiThemeLookup.ProjectSettingsOverride = settings;
         }
 
         [SettingsProvider]

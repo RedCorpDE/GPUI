@@ -89,8 +89,11 @@ namespace RedCorp.GPUI.Editor
 
         private void OnEnable()
         {
+            UiTheme.Validated -= HandleThemeValidation;
             UiTheme.Validated += HandleThemeValidation;
+            UiBaseStyle.Validated -= HandleStyleValidation;
             UiBaseStyle.Validated += HandleStyleValidation;
+            Undo.undoRedoPerformed -= HandleUndo;
             Undo.undoRedoPerformed += HandleUndo;
         }
 
