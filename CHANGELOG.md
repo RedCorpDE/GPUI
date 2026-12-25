@@ -2,6 +2,8 @@
 
 ## 1.0.0-rc.1
 
+- Native dropdowns now keep the actual expanded popup option text and authored item-background slots synchronized with their current theme and style. Native selection/navigation, scrolling and closing remain unchanged; temporary option references are released through TMP's native list lifecycle and disable hooks.
+
 - Input System 1.20.1 is now a required package dependency. Scene authoring adds a typed InputSystemUIInputModule, preserves existing host action bindings and diagnoses missing/disabled modules. The legacy input fallback and reflective optional module selection are removed; GPUI controls keep native uGUI event dispatch without private action maps.
 
 - Corrected EditMode-to-PlayMode fixtures to restore unique asset paths after domain reload, and allocate the native Toggle callback closure only once Play mode is entered. Preview isolation now explicitly moves hidden temporary objects into the owned scene before attaching controls, including the existing Settings Tabs reference. Ignore only stale deleted-asset GUIDs when checking Project Settings collisions. Defer Toggle authoring lifecycle refreshes to the editor update queue, persist the configured CanvasGroup on generated checkmarks, and keep native runtime ownership unchanged.

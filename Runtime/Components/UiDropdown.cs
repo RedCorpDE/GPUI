@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
@@ -14,6 +15,10 @@ namespace RedCorp.GPUI.Runtime
         [SerializeField] private UiImage arrow;
         [SerializeField] private UiRectShape itemBackground;
         private UiTheme activeTheme;
+        private UiDropdownStyleData effectiveStyle;
+        private DropdownItem authoredItem;
+        private readonly List<LiveItem> liveItems = new List<LiveItem>();
+        private readonly HashSet<UiText> liveOwnedText = new HashSet<UiText>();
 
         public UiDropdownStyleData LocalStyle => localStyle ?? (localStyle = new UiDropdownStyleData());
 
@@ -22,6 +27,14 @@ namespace RedCorp.GPUI.Runtime
             base.OnEnable();
             RefreshThemeScope();
             RefreshStyle();
+        }
+
+        protected override void OnDisable()
+        {
+            base.OnDisable();
+            // Native normally releases the popup through DestroyDropdownList;
+            // an externally destroyed popup may no longer be present there.
+            ClearLiveItems();
         }
 
         protected override void OnTransformParentChanged()
@@ -43,7 +56,9 @@ namespace RedCorp.GPUI.Runtime
             activeTheme = UiThemeLookup.FindActiveTheme(this, authoredStyle);
         }
 
-        internal bool OwnsText(UiText text) => captionText == text || itemText == text;
+        internal bool OwnsText(UiText text) =>
+            captionText == text || itemText == text || liveOwnedText.Contains(text);
+
         internal bool OwnsImage(UiImage image) => arrow == image;
 
         public void RefreshStyle()
@@ -51,7 +66,8 @@ namespace RedCorp.GPUI.Runtime
             DropdownUiStyle style = styleMode == UiComponentStyleMode.StyleAsset
                 ? UiStyleResolver.ResolveEffectiveStyle(authoredStyle, activeTheme)
                 : null;
-            ApplyDropdownStyle(style != null ? style.Data : LocalStyle, activeTheme);
+            effectiveStyle = style != null ? style.Data : LocalStyle;
+            ApplyDropdownStyle(effectiveStyle, activeTheme);
         }
 
         private void ApplyDropdownStyle(UiDropdownStyleData style, UiTheme theme)
@@ -67,6 +83,104 @@ namespace RedCorp.GPUI.Runtime
                 arrow.ApplyImageStyle(style.arrow, theme);
             if (itemBackground != null)
                 itemBackground.Apply(style.itemBackground, theme);
+
+            // TMP clones the item template when opening its native popup. A
+            // theme change must update those actual options, not only the
+            // inactive authored template used by the next opening.
+            for (int i = liveItems.Count - 1; i >= 0; i--)
+            {
+                LiveItem live = liveItems[i];
+                if (live.Item == null)
+                {
+                    liveOwnedText.Remove(live.OwnedText);
+                    liveItems.RemoveAt(i);
+                }
+                else
+                    ApplyLiveItem(live, style, theme);
+            }
+        }
+
+        protected override GameObject CreateDropdownList(GameObject sourceTemplate)
+        {
+            ClearLiveItems();
+            // The native SetupTemplate has already installed DropdownItem on
+            // the authored option root when this hook is called.
+            authoredItem = sourceTemplate.GetComponentInChildren<DropdownItem>(true);
+            return base.CreateDropdownList(sourceTemplate);
+        }
+
+        protected override DropdownItem CreateItem(DropdownItem itemTemplate)
+        {
+            DropdownItem item = base.CreateItem(itemTemplate);
+            if (item == null)
+                return item;
+
+            UiRectShape clonedBackground = null;
+            if (authoredItem != null && itemBackground != null &&
+                (itemBackground.transform == authoredItem.transform || itemBackground.transform.IsChildOf(authoredItem.transform)))
+            {
+                // Use the corresponding child within this exact item. Do not
+                // assume a custom template's background is its targetGraphic
+                // or recolor unrelated decorative graphics.
+                Transform clone = FindCorrespondingChild(authoredItem.transform, item.transform, itemBackground.transform);
+                if (clone != null)
+                    clonedBackground = clone.GetComponent<UiRectShape>();
+            }
+
+            var live = new LiveItem(item, clonedBackground);
+            liveItems.Add(live);
+            if (live.OwnedText != null)
+                liveOwnedText.Add(live.OwnedText);
+            ApplyLiveItem(live, effectiveStyle ?? LocalStyle, activeTheme);
+            return item;
+        }
+
+        protected override void DestroyDropdownList(GameObject dropdownList)
+        {
+            // Both native versions destroy individual items with the list.
+            // Clear once, rather than doing quadratic removal per item.
+            ClearLiveItems();
+            base.DestroyDropdownList(dropdownList);
+        }
+
+        private void ClearLiveItems()
+        {
+            liveItems.Clear();
+            liveOwnedText.Clear();
+            authoredItem = null;
+        }
+
+        private static void ApplyLiveItem(LiveItem live, UiDropdownStyleData style, UiTheme theme)
+        {
+            UiTextStyleUtility.Apply(live.Item.text, style.itemText, theme);
+            if (live.Background != null)
+                live.Background.Apply(style.itemBackground, theme);
+        }
+
+        private static Transform FindCorrespondingChild(Transform originalRoot, Transform cloneRoot, Transform original)
+        {
+            if (original == null)
+                return null;
+            if (original == originalRoot)
+                return cloneRoot;
+
+            Transform clonedParent = FindCorrespondingChild(originalRoot, cloneRoot, original.parent);
+            int index = original.GetSiblingIndex();
+            return clonedParent != null && index < clonedParent.childCount ? clonedParent.GetChild(index) : null;
+        }
+
+        private readonly struct LiveItem
+        {
+            public readonly DropdownItem Item;
+            public readonly UiRectShape Background;
+            public readonly UiText OwnedText;
+
+            public LiveItem(DropdownItem item, UiRectShape background)
+            {
+                Item = item;
+                Background = background;
+                OwnedText = item.text as UiText;
+            }
         }
 
 #if UNITY_EDITOR
