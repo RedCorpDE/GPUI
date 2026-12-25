@@ -3,6 +3,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using UnityEditor;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -10,6 +11,8 @@ namespace RedCorp.GPUI.Runtime
 {
     // OnValidate can run on Unity's loading thread. Only enqueue managed data there;
     // all Unity object checks, events and preview mutations happen on the editor thread.
+    // The queue is editor-domain-owned; discard work explicitly at mode boundaries.
+    [NoAutoStaticsCleanup]
     internal static class UiEditorRefreshQueue
     {
         private static readonly ConcurrentQueue<Request> Pending = new ConcurrentQueue<Request>();
@@ -19,6 +22,15 @@ namespace RedCorp.GPUI.Runtime
         {
             EditorApplication.update -= Flush;
             EditorApplication.update += Flush;
+            EditorApplication.playModeStateChanged -= HandlePlayModeState;
+            EditorApplication.playModeStateChanged += HandlePlayModeState;
+        }
+
+        private static void HandlePlayModeState(PlayModeStateChange state)
+        {
+            // Requests close over scene objects and authoring state. Never replay a
+            // previous mode's work into the next scene or restored editor objects.
+            Pending.Clear();
         }
 
         public static void Enqueue(Object owner, Action refresh)

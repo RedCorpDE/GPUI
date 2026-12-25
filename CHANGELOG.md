@@ -2,6 +2,8 @@
 
 ## 1.0.0-rc.1
 
+- Classified capture-free layout selectors, the private fallback tween curve and editor-owned validation subscriptions as intentionally domain-lifetime state for Unity 6.5+. Discard queued authoring refreshes across mode transitions, restore the configured project default (including no asset) after play, and make authoring subscription registration idempotent. Added focused Editor lifecycle callback regressions; actual consecutive domain-reload-off Play sessions remain a verification gate.
+
 - Made modal opening/closing atomic across synchronous native CanvasGroup and activation callbacks, preserving externally assigned focus during dismissal and closing if the host raycaster disappears. Deferred replacement after externally destroyed toast views so scene teardown does not instantiate queued notifications. Restored a pressed slider handle's original scale when its native handle reference is removed.
 
 - Corrected native uncontrolled child measurement and maximum dimensions, flexible-only shrink/grow reflow, finite provider priority resolution and capped flex redistribution. Vertical wrapping retains the horizontal column partition when a parent drives height during the vertical pass, then requests native reflow instead of overlapping columns or writing horizontal geometry in the vertical pass.

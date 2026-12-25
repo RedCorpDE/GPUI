@@ -1,8 +1,11 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Unity.Scripting.LifecycleManagement;
 
 namespace RedCorp.GPUI.Runtime
 {
+    // This private immutable-in-use fallback curve has no scene or session owner.
+    [NoAutoStaticsCleanup]
     [DisallowMultipleComponent]
     [AddComponentMenu("")]
     public sealed class UiTweenRunner : MonoBehaviour

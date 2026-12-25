@@ -1,6 +1,7 @@
 using System;
 using TMPro;
 using UnityEngine;
+using Unity.Scripting.LifecycleManagement;
 
 namespace RedCorp.GPUI.Runtime
 {
@@ -14,8 +15,12 @@ namespace RedCorp.GPUI.Runtime
         public string Description => description;
     }
 
+    // Validated is an editor-domain authoring notification, not a Play session event.
+    // Live windows own their subscriptions and unsubscribe on disable.
+    [NoAutoStaticsCleanup]
     public abstract class UiBaseStyle : ScriptableObject
     {
+        /// <summary>Editor authoring notification; subscribers own their lifetime.</summary>
         public static event Action<UiBaseStyle> Validated;
 
         [SerializeField] private string displayName;

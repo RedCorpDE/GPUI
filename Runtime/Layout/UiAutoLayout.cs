@@ -2,9 +2,13 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using Unity.Scripting.LifecycleManagement;
 
 namespace RedCorp.GPUI.Runtime
 {
+    // All static fields are capture-free immutable metric selectors; instance
+    // layout state is not static and must not be reset via generated callbacks.
+    [NoAutoStaticsCleanup]
     [ExecuteAlways]
     [AddComponentMenu("RedCorp GPUI/Layout/Auto Layout")]
     public sealed class UiAutoLayout : LayoutGroup, IUiStyledElement

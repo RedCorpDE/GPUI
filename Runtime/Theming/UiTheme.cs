@@ -2,12 +2,16 @@ using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using Unity.Scripting.LifecycleManagement;
 
 namespace RedCorp.GPUI.Runtime
 {
+    // Preserve authoring subscriptions owned by live editor tools across Play mode.
+    [NoAutoStaticsCleanup]
     [CreateAssetMenu(menuName = "RedCorp GPUI/Theme")]
     public sealed class UiTheme : ScriptableObject
     {
+        /// <summary>Editor authoring notification; subscribers own their lifetime.</summary>
         public static event Action<UiTheme> Validated;
 
         [SerializeField] private string displayName;
@@ -379,6 +383,10 @@ namespace RedCorp.GPUI.Runtime
         }
     }
 
+    // Project default registration is asset-owned, with explicit editor mode
+    // restoration in GPUIProjectSettingsProvider; resetting automatically can
+    // discard a still-loaded preloaded settings asset before its OnEnable runs.
+    [NoAutoStaticsCleanup]
     public static class UiThemeLookup
     {
         private static UiFrameworkProjectSettings projectSettingsOverride;
