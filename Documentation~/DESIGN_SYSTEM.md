@@ -12,7 +12,7 @@ GPUI is the Unity counterpart to RedCorp React UI, not a web framework port or a
 | Card with explicit Header, Content and Footer | UiCard + UiPanel + UiAutoLayout; independently editable slots | This increment |
 | Toolbar groups / flexible spacer | UiToolbar + native layout; explicit button action navigation | This increment |
 | Settings layout reference | Native composed Settings Panel reference | This increment; not a settings persistence module |
-| Modal/drawer / toast / transient feedback | Visibility/focus handoff is a foundation, not a full modal or toast | Gap |
+| Modal/drawer / toast / transient feedback | UiModal local host and native cancel forwarding; other overlays/toasts deferred | This increment (bounded modal) |
 | Collection, record, dashboard, wizard, workspace patterns | Compose audited native primitives first | Deferred |
 | Icons and accessibility semantics | User-owned sprites and native selectables; no licensed shared icon import or screen-reader claim | Gap |
 
@@ -44,9 +44,19 @@ The optional action array in the inspector contains discrete buttons in visual o
 3. Edit token and style assets in Theme Studio. Verify inherited theme colors/gaps; button/slider styles use the existing typed starter roles. The sample deliberately keeps structural direction in local layout data. Save it as your own prefab, reimport and verify references and the persistent UnityEvents survive. Create your own content and localization.
 4. Test tight/wide layout, footer alignment, disabled button skipping, prefab instances and host exits. Existing EventSystems and host navigation are not replaced. The standard scene creation menu may add a Canvas/EventSystem when absent; prefab generation does not do so.
 
+## Local modal
+
+The Modal Reference is a genuine reusable, native composition for confirmation, pause/settings and other local overlay interactions. Use **GameObject > UI > RedCorp GPUI > Patterns > Modal Reference**, select it in the scene, enter Play Mode and choose **Open dialog**. The Close button and native bound cancel action dismiss it and focus returns to the opener. The background cannot receive pointer or normal Selectable interactions while open. The reference intentionally has no action that writes game settings or exits a game.
+
+For your own prefab, keep exactly two direct children in the modal host: the background CanvasGroup and a last-sibling, stretched overlay RectTransform. The overlay has an enabled, raycastable rectangular Graphic (e.g. Image), an enabled, visible CanvasGroup, and a Card or another legitimate GPUI composition. Keep it inactive initially. Assign an initial selectable inside the overlay and optional restoration fallback inside the background. The active nearest Canvas must have its active GraphicRaycaster, and the scene must have an active EventSystem. Choose **TryConfigure** programmatically or assign the equivalent inspector fields. The inspector explains invalid hierarchy setup. No host EventSystem or input module is created by the runtime component.
+
+Call Open/Close through native buttons or TryOpen from your own code. The latter returns false if prerequisites are missing; it does not activate arbitrary objects or create infrastructure. The background's original interaction and raycast flags are restored on close/disable; the original selectable is restored if still available. A native cancel forwarder (UiModalCancel) can be attached to discrete GPUI buttons when desired. Other controls retain their native directional/cancel behavior, including TMP input fields and dropdowns. The host can bind its own back action to Close; GPUI does not poll raw keys or require the Input System package. Opened/closed events allow the owning game UI to acquire/release a gameplay input lease independently. Focus is checked locally only while the host is open, and an unavailable last focus target dismisses the modal rather than creating an invisible keyboard trap.
+
+This is local uGUI modality, not OS-level modality, global input capture, a nested stack or accessibility certification. Keep all UI to be blocked inside the single owned background; do not introduce independent raycaster/sorting canvases, change group ownership or add groups that ignore parent groups while open. Existing descendant groups ignoring the background are rejected on Open. Other UI canvases and gameplay input remain the application owner's responsibility. No destructive operation or data persistence belongs to the modal. Dismissal is immediate by design; animation and reduced-motion behavior require a later verified increment.
+
 ## Deferred roadmap
 
-- Modal/dialog and toast: explicit local overlay host, modal focus confinement and restoration, Escape/dismissal policy, queue and expiration, no global manager, reduced motion; lifecycle and real native-input tests before adding.
+- Full overlay family: verify the bounded modal in real project input first; drawers, nested dialog stacks, animation/reduced-motion policy and queued expiring toasts only when an authored use case requires them.
 - Grid/list/scroll composition, keyboard/controller-safe tabs and segmented choices, tooltip/help and accessible icon buttons; prove actual authored use before expanding.
 - More page-pattern equivalents: settings sections, details and confirmation composition, pause/menu and responsive workspace layouts, then collection/grid inventory surfaces. No domain-specific gameplay logic or speculative framework.
 - Expand semantic roles, localization adapter, authoring gallery, performance and accessibility verification. Native screenshot and profiler evidence still required.
