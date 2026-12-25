@@ -305,6 +305,69 @@ namespace RedCorp.GPUI.Tests.Editor
             Object.DestroyImmediate(style);
         }
 
+        [UnityTest]
+        public IEnumerator PanelValidation_DefersShadowCreationAndRefreshesAfterEditorTick()
+        {
+            GameObject go = new GameObject("GPUI Deferred Preview", typeof(RectTransform), typeof(UiRectShape), typeof(UiPanel));
+            UiRectShape shape = go.GetComponent<UiRectShape>();
+            try
+            {
+                Assert.IsNull(shape.Shadow);
+                SerializedObject serializedPanel = new SerializedObject(go.GetComponent<UiPanel>());
+                serializedPanel.FindProperty("localStyle").FindPropertyRelative("shadow").FindPropertyRelative("color").colorValue = Color.black;
+                serializedPanel.ApplyModifiedProperties();
+
+                yield return null;
+                yield return null;
+
+                Assert.NotNull(shape.Shadow);
+                Assert.False(shape.Shadow.raycastTarget);
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Panel_ReparentResolvesNearestTheme()
+        {
+            GameObject left = new GameObject("GPUI Left Scope", typeof(UiThemeScope));
+            GameObject right = new GameObject("GPUI Right Scope", typeof(UiThemeScope));
+            GameObject child = new GameObject("GPUI Styled Child", typeof(RectTransform), typeof(UiRectShape), typeof(UiPanel));
+            UiTheme first = ScriptableObject.CreateInstance<UiTheme>();
+            UiTheme second = ScriptableObject.CreateInstance<UiTheme>();
+            UiColorToken token = ScriptableObject.CreateInstance<UiColorToken>();
+            try
+            {
+                first.SetToken(token, Color.red);
+                second.SetToken(token, Color.blue);
+                left.GetComponent<UiThemeScope>().SetTheme(first);
+                right.GetComponent<UiThemeScope>().SetTheme(second);
+                UiPanel panel = child.GetComponent<UiPanel>();
+                panel.LocalStyle.fillColor = new UiColorReference { useToken = true, token = token };
+
+                child.transform.SetParent(left.transform, false);
+                yield return null;
+                yield return null;
+                Assert.AreEqual(Color.red, child.GetComponent<UiRectShape>().color);
+
+                child.transform.SetParent(right.transform, false);
+                yield return null;
+                yield return null;
+                Assert.AreEqual(Color.blue, child.GetComponent<UiRectShape>().color);
+            }
+            finally
+            {
+                Object.DestroyImmediate(child);
+                Object.DestroyImmediate(left);
+                Object.DestroyImmediate(right);
+                Object.DestroyImmediate(first);
+                Object.DestroyImmediate(second);
+                Object.DestroyImmediate(token);
+            }
+        }
+
         [Test]
         public void Source_DoesNotUseKnownObsoleteOrForbiddenApiText()
         {

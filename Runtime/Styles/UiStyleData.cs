@@ -68,7 +68,7 @@ namespace RedCorp.GPUI.Runtime
 #if UNITY_EDITOR
         private void OnValidate()
         {
-            Validated?.Invoke(this);
+            UiEditorRefreshQueue.Enqueue(this, () => Validated?.Invoke(this));
         }
 #endif
     }

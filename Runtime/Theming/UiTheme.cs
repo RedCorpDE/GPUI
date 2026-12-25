@@ -230,7 +230,7 @@ namespace RedCorp.GPUI.Runtime
 #if UNITY_EDITOR
         private void OnValidate()
         {
-            Validated?.Invoke(this);
+            UiEditorRefreshQueue.Enqueue(this, () => Validated?.Invoke(this));
         }
 #endif
 
@@ -389,7 +389,7 @@ namespace RedCorp.GPUI.Runtime
 
         public static UiTheme FindActiveTheme(Component component, UiBaseStyle authoredStyle = null)
         {
-            UiThemeScope scope = component != null ? component.GetComponentInParent<UiThemeScope>() : null;
+            UiThemeScope scope = component != null ? component.GetComponentInParent<UiThemeScope>(true) : null;
             if (scope != null && scope.Theme != null)
                 return scope.Theme;
 

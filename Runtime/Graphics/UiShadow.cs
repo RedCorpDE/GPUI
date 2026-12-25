@@ -26,7 +26,7 @@ namespace RedCorp.GPUI.Runtime
         protected override void OnValidate()
         {
             base.OnValidate();
-            SetVerticesDirty();
+            UiEditorRefreshQueue.Enqueue(this, SetVerticesDirty);
         }
 #endif
 

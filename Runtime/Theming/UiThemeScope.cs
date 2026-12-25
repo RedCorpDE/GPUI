@@ -28,7 +28,8 @@ namespace RedCorp.GPUI.Runtime
             MonoBehaviour[] behaviours = GetComponentsInChildren<MonoBehaviour>(true);
             for (int i = 0; i < behaviours.Length; i++)
             {
-                if (behaviours[i] is IUiStyledElement element)
+                if (behaviours[i] is IUiStyledElement element &&
+                    behaviours[i].GetComponentInParent<UiThemeScope>(true) == this)
                 {
                     element.RefreshThemeScope();
                     element.RefreshStyle();
@@ -39,8 +40,13 @@ namespace RedCorp.GPUI.Runtime
 #if UNITY_EDITOR
         private void OnValidate()
         {
-            onThemeChanged.Invoke(theme);
-            RefreshChildren();
+            UiEditorRefreshQueue.Enqueue(this, RefreshEditorStyle);
+        }
+
+        private void RefreshEditorStyle()
+        {
+            if (!Application.IsPlaying(gameObject))
+                RefreshChildren();
         }
 #endif
     }

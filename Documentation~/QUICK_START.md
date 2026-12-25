@@ -15,4 +15,6 @@ To generate editable component templates, use `Window > RedCorp GPUI > Create Sa
 
 In a fresh scene, create a Dropdown under `GameObject > UI > RedCorp GPUI`, enter Play Mode and select Option B. The caption should update. You can also create a prefab instance from the generated Dropdown template and verify the same behavior.
 
+Theme and style Inspector edits refresh on the next editor tick. `UiThemeScope.OnThemeChanged` is a runtime/programmatic `SetTheme` event rather than an Inspector validation event. Directly moving a styled control between themed parents refreshes its effective style; moving a non-GPUI ancestor at runtime may still require an explicit refresh.
+
 The pre-RC build intentionally focuses on the first complete authoring loop. Toggle, Progress Bar, Slider, Input Field, and Dropdown are included as the first expanded controls, while windows, dialogs, tabs, CSS import, Input System, Localization, and final sample polish remain deferred.

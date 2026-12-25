@@ -106,7 +106,20 @@ namespace RedCorp.GPUI.Runtime
             shadowRect.anchorMax = Vector2.one;
             shadowRect.offsetMin = Vector2.zero;
             shadowRect.offsetMax = Vector2.zero;
-            shadow = shadowObject.GetComponent<UiShadow>();
+            UiShadow nextShadow = shadowObject.GetComponent<UiShadow>();
+            nextShadow.raycastTarget = false;
+#if UNITY_EDITOR
+            if (!Application.IsPlaying(gameObject))
+            {
+                UnityEditor.Undo.RegisterCreatedObjectUndo(shadowObject, "Create GPUI Shadow");
+                UnityEditor.Undo.RecordObject(this, "Assign GPUI Shadow");
+            }
+#endif
+            shadow = nextShadow;
+#if UNITY_EDITOR
+            if (!Application.IsPlaying(gameObject))
+                UnityEditor.PrefabUtility.RecordPrefabInstancePropertyModifications(this);
+#endif
             return shadow;
         }
 
@@ -114,7 +127,7 @@ namespace RedCorp.GPUI.Runtime
         protected override void OnValidate()
         {
             base.OnValidate();
-            SetVerticesDirty();
+            UiEditorRefreshQueue.Enqueue(this, SetVerticesDirty);
         }
 #endif
 

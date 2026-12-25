@@ -33,6 +33,20 @@ namespace RedCorp.GPUI.Runtime
             base.OnDisable();
         }
 
+        protected override void OnTransformParentChanged()
+        {
+            base.OnTransformParentChanged();
+#if UNITY_EDITOR
+            if (!Application.IsPlaying(gameObject))
+            {
+                UiEditorRefreshQueue.Enqueue(this, RefreshEditorStyle);
+                return;
+            }
+#endif
+            RefreshThemeScope();
+            RefreshStyle();
+        }
+
         public void RefreshThemeScope()
         {
             activeTheme = UiThemeLookup.FindActiveTheme(this, authoredStyle);
@@ -78,7 +92,14 @@ namespace RedCorp.GPUI.Runtime
             float alpha = isOn ? effectiveStyle.onAlpha : effectiveStyle.offAlpha;
             CanvasGroup group = checkmarkGraphic.GetComponent<CanvasGroup>();
             if (group == null)
-                group = checkmarkGraphic.gameObject.AddComponent<CanvasGroup>();
+            {
+#if UNITY_EDITOR
+                if (!Application.IsPlaying(gameObject))
+                    group = UnityEditor.Undo.AddComponent<CanvasGroup>(checkmarkGraphic.gameObject);
+                else
+#endif
+                    group = checkmarkGraphic.gameObject.AddComponent<CanvasGroup>();
+            }
 
             if (instant || !Application.IsPlaying(gameObject) || effectiveStyle.transitionDuration <= 0f || lastSelectionState == SelectionState.Disabled)
             {
@@ -93,11 +114,16 @@ namespace RedCorp.GPUI.Runtime
         protected override void OnValidate()
         {
             base.OnValidate();
-            if (Application.isPlaying)
-                return;
+            UiEditorRefreshQueue.Enqueue(this, RefreshEditorStyle);
+        }
 
-            RefreshThemeScope();
-            RefreshStyle();
+        private void RefreshEditorStyle()
+        {
+            if (!Application.IsPlaying(gameObject))
+            {
+                RefreshThemeScope();
+                RefreshStyle();
+            }
         }
 #endif
     }
