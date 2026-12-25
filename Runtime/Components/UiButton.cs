@@ -15,7 +15,6 @@ namespace RedCorp.GPUI.Runtime
         [SerializeField] private UiImage icon;
         private UiTheme activeTheme;
         private UiButtonStyleData effectiveStyle;
-        private SelectionState lastSelectionState = SelectionState.Normal;
         private Vector3 authoredScale;
         private bool hasAuthoredScale;
 
@@ -74,21 +73,20 @@ namespace RedCorp.GPUI.Runtime
                 ? UiStyleResolver.ResolveEffectiveStyle(authoredStyle, activeTheme)
                 : null;
             effectiveStyle = style != null ? style.Data : LocalStyle;
-            ApplyState(lastSelectionState, true);
+            ApplyState(isActiveAndEnabled ? currentSelectionState : SelectionState.Normal, true);
         }
 
         protected override void DoStateTransition(SelectionState state, bool instant)
         {
             base.DoStateTransition(state, instant);
-            lastSelectionState = state;
             ApplyState(state, instant);
         }
 
         protected override void InstantClearState()
         {
             base.InstantClearState();
-            lastSelectionState = SelectionState.Normal;
-            ApplyState(lastSelectionState, true);
+            // Native InstantClearState deliberately clears pointer/focus visuals.
+            ApplyState(SelectionState.Normal, true);
         }
 
         private void ApplyState(SelectionState state, bool instant)
