@@ -191,7 +191,7 @@ namespace RedCorp.GPUI.Editor
             return region;
         }
 
-        private static UiAutoLayout AddLayout(GameObject target, UiAutoLayoutDirection direction, TextAnchor alignment)
+        internal static UiAutoLayout AddLayout(GameObject target, UiAutoLayoutDirection direction, TextAnchor alignment)
         {
             UiAutoLayout layout = target.AddComponent<UiAutoLayout>();
             layout.LocalStyle.direction = direction;
