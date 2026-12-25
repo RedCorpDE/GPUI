@@ -13,30 +13,6 @@ namespace RedCorp.GPUI.Runtime
         public string Description => description;
     }
 
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Tokens/Color Token")]
-    public sealed class UiColorToken : UiToken { }
-
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Tokens/Gradient Token")]
-    public sealed class UiGradientToken : UiToken { }
-
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Tokens/Spacing Token")]
-    public sealed class UiSpacingToken : UiToken { }
-
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Tokens/Corner Radius Token")]
-    public sealed class UiCornerRadiusToken : UiToken { }
-
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Tokens/Border Token")]
-    public sealed class UiBorderToken : UiToken { }
-
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Tokens/Shadow Token")]
-    public sealed class UiShadowToken : UiToken { }
-
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Tokens/Sprite Token")]
-    public sealed class UiSpriteToken : UiToken { }
-
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Tokens/Material Token")]
-    public sealed class UiMaterialToken : UiToken { }
-
     [Serializable]
     public struct UiGradientDefinition
     {

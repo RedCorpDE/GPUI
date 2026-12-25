@@ -31,15 +31,271 @@ namespace RedCorp.GPUI.Tests.Editor
 
             foreach (string slotName in GPUIThemeStudioWindow.RequiredSlotNames)
                 Assert.NotNull(root.Q(slotName), $"Missing UXML slot '{slotName}'.");
+
+            Assert.NotNull(root.Q<EnumField>("style-type-field"));
+            Assert.NotNull(root.Q<EnumField>("preview-state-field"));
+            Assert.NotNull(root.Q<FloatField>("spacing-token-value-field"));
         }
 
         [Test]
-        public void ProjectSettingsProvider_CreatesSettingsAsset()
+        public void ProjectSettingsProvider_CreatesSettingsAssetWithoutReplacingExistingData()
         {
-            UiFrameworkProjectSettings settings = GPUIProjectSettingsProvider.GetOrCreateSettings();
+            string path = AssetDatabase.GenerateUniqueAssetPath("Assets/GPUIProjectSettingsTest.asset");
+            try
+            {
+                UiFrameworkProjectSettings settings = GPUIProjectSettingsProvider.GetOrCreateSettings(path);
+                Assert.NotNull(settings);
+                Assert.AreEqual(path, AssetDatabase.GetAssetPath(settings));
+                Assert.AreSame(settings, GPUIProjectSettingsProvider.GetOrCreateSettings(path));
+                AssertScriptIdentity(settings);
+                AssetDatabase.SaveAssets();
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate);
+                Assert.NotNull(AssetDatabase.LoadAssetAtPath<UiFrameworkProjectSettings>(path));
+                Assert.AreEqual(0, AssetDatabase.GetScriptableObjectsWithMissingScriptCount(path));
+            }
+            finally
+            {
+                AssetDatabase.DeleteAsset(path);
+            }
+        }
 
-            Assert.NotNull(settings);
-            Assert.False(string.IsNullOrEmpty(AssetDatabase.GetAssetPath(settings)));
+        [Test]
+        public void ProjectSettingsProvider_RefusesToReplaceUnrelatedAsset()
+        {
+            string path = AssetDatabase.GenerateUniqueAssetPath("Assets/GPUIProjectSettingsCollision.asset");
+            UiTheme original = ScriptableObject.CreateInstance<UiTheme>();
+            AssetDatabase.CreateAsset(original, path);
+            try
+            {
+                string guid = AssetDatabase.AssetPathToGUID(path);
+                Assert.Throws<InvalidOperationException>(() => GPUIProjectSettingsProvider.GetOrCreateSettings(path));
+                Assert.AreEqual(guid, AssetDatabase.AssetPathToGUID(path));
+                Assert.AreSame(original, AssetDatabase.LoadAssetAtPath<UiTheme>(path));
+            }
+            finally
+            {
+                AssetDatabase.DeleteAsset(path);
+            }
+        }
+
+        [Test]
+        public void StarterKit_SavesAllRolesStylesTokensAndPreservesEditsOnRepeat()
+        {
+            string folder = AssetDatabase.GenerateUniqueAssetPath("Assets/GPUIStarterKitTest");
+            try
+            {
+                Scene activeBefore = SceneManager.GetActiveScene();
+                int sceneCountBefore = SceneManager.sceneCount;
+                int rootCountBefore = activeBefore.rootCount;
+                bool dirtyBefore = activeBefore.isDirty;
+                GPUIStarterKitAssets first = GPUIStarterKit.GetOrCreate(folder);
+                Assert.AreEqual(activeBefore, SceneManager.GetActiveScene());
+                Assert.AreEqual(sceneCountBefore, SceneManager.sceneCount);
+                Assert.AreEqual(rootCountBefore, activeBefore.rootCount);
+                Assert.AreEqual(dirtyBefore, activeBefore.isDirty);
+                Assert.NotNull(first.Light);
+                Assert.NotNull(first.Dark);
+                Assert.NotNull(first.Gallery);
+                Assert.AreEqual(10, first.Light.Styles.Count);
+                Assert.AreEqual(10, first.Dark.Styles.Count);
+                Assert.That(first.Light.Validate(), Is.Empty);
+                Assert.That(first.Dark.Validate(), Is.Empty);
+                Assert.AreEqual(0, GPUIEditorCompatibility.CountMissingScripts(first.Gallery));
+
+                foreach (UiBaseStyle style in first.Light.Styles)
+                {
+                    AssertScriptIdentity(style);
+                    AssertScriptIdentity(style.Role);
+                    Assert.AreSame(first.Light, style.OwnerTheme);
+                    bool matchingRole = false;
+                    foreach (UiBaseStyle equivalent in first.Dark.Styles)
+                        matchingRole |= equivalent.Role == style.Role && equivalent.GetType() == style.GetType();
+                    Assert.True(matchingRole);
+                }
+                foreach (UiBaseStyle style in first.Dark.Styles)
+                    AssertScriptIdentity(style);
+
+                foreach (UiColorTokenValue token in first.Light.ColorTokens)
+                    AssertScriptIdentity(token.token);
+                foreach (UiSpacingTokenValue token in first.Light.SpacingTokens)
+                    AssertScriptIdentity(token.token);
+
+                string lightPath = AssetDatabase.GetAssetPath(first.Light);
+                string darkPath = AssetDatabase.GetAssetPath(first.Dark);
+                string galleryPath = AssetDatabase.GetAssetPath(first.Gallery);
+                string guid = AssetDatabase.AssetPathToGUID(lightPath);
+                int fileCount = AssetDatabase.FindAssets("", new[] { folder }).Length;
+
+                UiColorToken changedToken = first.Light.ColorTokens[0].token;
+                first.Light.SetToken(changedToken, Color.magenta);
+                EditorUtility.SetDirty(first.Light);
+                AssetDatabase.SaveAssets();
+
+                GPUIStarterKitAssets again = GPUIStarterKit.GetOrCreate(folder);
+                Assert.AreEqual(guid, AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(again.Light)));
+                Assert.AreEqual(fileCount, AssetDatabase.FindAssets("", new[] { folder }).Length);
+                Assert.True(again.Light.TryResolve(changedToken, out Color changedColor));
+                Assert.AreEqual(Color.magenta, changedColor);
+
+                foreach (string assetPath in new[] { lightPath, darkPath, galleryPath })
+                    AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+
+                UiTheme reloaded = AssetDatabase.LoadAssetAtPath<UiTheme>(lightPath);
+                Assert.NotNull(reloaded);
+                Assert.AreEqual(10, reloaded.Styles.Count);
+                Assert.AreEqual(0, AssetDatabase.GetScriptableObjectsWithMissingScriptCount(lightPath));
+                Assert.AreEqual(0, AssetDatabase.GetScriptableObjectsWithMissingScriptCount(darkPath));
+                foreach (UiBaseStyle style in reloaded.Styles)
+                    Assert.NotNull(style.Role);
+                Assert.AreEqual(0, GPUIEditorCompatibility.CountMissingScripts(AssetDatabase.LoadAssetAtPath<GameObject>(galleryPath)));
+            }
+            finally
+            {
+                AssetDatabase.DeleteAsset(folder);
+            }
+        }
+
+        [Test]
+        public void EveryConcreteTokenHasItsOwnPersistentScriptIdentity()
+        {
+            string folder = AssetDatabase.GenerateUniqueAssetPath("Assets/GPUITokenIdentityTest");
+            AssetDatabase.CreateFolder("Assets", System.IO.Path.GetFileName(folder));
+            Type[] types =
+            {
+                typeof(UiColorToken), typeof(UiSpacingToken), typeof(UiGradientToken), typeof(UiCornerRadiusToken),
+                typeof(UiBorderToken), typeof(UiShadowToken), typeof(UiSpriteToken), typeof(UiMaterialToken)
+            };
+            try
+            {
+                foreach (Type type in types)
+                {
+                    ScriptableObject token = ScriptableObject.CreateInstance(type);
+                    string path = $"{folder}/{type.Name}.asset";
+                    AssetDatabase.CreateAsset(token, path);
+                    AssertScriptIdentity(token);
+                    AssetDatabase.SaveAssets();
+                    AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+                    ScriptableObject reloaded = AssetDatabase.LoadAssetAtPath<ScriptableObject>(path);
+                    Assert.AreEqual(type, reloaded.GetType());
+                    AssertScriptIdentity(reloaded);
+                    Assert.AreEqual(0, AssetDatabase.GetScriptableObjectsWithMissingScriptCount(path));
+                }
+            }
+            finally
+            {
+                AssetDatabase.DeleteAsset(folder);
+            }
+        }
+
+        [Test]
+        public void StarterKit_RefusesToOverwriteIncompleteFolder()
+        {
+            string folder = AssetDatabase.GenerateUniqueAssetPath("Assets/GPUIIncompleteStarterKit");
+            AssetDatabase.CreateFolder("Assets", System.IO.Path.GetFileName(folder));
+            string path = $"{folder}/Light.asset";
+            UiTheme theme = ScriptableObject.CreateInstance<UiTheme>();
+            AssetDatabase.CreateAsset(theme, path);
+            try
+            {
+                string guid = AssetDatabase.AssetPathToGUID(path);
+                Assert.Throws<InvalidOperationException>(() => GPUIStarterKit.GetOrCreate(folder));
+                Assert.AreEqual(guid, AssetDatabase.AssetPathToGUID(path));
+                Assert.IsNull(AssetDatabase.LoadAssetAtPath<GameObject>($"{folder}/Control Gallery.prefab"));
+            }
+            finally
+            {
+                AssetDatabase.DeleteAsset(folder);
+            }
+        }
+
+        [Test]
+        public void ButtonOwnedLabelDoesNotReplaceParentStyleOnIndependentRefresh()
+        {
+            GameObject root = new GameObject("Button", typeof(RectTransform), typeof(UiRectShape), typeof(UiButton));
+            GameObject child = new GameObject("Label", typeof(RectTransform), typeof(UiText));
+            child.transform.SetParent(root.transform, false);
+            try
+            {
+                UiButton button = root.GetComponent<UiButton>();
+                UiText label = child.GetComponent<UiText>();
+                label.LocalStyle.color = UiColorReference.Literal(Color.green);
+                button.LocalStyle.normal.label.color = UiColorReference.Literal(Color.magenta);
+                SerializedObject serialized = new SerializedObject(button);
+                serialized.FindProperty("label").objectReferenceValue = label;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                button.RefreshStyle();
+                Assert.AreEqual(Color.magenta, label.color);
+                label.RefreshStyle();
+                Assert.AreEqual(Color.magenta, label.color);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void ThemePreview_UsesTheSelectedButtonStateAndContrast()
+        {
+            UiTheme theme = ScriptableObject.CreateInstance<UiTheme>();
+            ButtonUiStyle style = ScriptableObject.CreateInstance<ButtonUiStyle>();
+            try
+            {
+                style.Data.normal.background.fillColor = UiColorReference.Literal(Color.black);
+                style.Data.selected.background.fillColor = UiColorReference.Literal(Color.red);
+                VisualElement preview = GPUIThemePreview.Build(theme, style, UiPreviewState.Selected);
+                Label swatch = preview.Q<Label>("style-preview-swatch");
+                Assert.NotNull(swatch);
+                Assert.AreEqual(Color.red, swatch.style.backgroundColor.value);
+                Assert.AreEqual(21f, GPUIThemePreview.Contrast(Color.black, Color.white), 0.001f);
+            }
+            finally
+            {
+                Object.DestroyImmediate(style);
+                Object.DestroyImmediate(theme);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator StarterGallery_ThemeButtonsUsePersistedEventsAndNativeNavigation()
+        {
+            string folder = AssetDatabase.GenerateUniqueAssetPath("Assets/GPUIStarterGalleryPlayMode");
+            GPUIStarterKit.GetOrCreate(folder);
+            AssetDatabase.SaveAssets();
+            yield return new EnterPlayMode();
+
+            GameObject canvas = new GameObject("Gallery Test Canvas", typeof(Canvas), typeof(GraphicRaycaster));
+            canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            GameObject gallery = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>($"{folder}/Control Gallery.prefab"), canvas.transform);
+            UiThemeScope scope = gallery.GetComponent<UiThemeScope>();
+            UiButton[] buttons = gallery.GetComponentsInChildren<UiButton>();
+            Assert.AreEqual(2, buttons.Length);
+            Assert.AreSame(buttons[1], buttons[0].navigation.selectOnDown);
+            Assert.AreSame(buttons[0], buttons[1].navigation.selectOnUp);
+            Assert.AreEqual("Light", scope.Theme.name);
+            buttons[0].onClick.Invoke();
+            Assert.AreEqual("Dark", scope.Theme.name);
+            buttons[1].onClick.Invoke();
+            Assert.AreEqual("Light", scope.Theme.name);
+            Assert.NotNull(gallery.GetComponentInChildren<UiToggle>());
+            UiSlider slider = gallery.GetComponentInChildren<UiSlider>();
+            Assert.NotNull(slider);
+            slider.value = 0.75f;
+            Assert.AreEqual(0.75f, gallery.GetComponentInChildren<UiProgressBar>().Value, 0.001f);
+            Assert.NotNull(gallery.GetComponentInChildren<UiInputField>());
+            Assert.NotNull(gallery.GetComponentInChildren<UiDropdown>());
+            Object.Destroy(canvas);
+            yield return new ExitPlayMode();
+            AssetDatabase.DeleteAsset(folder);
+        }
+
+        private static void AssertScriptIdentity(ScriptableObject asset)
+        {
+            Assert.NotNull(asset);
+            MonoScript script = MonoScript.FromScriptableObject(asset);
+            Assert.NotNull(script, asset.GetType().FullName);
+            Assert.AreEqual(asset.GetType(), script.GetClass());
+            Assert.AreEqual(asset.GetType().Name + ".cs", System.IO.Path.GetFileName(AssetDatabase.GetAssetPath(script)));
         }
 
         [Test]

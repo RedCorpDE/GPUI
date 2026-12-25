@@ -29,7 +29,6 @@ namespace RedCorp.GPUI.Editor
         public static void CreatePackageSamplePrefabs()
         {
             CreateTemplatePrefabs(GeneratedTemplateFolder);
-            AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
         }
 
@@ -48,6 +47,24 @@ namespace RedCorp.GPUI.Editor
             prefabs.Add(SavePrefab(CreateInputFieldObject(), $"{folderPath}/Input Field.prefab"));
             prefabs.Add(SavePrefab(CreateDropdownObject(), $"{folderPath}/Dropdown.prefab"));
             return prefabs;
+        }
+
+        internal static GameObject CreateControlObject(UiStyleAssetType type)
+        {
+            switch (type)
+            {
+                case UiStyleAssetType.Panel: return CreatePanelObject();
+                case UiStyleAssetType.Text: return CreateTextObject();
+                case UiStyleAssetType.Image: return CreateImageObject();
+                case UiStyleAssetType.Button: return CreateButtonObject();
+                case UiStyleAssetType.AutoLayout: return CreateAutoLayoutObject();
+                case UiStyleAssetType.Toggle: return CreateToggleObject();
+                case UiStyleAssetType.ProgressBar: return CreateProgressBarObject();
+                case UiStyleAssetType.Slider: return CreateSliderObject();
+                case UiStyleAssetType.InputField: return CreateInputFieldObject();
+                case UiStyleAssetType.Dropdown: return CreateDropdownObject();
+                default: throw new System.ArgumentOutOfRangeException(nameof(type));
+            }
         }
 
         private static GameObject CreatePanelObject()
@@ -80,6 +97,7 @@ namespace RedCorp.GPUI.Editor
             UiRectShape shape = go.AddComponent<UiRectShape>();
             UiButton button = go.AddComponent<UiButton>();
             button.targetGraphic = shape;
+            button.transition = Selectable.Transition.None;
 
             GameObject labelObject = new GameObject("Label", typeof(RectTransform), typeof(UiText));
             labelObject.transform.SetParent(go.transform, false);
@@ -114,6 +132,8 @@ namespace RedCorp.GPUI.Editor
 
             GameObject checkObject = CreateChild(go.transform, "Checkmark", new Vector2(24f, 24f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(12f, 0f));
             UiImage checkmark = checkObject.AddComponent<UiImage>();
+            checkmark.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Checkmark.psd");
+            checkmark.raycastTarget = false;
             GameObject labelObject = CreateChild(go.transform, "Label", Vector2.zero, Vector2.zero, Vector2.one, new Vector2(28f, 0f));
             UiText label = labelObject.AddComponent<UiText>();
             label.text = "Toggle";
@@ -328,7 +348,7 @@ namespace RedCorp.GPUI.Editor
             }
         }
 
-        private static void EnsureFolder(string folderPath)
+        internal static void EnsureFolder(string folderPath)
         {
             if (AssetDatabase.IsValidFolder(folderPath))
                 return;

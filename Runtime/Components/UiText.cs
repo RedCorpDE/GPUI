@@ -42,6 +42,9 @@ namespace RedCorp.GPUI.Runtime
 
         public void RefreshStyle()
         {
+            if (UiTextStyleUtility.IsOwnedText(this))
+                return;
+
             TextUiStyle style = styleMode == UiComponentStyleMode.StyleAsset
                 ? UiStyleResolver.ResolveEffectiveStyle(authoredStyle, activeTheme)
                 : null;

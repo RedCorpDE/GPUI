@@ -76,6 +76,8 @@ namespace RedCorp.GPUI.Runtime
             activeTheme = UiThemeLookup.FindActiveTheme(this, authoredStyle);
         }
 
+        internal bool OwnsText(UiText text) => label == text;
+
         public void RefreshStyle()
         {
             ProgressBarUiStyle style = styleMode == UiComponentStyleMode.StyleAsset

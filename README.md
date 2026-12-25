@@ -4,6 +4,10 @@ RedCorp GPUI is a greenfield Unity 6 uGUI/TextMeshPro package for designer-frien
 
 ## Quick Start
 
+Open **Window > RedCorp GPUI > Setup Diagnostics**, then **Create Starter Kit**. Add the editable native control sample from **GameObject > UI > RedCorp GPUI > Starter Gallery**. The kit creates Light/Dark themes, shared roles and semantic tokens under Assets; repeat commands preserve authored assets. See the [5-minute, 30-minute and first-day quick start](Documentation~/QUICK_START.md) and [serialized asset upgrade notes](Documentation~/ASSET_UPGRADE.md).
+
+For manual authoring:
+
 1. Create a `UiTheme` asset from `Assets > Create > RedCorp GPUI > Theme`.
 2. Create token and role assets from the `RedCorp GPUI` asset menus.
 3. Open `Window > RedCorp GPUI > Theme Studio` to inspect themes, create color/spacing token assets, set or remove token mappings, create matching roles, create or replace style assets, review validation messages, and preview states.

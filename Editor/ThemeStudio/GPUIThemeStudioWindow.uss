@@ -1,11 +1,21 @@
 .gpui-root {
     flex-grow: 1;
-    background-color: #202225;
-    color: #e8e8e8;
+
 }
 
 .gpui-toolbar {
-    height: 32px;
+    min-height: 28px;
+}
+
+.gpui-context-row {
+    flex-direction: row;
+    padding: 6px;
+}
+
+.gpui-context-row > * {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin-right: 6px;
 }
 
 .gpui-body {
@@ -20,35 +30,39 @@
     border-right-width: 1px;
     border-top-width: 1px;
     border-bottom-width: 1px;
-    border-left-color: #3a3d42;
-    border-right-color: #3a3d42;
-    border-top-color: #3a3d42;
-    border-bottom-color: #3a3d42;
+    border-left-color: rgba(128, 128, 128, 0.4);
+    border-right-color: rgba(128, 128, 128, 0.4);
+    border-top-color: rgba(128, 128, 128, 0.4);
+    border-bottom-color: rgba(128, 128, 128, 0.4);
     border-top-left-radius: 6px;
     border-top-right-radius: 6px;
     border-bottom-left-radius: 6px;
     border-bottom-right-radius: 6px;
-    background-color: #282b30;
+
 }
 
 .gpui-sidebar {
-    width: 240px;
+    width: 190px;
+    flex-shrink: 0;
 }
 
 .gpui-workbench {
     flex-grow: 1;
+    min-width: 220px;
 }
 
 .gpui-inspector {
-    width: 300px;
+    width: 250px;
+    flex-shrink: 0;
 }
 
 .gpui-preview {
-    width: 260px;
+    width: 210px;
+    flex-shrink: 0;
 }
 
 .gpui-title {
-    unity-font-style: bold;
+    -unity-font-style: bold;
     margin-bottom: 6px;
 }
 
@@ -65,6 +79,7 @@
     margin-bottom: 8px;
     flex-direction: row;
     align-items: flex-end;
+    flex-wrap: wrap;
 }
 
 .gpui-token-row > * {
@@ -86,7 +101,7 @@
     flex-grow: 1;
     align-items: center;
     justify-content: center;
-    background-color: #17191c;
+    background-color: rgba(128, 128, 128, 0.15);
     border-top-left-radius: 6px;
     border-top-right-radius: 6px;
     border-bottom-left-radius: 6px;
@@ -98,5 +113,5 @@
     max-height: 180px;
     margin: 6px;
     padding: 8px;
-    background-color: #1c1e21;
+    background-color: rgba(128, 128, 128, 0.12);
 }

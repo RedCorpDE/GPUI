@@ -41,6 +41,8 @@ namespace RedCorp.GPUI.Runtime
             activeTheme = UiThemeLookup.FindActiveTheme(this, authoredStyle);
         }
 
+        internal bool OwnsText(UiText text) => textComponent == text || placeholder == text;
+
         public void RefreshStyle()
         {
             InputFieldUiStyle style = styleMode == UiComponentStyleMode.StyleAsset

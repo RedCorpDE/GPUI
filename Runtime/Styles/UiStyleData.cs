@@ -14,36 +14,6 @@ namespace RedCorp.GPUI.Runtime
         public string Description => description;
     }
 
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Roles/Button Style Role")]
-    public sealed class ButtonStyleRole : UiStyleRole { }
-
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Roles/Panel Style Role")]
-    public sealed class PanelStyleRole : UiStyleRole { }
-
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Roles/Text Style Role")]
-    public sealed class TextStyleRole : UiStyleRole { }
-
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Roles/Image Style Role")]
-    public sealed class ImageStyleRole : UiStyleRole { }
-
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Roles/Auto Layout Style Role")]
-    public sealed class AutoLayoutStyleRole : UiStyleRole { }
-
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Roles/Toggle Style Role")]
-    public sealed class ToggleStyleRole : UiStyleRole { }
-
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Roles/Progress Bar Style Role")]
-    public sealed class ProgressBarStyleRole : UiStyleRole { }
-
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Roles/Slider Style Role")]
-    public sealed class SliderStyleRole : UiStyleRole { }
-
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Roles/Input Field Style Role")]
-    public sealed class InputFieldStyleRole : UiStyleRole { }
-
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Roles/Dropdown Style Role")]
-    public sealed class DropdownStyleRole : UiStyleRole { }
-
     public abstract class UiBaseStyle : ScriptableObject
     {
         public static event Action<UiBaseStyle> Validated;
@@ -122,6 +92,20 @@ namespace RedCorp.GPUI.Runtime
         public UiButtonStateStyleData disabled = new UiButtonStateStyleData();
         public float transitionDuration = 0.08f;
         public AnimationCurve transitionCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
+
+        public UiButtonStyleData()
+        {
+            highlighted.background.fillColor = UiColorReference.Literal(new Color(0.26f, 0.30f, 0.37f, 1f));
+            pressed.background.fillColor = UiColorReference.Literal(new Color(0.11f, 0.13f, 0.17f, 1f));
+            pressed.scale = 0.97f;
+            selected.background.border = new UiBorderDefinition
+            {
+                color = new Color(0.98f, 0.83f, 0.38f, 1f),
+                width = 2f,
+                placement = UiShapeOutlinePlacement.Inside
+            };
+            disabled.background.fillColor = UiColorReference.Literal(new Color(0.29f, 0.31f, 0.35f, 1f));
+        }
     }
 
     [Serializable]
@@ -184,83 +168,4 @@ namespace RedCorp.GPUI.Runtime
         public UiTextStyleData itemText = new UiTextStyleData();
     }
 
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Styles/Panel Style")]
-    public sealed class PanelUiStyle : UiBaseStyle
-    {
-        [SerializeField] private UiPanelStyleData data = new UiPanelStyleData();
-        public UiPanelStyleData Data => data ?? (data = new UiPanelStyleData());
-        public void SetData(UiPanelStyleData nextData) => data = nextData ?? new UiPanelStyleData();
-    }
-
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Styles/Text Style")]
-    public sealed class TextUiStyle : UiBaseStyle
-    {
-        [SerializeField] private UiTextStyleData data = new UiTextStyleData();
-        public UiTextStyleData Data => data ?? (data = new UiTextStyleData());
-        public void SetData(UiTextStyleData nextData) => data = nextData ?? new UiTextStyleData();
-    }
-
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Styles/Image Style")]
-    public sealed class ImageUiStyle : UiBaseStyle
-    {
-        [SerializeField] private UiImageStyleData data = new UiImageStyleData();
-        public UiImageStyleData Data => data ?? (data = new UiImageStyleData());
-        public void SetData(UiImageStyleData nextData) => data = nextData ?? new UiImageStyleData();
-    }
-
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Styles/Button Style")]
-    public sealed class ButtonUiStyle : UiBaseStyle
-    {
-        [SerializeField] private UiButtonStyleData data = new UiButtonStyleData();
-        public UiButtonStyleData Data => data ?? (data = new UiButtonStyleData());
-        public void SetData(UiButtonStyleData nextData) => data = nextData ?? new UiButtonStyleData();
-    }
-
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Styles/Auto Layout Style")]
-    public sealed class AutoLayoutUiStyle : UiBaseStyle
-    {
-        [SerializeField] private UiAutoLayoutStyleData data = new UiAutoLayoutStyleData();
-        public UiAutoLayoutStyleData Data => data ?? (data = new UiAutoLayoutStyleData());
-        public void SetData(UiAutoLayoutStyleData nextData) => data = nextData ?? new UiAutoLayoutStyleData();
-    }
-
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Styles/Toggle Style")]
-    public sealed class ToggleUiStyle : UiBaseStyle
-    {
-        [SerializeField] private UiToggleStyleData data = new UiToggleStyleData();
-        public UiToggleStyleData Data => data ?? (data = new UiToggleStyleData());
-        public void SetData(UiToggleStyleData nextData) => data = nextData ?? new UiToggleStyleData();
-    }
-
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Styles/Progress Bar Style")]
-    public sealed class ProgressBarUiStyle : UiBaseStyle
-    {
-        [SerializeField] private UiProgressBarStyleData data = new UiProgressBarStyleData();
-        public UiProgressBarStyleData Data => data ?? (data = new UiProgressBarStyleData());
-        public void SetData(UiProgressBarStyleData nextData) => data = nextData ?? new UiProgressBarStyleData();
-    }
-
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Styles/Slider Style")]
-    public sealed class SliderUiStyle : UiBaseStyle
-    {
-        [SerializeField] private UiSliderStyleData data = new UiSliderStyleData();
-        public UiSliderStyleData Data => data ?? (data = new UiSliderStyleData());
-        public void SetData(UiSliderStyleData nextData) => data = nextData ?? new UiSliderStyleData();
-    }
-
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Styles/Input Field Style")]
-    public sealed class InputFieldUiStyle : UiBaseStyle
-    {
-        [SerializeField] private UiInputFieldStyleData data = new UiInputFieldStyleData();
-        public UiInputFieldStyleData Data => data ?? (data = new UiInputFieldStyleData());
-        public void SetData(UiInputFieldStyleData nextData) => data = nextData ?? new UiInputFieldStyleData();
-    }
-
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Styles/Dropdown Style")]
-    public sealed class DropdownUiStyle : UiBaseStyle
-    {
-        [SerializeField] private UiDropdownStyleData data = new UiDropdownStyleData();
-        public UiDropdownStyleData Data => data ?? (data = new UiDropdownStyleData());
-        public void SetData(UiDropdownStyleData nextData) => data = nextData ?? new UiDropdownStyleData();
-    }
 }

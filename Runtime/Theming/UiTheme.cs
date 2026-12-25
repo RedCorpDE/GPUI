@@ -409,8 +409,15 @@ namespace RedCorp.GPUI.Runtime
             if (scope != null && scope.Theme != null)
                 return scope.Theme;
 
-            if (projectSettingsOverride != null && projectSettingsOverride.DefaultTheme != null)
-                return projectSettingsOverride.DefaultTheme;
+            if (projectSettingsOverride != null)
+            {
+#if UNITY_EDITOR
+                if (component != null && !Application.IsPlaying(component.gameObject) && projectSettingsOverride.EditorPreviewTheme != null)
+                    return projectSettingsOverride.EditorPreviewTheme;
+#endif
+                if (projectSettingsOverride.DefaultTheme != null)
+                    return projectSettingsOverride.DefaultTheme;
+            }
 
             return authoredStyle != null ? authoredStyle.OwnerTheme : null;
         }
