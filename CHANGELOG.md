@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Corrected uGUI assembly references and removed the separate legacy TMP dependency.
+- Unified native dropdown template generation and hierarchy-menu creation, including the scrollable option list, caption and target graphics.
+- Preserved user-generated templates in the project's Assets folder instead of writing to a package cache.
+- Selected the enabled input backend when creating a scene EventSystem; reusable prefab stages do not create scene input infrastructure.
+- Made new scale/alpha requests replace earlier requests on the same target/property and removed static runner retention.
+- Deferred GPUI validation-triggered preview work and events to the main editor thread, refreshed controls when directly reparented and avoided re-resolving independent nested scopes.
+- Corrected horizontal/vertical auto-layout min/preferred/flexible metrics, padding, alignment, single-axis placement and constrained wrapping; enabled scope fallback and ancestor movement notifications without a per-frame runtime manager.
+- Added regression tests for generated dropdown structure, actual option selection, and overlapping transitions. Unity execution is required before release.
+
 ## 1.0.0-pre.1
 
 - Added the greenfield RedCorp GPUI package shell.

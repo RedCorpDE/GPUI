@@ -21,6 +21,20 @@ namespace RedCorp.GPUI.Runtime
             RefreshStyle();
         }
 
+        protected override void OnTransformParentChanged()
+        {
+            base.OnTransformParentChanged();
+#if UNITY_EDITOR
+            if (!Application.IsPlaying(gameObject))
+            {
+                UiEditorRefreshQueue.Enqueue(this, RefreshEditorStyle);
+                return;
+            }
+#endif
+            RefreshThemeScope();
+            RefreshStyle();
+        }
+
         public void RefreshThemeScope()
         {
             activeTheme = UiThemeLookup.FindActiveTheme(this, authoredStyle);
@@ -50,11 +64,16 @@ namespace RedCorp.GPUI.Runtime
         protected override void OnValidate()
         {
             base.OnValidate();
-            if (Application.isPlaying)
-                return;
+            UiEditorRefreshQueue.Enqueue(this, RefreshEditorStyle);
+        }
 
-            RefreshThemeScope();
-            RefreshStyle();
+        private void RefreshEditorStyle()
+        {
+            if (!Application.IsPlaying(gameObject))
+            {
+                RefreshThemeScope();
+                RefreshStyle();
+            }
         }
 #endif
     }

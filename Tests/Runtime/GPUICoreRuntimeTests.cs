@@ -327,6 +327,204 @@ namespace RedCorp.GPUI.Tests.Runtime
         }
 
         [Test]
+        public void AutoLayout_PaddingAndExactWrapBoundaryReportRealMetrics()
+        {
+            GameObject root = new GameObject("Padded Layout", typeof(RectTransform), typeof(UiAutoLayout));
+            try
+            {
+                RectTransform rootRect = root.GetComponent<RectTransform>();
+                rootRect.sizeDelta = new Vector2(108f, 100f);
+                UiAutoLayout layout = root.GetComponent<UiAutoLayout>();
+                layout.padding = new RectOffset(10, 10, 6, 6);
+                layout.LocalStyle.direction = UiAutoLayoutDirection.HorizontalWrap;
+                layout.LocalStyle.gap = UiFloatReference.Literal(8f);
+                layout.RefreshStyle();
+
+                RectTransform first = CreateLayoutChild(root.transform, "First", 40f, 20f);
+                RectTransform second = CreateLayoutChild(root.transform, "Second", 40f, 20f);
+                first.GetComponent<LayoutElement>().minWidth = 20f;
+                second.GetComponent<LayoutElement>().minWidth = 20f;
+
+                LayoutRebuilder.ForceRebuildLayoutImmediate(rootRect);
+                Assert.AreEqual(40f, layout.minWidth, 0.001f);
+                Assert.AreEqual(108f, layout.preferredWidth, 0.001f);
+                Assert.AreEqual(32f, layout.preferredHeight, 0.001f);
+                Assert.AreEqual(first.anchoredPosition.y, second.anchoredPosition.y, 0.001f);
+                Assert.AreEqual(48f, second.anchoredPosition.x - first.anchoredPosition.x, 0.001f);
+
+                rootRect.sizeDelta = new Vector2(107f, 100f);
+                LayoutRebuilder.ForceRebuildLayoutImmediate(rootRect);
+                Assert.AreEqual(60f, layout.preferredHeight, 0.001f);
+                Assert.AreEqual(28f, first.anchoredPosition.y - second.anchoredPosition.y, 0.001f);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void AutoLayout_NestedPreferredSizeAndFlexibleDistribution()
+        {
+            GameObject parent = new GameObject("Parent Layout", typeof(RectTransform), typeof(UiAutoLayout));
+            try
+            {
+                RectTransform parentRect = parent.GetComponent<RectTransform>();
+                parentRect.sizeDelta = new Vector2(160f, 100f);
+                UiAutoLayout outer = parent.GetComponent<UiAutoLayout>();
+                outer.LocalStyle.gap = UiFloatReference.Literal(10f);
+                outer.LocalStyle.childAlignment = TextAnchor.MiddleCenter;
+                outer.RefreshStyle();
+
+                GameObject nested = new GameObject("Nested Layout", typeof(RectTransform), typeof(UiAutoLayout));
+                nested.transform.SetParent(parent.transform, false);
+                UiAutoLayout inner = nested.GetComponent<UiAutoLayout>();
+                inner.padding = new RectOffset(5, 5, 0, 0);
+                inner.LocalStyle.gap = UiFloatReference.Literal(4f);
+                inner.RefreshStyle();
+
+                RectTransform first = CreateLayoutChild(nested.transform, "First", 20f, 30f);
+                RectTransform second = CreateLayoutChild(nested.transform, "Second", 20f, 30f);
+                first.GetComponent<LayoutElement>().minWidth = 10f;
+                second.GetComponent<LayoutElement>().minWidth = 10f;
+                RectTransform flexible = CreateLayoutChild(parent.transform, "Flexible", 30f, 20f);
+                flexible.GetComponent<LayoutElement>().flexibleWidth = 1f;
+
+                LayoutRebuilder.ForceRebuildLayoutImmediate(parentRect);
+                Assert.AreEqual(54f, inner.preferredWidth, 0.001f);
+                Assert.AreEqual(94f, outer.preferredWidth, 0.001f);
+                Assert.AreEqual(30f, outer.preferredHeight, 0.001f);
+                Assert.AreEqual(54f, nested.GetComponent<RectTransform>().rect.width, 0.001f);
+                Assert.AreEqual(96f, flexible.rect.width, 0.001f);
+            }
+            finally
+            {
+                Object.DestroyImmediate(parent);
+            }
+        }
+
+        [Test]
+        public void AutoLayout_ContentSizeFitterUsesNativePreferredMetrics()
+        {
+            GameObject root = new GameObject("Fitted Layout", typeof(RectTransform), typeof(UiAutoLayout), typeof(ContentSizeFitter));
+            try
+            {
+                RectTransform rootRect = root.GetComponent<RectTransform>();
+                rootRect.sizeDelta = new Vector2(500f, 500f);
+                UiAutoLayout layout = root.GetComponent<UiAutoLayout>();
+                layout.padding = new RectOffset(4, 6, 8, 2);
+                layout.LocalStyle.direction = UiAutoLayoutDirection.Vertical;
+                layout.LocalStyle.gap = UiFloatReference.Literal(5f);
+                layout.RefreshStyle();
+                CreateLayoutChild(root.transform, "First", 40f, 20f);
+                CreateLayoutChild(root.transform, "Second", 50f, 30f);
+                RectTransform ignored = CreateLayoutChild(root.transform, "Ignored", 200f, 200f);
+                ignored.GetComponent<LayoutElement>().ignoreLayout = true;
+                ContentSizeFitter fitter = root.GetComponent<ContentSizeFitter>();
+                fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+                fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+                LayoutRebuilder.ForceRebuildLayoutImmediate(rootRect);
+                Assert.AreEqual(60f, rootRect.rect.width, 0.001f);
+                Assert.AreEqual(65f, rootRect.rect.height, 0.001f);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void AutoLayout_VerticalWrapHonorsPaddingAndAlignment()
+        {
+            GameObject root = new GameObject("Vertical Wrap", typeof(RectTransform), typeof(UiAutoLayout));
+            try
+            {
+                RectTransform rootRect = root.GetComponent<RectTransform>();
+                rootRect.sizeDelta = new Vector2(120f, 108f);
+                UiAutoLayout layout = root.GetComponent<UiAutoLayout>();
+                layout.padding = new RectOffset(6, 6, 10, 10);
+                layout.LocalStyle.direction = UiAutoLayoutDirection.VerticalWrap;
+                layout.LocalStyle.gap = UiFloatReference.Literal(8f);
+                layout.LocalStyle.childAlignment = TextAnchor.MiddleRight;
+                layout.RefreshStyle();
+
+                RectTransform first = CreateLayoutChild(root.transform, "First", 20f, 40f);
+                RectTransform second = CreateLayoutChild(root.transform, "Second", 20f, 40f);
+
+                LayoutRebuilder.ForceRebuildLayoutImmediate(rootRect);
+                Assert.AreEqual(32f, layout.preferredWidth, 0.001f);
+                Assert.AreEqual(first.anchoredPosition.x, second.anchoredPosition.x, 0.001f);
+                Assert.AreEqual(48f, first.anchoredPosition.y - second.anchoredPosition.y, 0.001f);
+                Assert.AreEqual(120f - 6f, first.anchoredPosition.x + first.rect.width * (1f - first.pivot.x), 0.001f);
+
+                rootRect.sizeDelta = new Vector2(120f, 107f);
+                LayoutRebuilder.ForceRebuildLayoutImmediate(rootRect);
+                Assert.AreEqual(60f, layout.preferredWidth, 0.001f);
+                Assert.AreEqual(28f, second.anchoredPosition.x - first.anchoredPosition.x, 0.001f);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ThemeScope_DisableEnableAndMovePlainAncestorInPlayMode()
+        {
+            yield return new EnterPlayMode();
+
+            GameObject left = new GameObject("Left Scope", typeof(UiThemeScope));
+            GameObject right = new GameObject("Right Scope", typeof(UiThemeScope));
+            GameObject plainAncestor = new GameObject("Plain Ancestor", typeof(RectTransform));
+            plainAncestor.transform.SetParent(left.transform, false);
+            GameObject nestedObject = new GameObject("Nested Scope", typeof(UiThemeScope));
+            nestedObject.transform.SetParent(plainAncestor.transform, false);
+            GameObject leaf = new GameObject("Leaf", typeof(RectTransform), typeof(UiRectShape), typeof(UiPanel));
+            leaf.transform.SetParent(nestedObject.transform, false);
+
+            UiTheme first = ScriptableObject.CreateInstance<UiTheme>();
+            UiTheme second = ScriptableObject.CreateInstance<UiTheme>();
+            UiTheme nestedTheme = ScriptableObject.CreateInstance<UiTheme>();
+            UiColorToken token = ScriptableObject.CreateInstance<UiColorToken>();
+            first.SetToken(token, Color.red);
+            second.SetToken(token, Color.blue);
+            nestedTheme.SetToken(token, Color.green);
+
+            left.GetComponent<UiThemeScope>().SetTheme(first);
+            right.GetComponent<UiThemeScope>().SetTheme(second);
+            UiThemeScope nested = nestedObject.GetComponent<UiThemeScope>();
+            nested.SetTheme(nestedTheme);
+
+            UiPanel panel = leaf.GetComponent<UiPanel>();
+            panel.LocalStyle.fillColor = new UiColorReference { useToken = true, token = token };
+            panel.RefreshThemeScope();
+            panel.RefreshStyle();
+            UiRectShape shape = leaf.GetComponent<UiRectShape>();
+            Assert.AreEqual(Color.green, shape.color);
+
+            nested.enabled = false;
+            Assert.AreEqual(Color.red, shape.color);
+            plainAncestor.transform.SetParent(right.transform, false);
+            Assert.AreEqual(Color.blue, shape.color);
+
+            nested.enabled = true;
+            Assert.AreEqual(Color.green, shape.color);
+            plainAncestor.transform.SetParent(left.transform, false);
+            Assert.AreEqual(Color.green, shape.color);
+            nested.enabled = false;
+            Assert.AreEqual(Color.red, shape.color);
+
+            Object.Destroy(left);
+            Object.Destroy(right);
+            Object.Destroy(first);
+            Object.Destroy(second);
+            Object.Destroy(nestedTheme);
+            Object.Destroy(token);
+            yield return new ExitPlayMode();
+        }
+
+        [Test]
         public void RectShape_ContainsLocalPoint_ExcludesRoundedCorners()
         {
             GameObject root = new GameObject("Shape", typeof(RectTransform), typeof(UiRectShape));
@@ -471,19 +669,53 @@ namespace RedCorp.GPUI.Tests.Runtime
             Object.DestroyImmediate(root);
         }
 
-        [UnityTest]
-        public IEnumerator TweenRunner_PlayAlpha_Completes()
+        [Test]
+        public void TweenRunner_EditModeAppliesImmediatelyWithoutCreatingRunner()
         {
             GameObject root = new GameObject("Tween", typeof(CanvasGroup));
+            try
+            {
+                CanvasGroup group = root.GetComponent<CanvasGroup>();
+                UiTweenRunner.PlayAlpha(group, 0.25f, 1f, null);
+                Assert.AreEqual(0.25f, group.alpha);
+                Assert.IsNull(root.GetComponent<UiTweenRunner>());
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator TweenRunner_LatestRequestWinsInPlayMode()
+        {
+            yield return new EnterPlayMode();
+
+            GameObject root = new GameObject("Tween", typeof(RectTransform), typeof(CanvasGroup));
             CanvasGroup group = root.GetComponent<CanvasGroup>();
+            RectTransform rect = root.GetComponent<RectTransform>();
             group.alpha = 1f;
+            UiTweenRunner.PlayAlpha(group, 0f, 2f, null);
+            UiTweenRunner.PlayAlpha(group, 0.75f, 0.01f, null);
+            UiTweenRunner.PlayScale(rect, Vector3.one * 2f, 0.01f, null);
 
-            UiTweenRunner.PlayAlpha(group, 0f, 0.01f, AnimationCurve.Linear(0f, 0f, 1f, 1f));
-            for (int i = 0; i < 5; i++)
-                yield return null;
+            // Give the newer transition time to complete while the old one would still be active.
+            yield return new WaitForSecondsRealtime(0.1f);
 
-            Assert.AreEqual(0f, group.alpha, 0.01f);
-            Object.DestroyImmediate(root);
+            Assert.AreEqual(0.75f, group.alpha, 0.001f);
+            Assert.AreEqual(Vector3.one * 2f, rect.localScale);
+            Assert.AreEqual(1, root.GetComponents<UiTweenRunner>().Length);
+
+            UiTweenRunner.PlayAlpha(group, 0f, 5f, null);
+            root.SetActive(false);
+            root.SetActive(true);
+            Assert.AreEqual(0f, group.alpha, 0.001f);
+            UiTweenRunner.PlayAlpha(group, 1f, 0f, null);
+            yield return null;
+            Assert.AreEqual(1f, group.alpha, 0.001f);
+
+            Object.Destroy(root);
+            yield return new ExitPlayMode();
         }
 
         private static RectTransform CreateLayoutChild(Transform parent, string name, float width, float height)

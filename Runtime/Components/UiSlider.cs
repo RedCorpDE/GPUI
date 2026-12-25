@@ -25,6 +25,20 @@ namespace RedCorp.GPUI.Runtime
             RefreshStyle();
         }
 
+        protected override void OnTransformParentChanged()
+        {
+            base.OnTransformParentChanged();
+#if UNITY_EDITOR
+            if (!Application.IsPlaying(gameObject))
+            {
+                UiEditorRefreshQueue.Enqueue(this, RefreshEditorStyle);
+                return;
+            }
+#endif
+            RefreshThemeScope();
+            RefreshStyle();
+        }
+
         public void RefreshThemeScope()
         {
             activeTheme = UiThemeLookup.FindActiveTheme(this, authoredStyle);
@@ -65,8 +79,11 @@ namespace RedCorp.GPUI.Runtime
 
             float scale = state == SelectionState.Pressed ? Mathf.Max(0.01f, effectiveStyle.handlePressedScale) : 1f;
             Vector3 targetScale = Vector3.one * scale;
-            if (instant || !Application.isPlaying || effectiveStyle.transitionDuration <= 0f)
+            if (instant || !Application.IsPlaying(gameObject) || effectiveStyle.transitionDuration <= 0f)
+            {
+                UiTweenRunner.CancelScale(handleRect);
                 handleRect.localScale = targetScale;
+            }
             else
                 UiTweenRunner.PlayScale(handleRect, targetScale, effectiveStyle.transitionDuration, effectiveStyle.transitionCurve);
         }
@@ -75,11 +92,16 @@ namespace RedCorp.GPUI.Runtime
         protected override void OnValidate()
         {
             base.OnValidate();
-            if (Application.isPlaying)
-                return;
+            UiEditorRefreshQueue.Enqueue(this, RefreshEditorStyle);
+        }
 
-            RefreshThemeScope();
-            RefreshStyle();
+        private void RefreshEditorStyle()
+        {
+            if (!Application.IsPlaying(gameObject))
+            {
+                RefreshThemeScope();
+                RefreshStyle();
+            }
         }
 #endif
     }

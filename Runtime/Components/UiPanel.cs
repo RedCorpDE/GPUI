@@ -21,6 +21,19 @@ namespace RedCorp.GPUI.Runtime
             RefreshStyle();
         }
 
+        private void OnTransformParentChanged()
+        {
+#if UNITY_EDITOR
+            if (!Application.IsPlaying(gameObject))
+            {
+                UiEditorRefreshQueue.Enqueue(this, RefreshEditorStyle);
+                return;
+            }
+#endif
+            RefreshThemeScope();
+            RefreshStyle();
+        }
+
         public void RefreshThemeScope()
         {
             activeTheme = UiThemeLookup.FindActiveTheme(this, authoredStyle);
@@ -39,7 +52,19 @@ namespace RedCorp.GPUI.Runtime
             if (background == null)
                 background = GetComponent<UiRectShape>();
             if (background == null)
-                background = gameObject.AddComponent<UiRectShape>();
+            {
+#if UNITY_EDITOR
+                if (!Application.IsPlaying(gameObject))
+                {
+                    UiRectShape nextBackground = UnityEditor.Undo.AddComponent<UiRectShape>(gameObject);
+                    UnityEditor.Undo.RecordObject(this, "Assign GPUI Background");
+                    background = nextBackground;
+                    UnityEditor.PrefabUtility.RecordPrefabInstancePropertyModifications(this);
+                }
+                else
+#endif
+                    background = gameObject.AddComponent<UiRectShape>();
+            }
 
             background.Apply(style, theme);
         }
@@ -47,11 +72,16 @@ namespace RedCorp.GPUI.Runtime
 #if UNITY_EDITOR
         private void OnValidate()
         {
-            if (Application.isPlaying)
-                return;
+            UiEditorRefreshQueue.Enqueue(this, RefreshEditorStyle);
+        }
 
-            RefreshThemeScope();
-            RefreshStyle();
+        private void RefreshEditorStyle()
+        {
+            if (!Application.IsPlaying(gameObject))
+            {
+                RefreshThemeScope();
+                RefreshStyle();
+            }
         }
 #endif
     }

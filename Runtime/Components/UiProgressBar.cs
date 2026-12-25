@@ -32,10 +32,16 @@ namespace RedCorp.GPUI.Runtime
             RefreshStyle();
         }
 
+#if UNITY_EDITOR
         private void OnValidate()
         {
             value = Mathf.Clamp01(value);
-            if (Application.isPlaying)
+            UiEditorRefreshQueue.Enqueue(this, RefreshEditorStyle);
+        }
+
+        private void RefreshEditorStyle()
+        {
+            if (Application.IsPlaying(gameObject))
             {
                 ApplyValue();
                 return;
@@ -44,11 +50,25 @@ namespace RedCorp.GPUI.Runtime
             RefreshThemeScope();
             RefreshStyle();
         }
+#endif
 
         public void SetValue(float nextValue)
         {
             value = Mathf.Clamp01(nextValue);
             ApplyValue();
+        }
+
+        private void OnTransformParentChanged()
+        {
+#if UNITY_EDITOR
+            if (!Application.IsPlaying(gameObject))
+            {
+                UiEditorRefreshQueue.Enqueue(this, RefreshEditorStyle);
+                return;
+            }
+#endif
+            RefreshThemeScope();
+            RefreshStyle();
         }
 
         public void RefreshThemeScope()

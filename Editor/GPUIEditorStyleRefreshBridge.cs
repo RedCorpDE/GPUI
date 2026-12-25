@@ -10,6 +10,7 @@ namespace RedCorp.GPUI.Editor
         {
             UiTheme.Validated += HandleThemeValidated;
             UiBaseStyle.Validated += HandleStyleValidated;
+            EditorApplication.hierarchyChanged += QueueRefresh;
         }
 
         private static void HandleThemeValidated(UiTheme theme)

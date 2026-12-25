@@ -1,11 +1,7 @@
 # Generated Prefab Templates
 
-Use `Window > RedCorp GPUI > Create Sample Prefab Templates` after Unity imports the package to generate editable prefabs for:
+Use `Window > RedCorp GPUI > Create Sample Prefab Templates` after Unity imports the package. This creates editable templates in `Assets/RedCorp GPUI/Prefab Templates`, never the read-only package cache. Generating again produces uniquely named copies rather than replacing your existing files.
 
-- `Panel.prefab`
-- `Text.prefab`
-- `Image.prefab`
-- `Button.prefab`
-- `Auto Layout Container.prefab`
+The generator creates Panel, Text, Image, Button, Auto Layout Container, Toggle, Progress Bar, Slider, Input Field and Dropdown prefabs. The Dropdown includes the native TMP popup, scroll viewport and item Toggle. For new UI, the GameObject menus can also build components directly without installing a sample.
 
-The generator lets Unity assign the correct script references after compilation, which avoids brittle handwritten prefab YAML during the pre-RC hardening pass.
+If TMP fonts are not available, import TMP Essential Resources. In Play Mode, verify the dropdown opens and choosing Option B updates its caption.
