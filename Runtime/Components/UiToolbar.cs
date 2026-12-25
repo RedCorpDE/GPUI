@@ -16,15 +16,15 @@ namespace RedCorp.GPUI.Runtime
         [SerializeField] private RectTransform leading;
         [SerializeField] private RectTransform trailing;
         [SerializeField] private RectTransform spacer;
-        [SerializeField] private UiButton[] actions = new UiButton[0];
+        [SerializeField] private Button[] actions = new Button[0];
         [SerializeField] private Selectable leftExit;
         [SerializeField] private Selectable rightExit;
-        private readonly List<UiButton> available = new List<UiButton>();
+        private readonly List<Button> available = new List<Button>();
 
         public RectTransform Leading => leading;
         public RectTransform Trailing => trailing;
         public RectTransform Spacer => spacer;
-        public IReadOnlyList<UiButton> Actions => actions;
+        public IReadOnlyList<Button> Actions => actions;
         public Selectable LeftExit => leftExit;
         public Selectable RightExit => rightExit;
 
@@ -47,11 +47,11 @@ namespace RedCorp.GPUI.Runtime
         }
 
         /// <summary>
-        /// Explicitly opt discrete GPUI buttons into left/right navigation.
+        /// Explicitly opt discrete native uGUI buttons into left/right navigation.
         /// Inputs, sliders, dropdowns and other controls retain their own
         /// directional behavior. Invalid configuration changes nothing.
         /// </summary>
-        public bool ConfigureNavigation(UiButton[] orderedActions, Selectable exitLeft = null, Selectable exitRight = null)
+        public bool ConfigureNavigation(Button[] orderedActions, Selectable exitLeft = null, Selectable exitRight = null)
         {
             if (!HasValidRegions || orderedActions == null || !ValidExit(exitLeft) || !ValidExit(exitRight))
                 return false;
@@ -65,7 +65,8 @@ namespace RedCorp.GPUI.Runtime
                         return false;
             }
 
-            actions = (UiButton[])orderedActions.Clone();
+            actions = new Button[orderedActions.Length];
+            orderedActions.CopyTo(actions, 0);
             leftExit = exitLeft;
             rightExit = exitRight;
             return RebuildNavigation();
@@ -84,7 +85,7 @@ namespace RedCorp.GPUI.Runtime
             available.Clear();
             for (int i = 0; i < actions.Length; i++)
             {
-                UiButton action = actions[i];
+                Button action = actions[i];
                 if (!IsToolbarAction(action))
                     return false;
                 for (int j = 0; j < i; j++)
@@ -96,7 +97,7 @@ namespace RedCorp.GPUI.Runtime
 
             for (int i = 0; i < available.Count; i++)
             {
-                UiButton action = available[i];
+                Button action = available[i];
                 Navigation navigation = action.navigation;
                 navigation.mode = Navigation.Mode.Explicit;
                 navigation.selectOnLeft = i > 0 ? available[i - 1] : ActiveExit(leftExit);
@@ -109,7 +110,7 @@ namespace RedCorp.GPUI.Runtime
 
         private bool IsDirectChild(RectTransform region) => region != null && region.parent == transform;
 
-        private bool IsToolbarAction(UiButton action) => action != null && HasValidRegions &&
+        private bool IsToolbarAction(Button action) => action != null && HasValidRegions &&
             (action.transform.IsChildOf(leading) || action.transform.IsChildOf(trailing)) &&
             action.GetComponentInParent<UiToolbar>(true) == this;
 

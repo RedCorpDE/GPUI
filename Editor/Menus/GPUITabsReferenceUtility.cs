@@ -194,7 +194,7 @@ namespace RedCorp.GPUI.Editor
 
             int count = controller.Tabs.Count;
             UiTab[] items = new UiTab[count + 1];
-            UiButton[] actions = new UiButton[count + 1];
+            Button[] actions = new Button[count + 1];
             for (int i = 0; i < count; i++)
             {
                 items[i] = controller.Tabs[i];
@@ -214,7 +214,12 @@ namespace RedCorp.GPUI.Editor
             Selectable leftExit = toolbar.LeftExit;
             Selectable rightExit = toolbar.RightExit;
             UiTab selected = controller.SelectedTab;
-            ButtonUiStyle style = new SerializedObject(selected.Button).FindProperty("authoredStyle")?.objectReferenceValue as ButtonUiStyle;
+            if (!(selected.Button is UiButton styledButton))
+            {
+                error = "Add Empty Tab uses the GPUI-authored reference. Register native Button tabs manually.";
+                return false;
+            }
+            ButtonUiStyle style = new SerializedObject(styledButton).FindProperty("authoredStyle")?.objectReferenceValue as ButtonUiStyle;
 
             Undo.IncrementCurrentGroup();
             int group = Undo.GetCurrentGroup();

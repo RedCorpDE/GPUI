@@ -801,6 +801,8 @@ namespace RedCorp.GPUI.Tests.Editor
         public void Source_DoesNotUseKnownObsoleteOrForbiddenApiText()
         {
             string packageRoot = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(UiTheme).Assembly).resolvedPath;
+            // Native Selectable.currentSelectionState is protected and supported by uGUI 6000.5 and 6000.7.
+            // Derived controls should use that API rather than a parallel state cache.
             string[] banned =
             {
                 "FindObject" + "OfType",
@@ -812,8 +814,7 @@ namespace RedCorp.GPUI.Tests.Editor
                 "instance" + "Id",
                 "GetEntity" + "Id",
                 "Entity" + "Id",
-                "entity" + "Id",
-                "currentSelection" + "State"
+                "entity" + "Id"
             };
 
             List<string> violations = new List<string>();

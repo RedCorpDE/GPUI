@@ -2,6 +2,8 @@
 
 ## 1.0.0-rc.1
 
+- Tabs, toolbar action links and modal cancel forwarding accept ordinary native uGUI Buttons as well as styled UiButtons, retaining native submit, navigation and cancel events. UiTab.Button, UiToolbar.Actions and ConfigureNavigation use the native Button type; see the asset upgrade notes for explicit API typing.
+
 - Button, Slider and Toggle styling now derives active selection/disabled state from native uGUI Selectable instead of maintaining separate cached state. Native instant-clear behavior and GPUI theme/scale/checkmark visual ownership remain intact.
 
 - Visibility Controller now recaptures current author-owned interaction/raycast/layout flags when refreshed or re-enabled while visible, retaining its original snapshot while hidden. Synchronous native CanvasGroup/focus callbacks can reverse a visibility transition without capturing partial state or leaving a stale tween/focus release; repeated reversals are bounded and the newest pending request is deferred.

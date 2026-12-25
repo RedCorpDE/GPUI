@@ -8,7 +8,7 @@ namespace RedCorp.GPUI.Runtime
     /// The containing UiTabs owns selection and panel activation.
     /// </summary>
     [DisallowMultipleComponent]
-    [RequireComponent(typeof(UiButton))]
+    [RequireComponent(typeof(Button))]
     [AddComponentMenu("RedCorp GPUI/Controls/Tab")]
     public sealed class UiTab : MonoBehaviour
     {
@@ -20,7 +20,7 @@ namespace RedCorp.GPUI.Runtime
         public string Key => key;
         public RectTransform Panel => panel;
         public Graphic SelectedIndicator => selectedIndicator;
-        public UiButton Button => GetComponent<UiButton>();
+        public Button Button => GetComponent<Button>();
         public bool IsSelected
         {
             get
@@ -58,7 +58,7 @@ namespace RedCorp.GPUI.Runtime
         {
             if (owner != tabs)
                 return;
-            UiButton button = Button;
+            Button button = Button;
             if (button != null)
                 button.onClick.RemoveListener(Select);
             owner = null;
