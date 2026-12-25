@@ -99,7 +99,10 @@ namespace RedCorp.GPUI.Editor
 
         public static void RefreshOpenSceneStyledElements()
         {
-            MonoBehaviour[] behaviours = Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            PrefabStage stage = PrefabStageUtility.GetCurrentPrefabStage();
+            MonoBehaviour[] behaviours = stage != null
+                ? stage.prefabContentsRoot.GetComponentsInChildren<MonoBehaviour>(true)
+                : Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             for (int i = 0; i < behaviours.Length; i++)
             {
                 if (behaviours[i] is IUiStyledElement element)

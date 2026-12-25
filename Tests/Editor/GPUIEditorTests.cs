@@ -263,6 +263,7 @@ namespace RedCorp.GPUI.Tests.Editor
                 typeof(UiShadow),
                 typeof(UiAutoLayout),
                 typeof(UiThemeScope),
+                typeof(UiThemeHierarchyWatcher),
                 typeof(UiTweenRunner),
                 typeof(UiVisibilityController)
             };

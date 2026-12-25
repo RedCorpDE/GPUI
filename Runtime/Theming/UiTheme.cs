@@ -387,9 +387,25 @@ namespace RedCorp.GPUI.Runtime
             set => projectSettingsOverride = value;
         }
 
+        internal static UiThemeScope FindNearestScope(Component component)
+        {
+            if (component == null)
+                return null;
+
+            for (Transform current = component.transform; current != null; current = current.parent)
+            {
+                if (current.TryGetComponent(out UiThemeScope scope) && scope.IsAvailable)
+                    return scope;
+            }
+
+            return null;
+        }
+
         public static UiTheme FindActiveTheme(Component component, UiBaseStyle authoredStyle = null)
         {
-            UiThemeScope scope = component != null ? component.GetComponentInParent<UiThemeScope>(true) : null;
+            UiThemeScope scope = FindNearestScope(component);
+            if (component != null && component is IUiStyledElement && Application.IsPlaying(component.gameObject))
+                UiThemeHierarchyWatcher.ObserveAncestors(component.transform, scope);
             if (scope != null && scope.Theme != null)
                 return scope.Theme;
 

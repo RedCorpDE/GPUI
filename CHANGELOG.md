@@ -8,6 +8,7 @@
 - Selected the enabled input backend when creating a scene EventSystem; reusable prefab stages do not create scene input infrastructure.
 - Made new scale/alpha requests replace earlier requests on the same target/property and removed static runner retention.
 - Deferred GPUI validation-triggered preview work and events to the main editor thread, refreshed controls when directly reparented and avoided re-resolving independent nested scopes.
+- Corrected horizontal/vertical auto-layout min/preferred/flexible metrics, padding, alignment, single-axis placement and constrained wrapping; enabled scope fallback and ancestor movement notifications without a per-frame runtime manager.
 - Added regression tests for generated dropdown structure, actual option selection, and overlapping transitions. Unity execution is required before release.
 
 ## 1.0.0-pre.1

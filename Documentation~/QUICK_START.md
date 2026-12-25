@@ -15,6 +15,8 @@ To generate editable component templates, use `Window > RedCorp GPUI > Create Sa
 
 In a fresh scene, create a Dropdown under `GameObject > UI > RedCorp GPUI`, enter Play Mode and select Option B. The caption should update. You can also create a prefab instance from the generated Dropdown template and verify the same behavior.
 
-Theme and style Inspector edits refresh on the next editor tick. `UiThemeScope.OnThemeChanged` is a runtime/programmatic `SetTheme` event rather than an Inspector validation event. Directly moving a styled control between themed parents refreshes its effective style; moving a non-GPUI ancestor at runtime may still require an explicit refresh.
+Theme and style Inspector edits refresh on the next editor tick. `UiThemeScope.OnThemeChanged` is a runtime/programmatic `SetTheme` event rather than an Inspector validation event. Moving a styled control or its ancestor between themed parents refreshes its effective style. Runtime ancestor notifications use editor-inspector-hidden, non-serialized event components shared across the observed ancestor chain, without a frame poller or global registry. Disabling a scope falls back to the next enabled scope. Nested enabled scopes retain their own styling.
+
+Auto Layout uses native layout min/preferred/flexible metadata for straight horizontal/vertical runs. For wrapped layouts, constrain the wrapping axis (width for horizontal wrapping, height for vertical wrapping) rather than using Content Size Fitter to size the wrapping axis from itself; a fitter may size the cross-axis. Wrapping uses preferred sizes and fixed gaps, with no flex-fill across wrapped lines.
 
 The pre-RC build intentionally focuses on the first complete authoring loop. Toggle, Progress Bar, Slider, Input Field, and Dropdown are included as the first expanded controls, while windows, dialogs, tabs, CSS import, Input System, Localization, and final sample polish remain deferred.
