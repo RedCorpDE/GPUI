@@ -13,7 +13,9 @@ namespace RedCorp.GPUI.Runtime
 
         public UiTheme Theme => theme;
         public UiThemeChangedEvent OnThemeChanged => onThemeChanged;
-        internal bool IsAvailable => enabled && available;
+        // An unconfigured scope is transparent: it must neither shadow the
+        // outer theme nor stop outer-scope refreshes of its descendants.
+        internal bool IsAvailable => enabled && available && theme != null;
 
         private void OnEnable()
         {

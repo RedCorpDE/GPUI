@@ -299,8 +299,10 @@ namespace RedCorp.GPUI.Runtime
                 {
                     if (styles[i] is TStyle candidate && candidate != style && candidate.Role == style.Role)
                     {
-                        if (candidate.OwnerTheme == this)
-                            candidate.OwnerTheme = null;
+                        // The displaced style can still be a serialized
+                        // reference to this theme's role (and a persisted
+                        // subasset). Keep its owning-theme fallback so an
+                        // unscoped control resolves the replacement too.
                         styles.RemoveAt(i);
                         replaced = true;
                     }

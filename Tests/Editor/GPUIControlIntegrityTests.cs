@@ -50,6 +50,16 @@ namespace RedCorp.GPUI.Tests.Editor
             AssertVisual(first, false, 0.25f);
             Assert.AreEqual(0, callbacks);
 
+            // The native animation callback checks the prior renderer alpha.
+            // With GPUI's unified alpha owner, an unchanged off value must
+            // not look like a new animation-driven off transition.
+            var animationCallback = typeof(UiToggle).GetMethod("OnDidApplyAnimationProperties",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            Assert.NotNull(animationCallback);
+            animationCallback.Invoke(first, null);
+            AssertVisual(first, false, 0.25f);
+            Assert.AreEqual(0, callbacks);
+
             // An ordinary native graphic with no configured GPUI checkmark
             // keeps Unity's normal effect, rather than a second alpha owner.
             GameObject rawRoot = new GameObject("Native Graphic Toggle", typeof(RectTransform), typeof(UiToggle));
