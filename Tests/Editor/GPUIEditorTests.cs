@@ -21,6 +21,22 @@ namespace RedCorp.GPUI.Tests.Editor
     public sealed class GPUIEditorTests
     {
         [Test]
+        public void SetupDiagnostics_ReportsInstalledNativeUiAssemblies()
+        {
+            IReadOnlyList<string> diagnostics = GPUISetupDiagnostics.Describe();
+            CollectionAssert.Contains(diagnostics, $"Unity Editor: {Application.unityVersion}");
+            AssertAssemblyDiagnostic(diagnostics, "uGUI", typeof(UnityEngine.UI.Button));
+            AssertAssemblyDiagnostic(diagnostics, "TMP", typeof(TMPro.TMP_Text));
+        }
+
+        private static void AssertAssemblyDiagnostic(IReadOnlyList<string> diagnostics, string label, Type type)
+        {
+            UnityEditor.PackageManager.PackageInfo package = UnityEditor.PackageManager.PackageInfo.FindForAssembly(type.Assembly);
+            string installed = package != null ? $"{package.name} {package.version}" : "package version not resolved";
+            CollectionAssert.Contains(diagnostics, $"{label}: {type.Assembly.GetName().Name} ({installed})");
+        }
+
+        [Test]
         public void ThemeStudio_UxmlContainsRequiredSlots()
         {
             VisualTreeAsset tree = GPUIThemeStudioWindow.LoadVisualTree();
@@ -488,7 +504,7 @@ namespace RedCorp.GPUI.Tests.Editor
             dropdown.OnPointerClick(new PointerEventData(eventSystem));
             yield return null;
 
-            Toggle[] options = dropdown.GetComponentsInChildren<Toggle>();
+            UnityEngine.UI.Toggle[] options = dropdown.GetComponentsInChildren<UnityEngine.UI.Toggle>();
             Assert.AreEqual(2, options.Length);
             options[1].isOn = true;
             Assert.AreEqual(1, dropdown.value);
@@ -680,7 +696,7 @@ namespace RedCorp.GPUI.Tests.Editor
             Assert.NotNull(dropdown.captionText);
             Assert.NotNull(dropdown.template);
             Assert.False(dropdown.template.gameObject.activeSelf);
-            Toggle item = dropdown.template.GetComponentInChildren<Toggle>(true);
+            UnityEngine.UI.Toggle item = dropdown.template.GetComponentInChildren<UnityEngine.UI.Toggle>(true);
             Assert.NotNull(item);
             Assert.NotNull(item.targetGraphic);
             Assert.NotNull(dropdown.itemText);

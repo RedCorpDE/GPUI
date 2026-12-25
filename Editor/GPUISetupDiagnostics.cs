@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using RedCorp.GPUI.Runtime;
 using TMPro;
 using UnityEditor;
-using UnityEditor.PackageManager;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -65,7 +64,7 @@ namespace RedCorp.GPUI.Editor
 
         private static string DescribeAssembly(string label, Type type)
         {
-            PackageInfo package = PackageInfo.FindForAssembly(type.Assembly);
+            UnityEditor.PackageManager.PackageInfo package = UnityEditor.PackageManager.PackageInfo.FindForAssembly(type.Assembly);
             string installed = package != null ? $"{package.name} {package.version}" : "package version not resolved";
             return $"{label}: {type.Assembly.GetName().Name} ({installed})";
         }
