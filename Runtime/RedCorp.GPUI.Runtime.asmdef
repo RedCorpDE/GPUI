@@ -2,7 +2,7 @@
   "name": "RedCorp.GPUI.Runtime",
   "rootNamespace": "RedCorp.GPUI.Runtime",
   "references": [
-    "Unity.ugui",
+    "UnityEngine.UI",
     "Unity.TextMeshPro"
   ],
   "includePlatforms": [],

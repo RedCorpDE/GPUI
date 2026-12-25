@@ -9,6 +9,8 @@ namespace RedCorp.GPUI.Editor
 {
     public static class GPUIPrefabTemplateUtility
     {
+        internal const string GeneratedTemplateFolder = "Assets/RedCorp GPUI/Prefab Templates";
+
         public static readonly string[] TemplateFileNames =
         {
             "Panel.prefab",
@@ -26,14 +28,7 @@ namespace RedCorp.GPUI.Editor
         [MenuItem("Window/RedCorp GPUI/Create Sample Prefab Templates")]
         public static void CreatePackageSamplePrefabs()
         {
-            string folder = ResolvePackageSampleFolder();
-            if (string.IsNullOrEmpty(folder))
-            {
-                EditorUtility.DisplayDialog("GPUI Prefab Templates", "Could not resolve the package sample folder.", "OK");
-                return;
-            }
-
-            CreateTemplatePrefabs(folder);
+            CreateTemplatePrefabs(GeneratedTemplateFolder);
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
         }
@@ -84,6 +79,7 @@ namespace RedCorp.GPUI.Editor
             GameObject go = CreateRoot("GPUI Button", new Vector2(180f, 48f));
             UiRectShape shape = go.AddComponent<UiRectShape>();
             UiButton button = go.AddComponent<UiButton>();
+            button.targetGraphic = shape;
 
             GameObject labelObject = new GameObject("Label", typeof(RectTransform), typeof(UiText));
             labelObject.transform.SetParent(go.transform, false);
@@ -183,6 +179,7 @@ namespace RedCorp.GPUI.Editor
             GameObject go = CreateRoot("GPUI Input Field", new Vector2(220f, 40f));
             UiRectShape background = go.AddComponent<UiRectShape>();
             UiInputField input = go.AddComponent<UiInputField>();
+            input.targetGraphic = background;
 
             GameObject textArea = CreateChild(go.transform, "Text Area", Vector2.zero, Vector2.zero, Vector2.one, Vector2.zero);
             textArea.AddComponent<RectMask2D>();
@@ -212,29 +209,84 @@ namespace RedCorp.GPUI.Editor
         private static GameObject CreateDropdownObject()
         {
             GameObject go = CreateRoot("GPUI Dropdown", new Vector2(220f, 40f));
+            ConfigureDropdown(go);
+            return go;
+        }
+
+        // Both menu-created controls and generated prefab assets use this hierarchy.
+        internal static void ConfigureDropdown(GameObject go)
+        {
             UiRectShape background = go.AddComponent<UiRectShape>();
             UiDropdown dropdown = go.AddComponent<UiDropdown>();
+            dropdown.targetGraphic = background;
 
             GameObject labelObject = CreateChild(go.transform, "Caption", Vector2.zero, Vector2.zero, Vector2.one, Vector2.zero);
             RectTransform labelRect = labelObject.GetComponent<RectTransform>();
             labelRect.offsetMin = new Vector2(12f, 0f);
             labelRect.offsetMax = new Vector2(-36f, 0f);
-            UiText caption = labelObject.AddComponent<UiText>();
+            TextMeshProUGUI caption = labelObject.AddComponent<TextMeshProUGUI>();
+            caption.raycastTarget = false;
             caption.text = "Option A";
-            caption.alignment = TextAlignmentOptions.MidlineLeft;
 
             GameObject arrowObject = CreateChild(go.transform, "Arrow", new Vector2(20f, 20f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-18f, 0f));
             UiImage arrow = arrowObject.AddComponent<UiImage>();
+            arrow.raycastTarget = false;
+            arrow.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/DropdownArrow.psd");
 
+            GameObject template = CreateChild(go.transform, "Template", new Vector2(0f, 144f), Vector2.zero, Vector2.right, Vector2.zero);
+            RectTransform templateRect = template.GetComponent<RectTransform>();
+            templateRect.pivot = new Vector2(0.5f, 1f);
+            templateRect.anchoredPosition = new Vector2(0f, -2f);
+            Image popupBackground = template.AddComponent<Image>();
+            popupBackground.color = new Color(0.17f, 0.18f, 0.2f, 1f);
+            ScrollRect scroll = template.AddComponent<ScrollRect>();
+            scroll.horizontal = false;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+
+            GameObject viewport = CreateChild(template.transform, "Viewport", Vector2.zero, Vector2.zero, Vector2.one, Vector2.zero);
+            viewport.AddComponent<RectMask2D>();
+            scroll.viewport = viewport.GetComponent<RectTransform>();
+
+            GameObject content = CreateChild(viewport.transform, "Content", new Vector2(0f, 36f), Vector2.up, Vector2.one, Vector2.zero);
+            RectTransform contentRect = content.GetComponent<RectTransform>();
+            contentRect.pivot = new Vector2(0.5f, 1f);
+            contentRect.anchoredPosition = Vector2.zero;
+            scroll.content = contentRect;
+
+            GameObject item = CreateChild(content.transform, "Item", new Vector2(0f, 36f), new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), Vector2.zero);
+            UiRectShape itemBackground = item.AddComponent<UiRectShape>();
+            Toggle toggle = item.AddComponent<Toggle>();
+            toggle.targetGraphic = itemBackground;
+            GameObject mark = CreateChild(item.transform, "Checkmark", new Vector2(16f, 16f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(16f, 0f));
+            Image checkmark = mark.AddComponent<Image>();
+            checkmark.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Checkmark.psd");
+            checkmark.raycastTarget = false;
+            toggle.graphic = checkmark;
+
+            GameObject itemLabel = CreateChild(item.transform, "Label", Vector2.zero, Vector2.zero, Vector2.one, Vector2.zero);
+            RectTransform itemLabelRect = itemLabel.GetComponent<RectTransform>();
+            itemLabelRect.offsetMin = new Vector2(32f, 0f);
+            itemLabelRect.offsetMax = new Vector2(-8f, 0f);
+            TextMeshProUGUI itemText = itemLabel.AddComponent<TextMeshProUGUI>();
+            itemText.raycastTarget = false;
+            itemText.text = "Option A";
+
+            dropdown.LocalStyle.caption.alignment = TextAlignmentOptions.MidlineLeft;
+            dropdown.LocalStyle.itemText.alignment = TextAlignmentOptions.MidlineLeft;
             dropdown.captionText = caption;
+            dropdown.itemText = itemText;
+            dropdown.template = templateRect;
             dropdown.options.Clear();
             dropdown.options.Add(new TMP_Dropdown.OptionData("Option A"));
             dropdown.options.Add(new TMP_Dropdown.OptionData("Option B"));
             SerializedObject serializedDropdown = new SerializedObject(dropdown);
             serializedDropdown.FindProperty("background").objectReferenceValue = background;
             serializedDropdown.FindProperty("arrow").objectReferenceValue = arrow;
+            serializedDropdown.FindProperty("itemBackground").objectReferenceValue = itemBackground;
             serializedDropdown.ApplyModifiedPropertiesWithoutUndo();
-            return go;
+            template.SetActive(false);
+            dropdown.RefreshStyle();
+            dropdown.RefreshShownValue();
         }
 
         private static GameObject CreateRoot(string name, Vector2 size)
@@ -265,26 +317,15 @@ namespace RedCorp.GPUI.Editor
 
         private static GameObject SavePrefab(GameObject source, string path)
         {
-            GameObject prefab = GPUIEditorCompatibility.SavePrefab(source, path);
-            Object.DestroyImmediate(source);
-            return prefab;
-        }
-
-        private static string ResolvePackageSampleFolder()
-        {
-            string[] candidates =
+            try
             {
-                "Packages/com.redcorp.gpui/Samples~/PrefabTemplates",
-                "Packages/Unity-Modular-General-Purpose-User-Interface-Framework-Package/Samples~/PrefabTemplates"
-            };
-
-            for (int i = 0; i < candidates.Length; i++)
-            {
-                if (AssetDatabase.IsValidFolder(candidates[i]))
-                    return candidates[i];
+                string uniquePath = AssetDatabase.GenerateUniqueAssetPath(path);
+                return GPUIEditorCompatibility.SavePrefab(source, uniquePath);
             }
-
-            return null;
+            finally
+            {
+                Object.DestroyImmediate(source);
+            }
         }
 
         private static void EnsureFolder(string folderPath)

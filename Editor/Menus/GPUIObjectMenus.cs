@@ -54,6 +54,7 @@ namespace RedCorp.GPUI.Editor
             GameObject go = CreateUiObject("GPUI Button");
             UiRectShape shape = go.AddComponent<UiRectShape>();
             UiButton button = go.AddComponent<UiButton>();
+            button.targetGraphic = shape;
             RectTransform rect = go.GetComponent<RectTransform>();
             rect.sizeDelta = new Vector2(180f, 48f);
 
@@ -141,17 +142,13 @@ namespace RedCorp.GPUI.Editor
             if (prefab == null)
                 return false;
 
-            GPUIEditorCompatibility.EnsureEventSystem();
-            Canvas canvas = GPUIEditorCompatibility.FindCanvas();
-            if (canvas == null)
-            {
-                GameObject canvasObject = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-                canvas = canvasObject.GetComponent<Canvas>();
-                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-                Undo.RegisterCreatedObjectUndo(canvasObject, "Create GPUI Canvas");
-            }
+            // Older generated dropdown templates did not include the native popup.
+            if (prefab.TryGetComponent(out UiDropdown dropdown)
+                && (dropdown.template == null || dropdown.itemText == null))
+                return false;
 
-            GameObject instance = GPUIEditorCompatibility.InstantiatePrefab(prefab, Selection.activeTransform != null ? Selection.activeTransform : canvas.transform);
+            Transform parent = ResolveParent();
+            GameObject instance = GPUIEditorCompatibility.InstantiatePrefab(prefab, parent);
             if (instance == null)
                 return false;
 
@@ -165,8 +162,8 @@ namespace RedCorp.GPUI.Editor
         {
             string[] candidates =
             {
-                $"Packages/com.redcorp.gpui/Samples~/PrefabTemplates/{prefabName}",
-                $"Packages/Unity-Modular-General-Purpose-User-Interface-Framework-Package/Samples~/PrefabTemplates/{prefabName}"
+                $"{GPUIPrefabTemplateUtility.GeneratedTemplateFolder}/{prefabName}",
+                $"Packages/com.redcorp.gpui/Samples~/PrefabTemplates/{prefabName}"
             };
 
             for (int i = 0; i < candidates.Length; i++)
@@ -178,21 +175,40 @@ namespace RedCorp.GPUI.Editor
             return null;
         }
 
-        private static GameObject CreateUiObject(string name)
+        private static Transform ResolveParent()
         {
-            GPUIEditorCompatibility.EnsureEventSystem();
-            Canvas canvas = GPUIEditorCompatibility.FindCanvas();
-            if (canvas == null)
+            PrefabStage stage = PrefabStageUtility.GetCurrentPrefabStage();
+            Transform selected = Selection.activeTransform;
+            if (stage != null)
             {
-                GameObject canvasObject = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-                canvas = canvasObject.GetComponent<Canvas>();
-                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-                Undo.RegisterCreatedObjectUndo(canvasObject, "Create GPUI Canvas");
+                Transform root = stage.prefabContentsRoot.transform;
+                if (selected is RectTransform && (selected == root || selected.IsChildOf(root)))
+                    return selected;
+
+                return root;
             }
 
+            GPUIEditorCompatibility.EnsureEventSystem();
+            if (selected is RectTransform && !EditorUtility.IsPersistent(selected)
+                && selected.GetComponentInParent<Canvas>() != null)
+                return selected;
+
+            Canvas canvas = GPUIEditorCompatibility.FindCanvas();
+            if (canvas != null)
+                return canvas.transform;
+
+            GameObject canvasObject = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            canvasObject.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            Undo.RegisterCreatedObjectUndo(canvasObject, "Create GPUI Canvas");
+            return canvasObject.transform;
+        }
+
+        private static GameObject CreateUiObject(string name)
+        {
+            Transform parent = ResolveParent();
             GameObject go = new GameObject(name, typeof(RectTransform));
             Undo.RegisterCreatedObjectUndo(go, $"Create {name}");
-            GameObjectUtility.SetParentAndAlign(go, Selection.activeGameObject != null ? Selection.activeGameObject : canvas.gameObject);
+            GameObjectUtility.SetParentAndAlign(go, parent.gameObject);
             RectTransform rect = go.GetComponent<RectTransform>();
             rect.sizeDelta = new Vector2(160f, 48f);
             EditorSceneManager.MarkSceneDirty(go.scene);
@@ -280,6 +296,7 @@ namespace RedCorp.GPUI.Editor
             rect.sizeDelta = new Vector2(220f, 40f);
             UiRectShape background = go.AddComponent<UiRectShape>();
             UiInputField input = go.AddComponent<UiInputField>();
+            input.targetGraphic = background;
 
             GameObject textArea = CreateChild(go.transform, "Text Area", Vector2.zero, Vector2.zero, Vector2.one, Vector2.zero);
             textArea.AddComponent<RectMask2D>();
@@ -309,30 +326,8 @@ namespace RedCorp.GPUI.Editor
         private static GameObject BuildDropdownObject()
         {
             GameObject go = CreateUiObject("GPUI Dropdown");
-            RectTransform rect = go.GetComponent<RectTransform>();
-            rect.sizeDelta = new Vector2(220f, 40f);
-            UiRectShape background = go.AddComponent<UiRectShape>();
-            UiDropdown dropdown = go.AddComponent<UiDropdown>();
-
-            GameObject labelObject = CreateChild(go.transform, "Caption", Vector2.zero, Vector2.zero, Vector2.one, Vector2.zero);
-            RectTransform labelRect = labelObject.GetComponent<RectTransform>();
-            labelRect.offsetMin = new Vector2(12f, 0f);
-            labelRect.offsetMax = new Vector2(-36f, 0f);
-            UiText caption = labelObject.AddComponent<UiText>();
-            caption.text = "Option A";
-            caption.alignment = TextAlignmentOptions.MidlineLeft;
-
-            GameObject arrowObject = CreateChild(go.transform, "Arrow", new Vector2(20f, 20f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-18f, 0f));
-            UiImage arrow = arrowObject.AddComponent<UiImage>();
-
-            dropdown.captionText = caption;
-            dropdown.options.Clear();
-            dropdown.options.Add(new TMP_Dropdown.OptionData("Option A"));
-            dropdown.options.Add(new TMP_Dropdown.OptionData("Option B"));
-            SerializedObject serializedDropdown = new SerializedObject(dropdown);
-            serializedDropdown.FindProperty("background").objectReferenceValue = background;
-            serializedDropdown.FindProperty("arrow").objectReferenceValue = arrow;
-            serializedDropdown.ApplyModifiedPropertiesWithoutUndo();
+            go.GetComponent<RectTransform>().sizeDelta = new Vector2(220f, 40f);
+            GPUIPrefabTemplateUtility.ConfigureDropdown(go);
             return go;
         }
 

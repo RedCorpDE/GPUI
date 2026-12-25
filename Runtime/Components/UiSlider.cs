@@ -65,8 +65,11 @@ namespace RedCorp.GPUI.Runtime
 
             float scale = state == SelectionState.Pressed ? Mathf.Max(0.01f, effectiveStyle.handlePressedScale) : 1f;
             Vector3 targetScale = Vector3.one * scale;
-            if (instant || !Application.isPlaying || effectiveStyle.transitionDuration <= 0f)
+            if (instant || !Application.IsPlaying(gameObject) || effectiveStyle.transitionDuration <= 0f)
+            {
+                UiTweenRunner.CancelScale(handleRect);
                 handleRect.localScale = targetScale;
+            }
             else
                 UiTweenRunner.PlayScale(handleRect, targetScale, effectiveStyle.transitionDuration, effectiveStyle.transitionCurve);
         }

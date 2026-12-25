@@ -65,8 +65,11 @@ namespace RedCorp.GPUI.Runtime
                 return;
 
             Vector3 targetScale = Vector3.one * Mathf.Max(0.01f, stateStyle.scale <= 0f ? 1f : stateStyle.scale);
-            if (instant || !Application.isPlaying || effectiveStyle.transitionDuration <= 0f)
+            if (instant || !Application.IsPlaying(gameObject) || effectiveStyle.transitionDuration <= 0f)
+            {
+                UiTweenRunner.CancelScale(targetTransform);
                 targetTransform.localScale = targetScale;
+            }
             else
                 UiTweenRunner.PlayScale(targetTransform, targetScale, effectiveStyle.transitionDuration, effectiveStyle.transitionCurve);
         }

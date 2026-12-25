@@ -48,6 +48,7 @@ namespace RedCorp.GPUI.Runtime
         public void ApplyInstant()
         {
             CanvasGroup group = EnsureCanvasGroup();
+            UiTweenRunner.CancelAlpha(group);
             group.alpha = hidden ? 0f : 1f;
             group.interactable = !hidden;
             group.blocksRaycasts = !hidden;

@@ -80,8 +80,11 @@ namespace RedCorp.GPUI.Runtime
             if (group == null)
                 group = checkmarkGraphic.gameObject.AddComponent<CanvasGroup>();
 
-            if (instant || !Application.isPlaying || effectiveStyle.transitionDuration <= 0f || lastSelectionState == SelectionState.Disabled)
+            if (instant || !Application.IsPlaying(gameObject) || effectiveStyle.transitionDuration <= 0f || lastSelectionState == SelectionState.Disabled)
+            {
+                UiTweenRunner.CancelAlpha(group);
                 group.alpha = alpha;
+            }
             else
                 UiTweenRunner.PlayAlpha(group, alpha, effectiveStyle.transitionDuration, effectiveStyle.transitionCurve);
         }

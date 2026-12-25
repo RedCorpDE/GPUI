@@ -3,12 +3,16 @@ using RedCorp.GPUI.Editor;
 using RedCorp.GPUI.Runtime;
 using System;
 using System.Collections.Generic;
+using System.Collections;
 using System.IO;
 using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using UnityEngine.UIElements;
+using UnityEngine.TestTools;
 
 using Object = UnityEngine.Object;
 
@@ -172,6 +176,8 @@ namespace RedCorp.GPUI.Tests.Editor
             {
                 Assert.NotNull(prefab);
                 Assert.AreEqual(0, GPUIEditorCompatibility.CountMissingScripts(prefab));
+                if (prefab.TryGetComponent(out UiDropdown dropdown))
+                    AssertDropdownTemplate(dropdown);
             }
 
             AssetDatabase.DeleteAsset(folder);
@@ -180,23 +186,68 @@ namespace RedCorp.GPUI.Tests.Editor
         [Test]
         public void ObjectMenus_CreateExpectedComponentTypes()
         {
-            AssertMenuCreates<UiPanel>(GPUIObjectMenus.CreatePanel);
-            AssertMenuCreates<UiText>(GPUIObjectMenus.CreateText);
-            AssertMenuCreates<UiImage>(GPUIObjectMenus.CreateImage);
-            AssertMenuCreates<UiButton>(GPUIObjectMenus.CreateButton);
-            AssertMenuCreates<UiAutoLayout>(GPUIObjectMenus.CreateAutoLayout);
-            AssertMenuCreates<UiToggle>(GPUIObjectMenus.CreateToggle);
-            AssertMenuCreates<UiProgressBar>(GPUIObjectMenus.CreateProgressBar);
-            AssertMenuCreates<UiSlider>(GPUIObjectMenus.CreateSlider);
-            AssertMenuCreates<UiInputField>(GPUIObjectMenus.CreateInputField);
-            AssertMenuCreates<UiDropdown>(GPUIObjectMenus.CreateDropdown);
-            CleanupCreatedSceneObjects();
+            Scene previous = SceneManager.GetActiveScene();
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            SceneManager.SetActiveScene(scene);
+            Object selection = Selection.activeObject;
+            try
+            {
+                AssertMenuCreates<UiPanel>(GPUIObjectMenus.CreatePanel);
+                AssertMenuCreates<UiText>(GPUIObjectMenus.CreateText);
+                AssertMenuCreates<UiImage>(GPUIObjectMenus.CreateImage);
+                AssertMenuCreates<UiButton>(GPUIObjectMenus.CreateButton);
+                AssertMenuCreates<UiAutoLayout>(GPUIObjectMenus.CreateAutoLayout);
+                AssertMenuCreates<UiToggle>(GPUIObjectMenus.CreateToggle);
+                AssertMenuCreates<UiProgressBar>(GPUIObjectMenus.CreateProgressBar);
+                AssertMenuCreates<UiSlider>(GPUIObjectMenus.CreateSlider);
+                AssertMenuCreates<UiInputField>(GPUIObjectMenus.CreateInputField);
+                AssertMenuCreates<UiDropdown>(GPUIObjectMenus.CreateDropdown);
+                AssertDropdownTemplate(Selection.activeGameObject.GetComponent<UiDropdown>());
+            }
+            finally
+            {
+                SceneManager.SetActiveScene(previous);
+                EditorSceneManager.CloseScene(scene, true);
+                Selection.activeObject = selection;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator GeneratedDropdown_OpensAndSelectsNativeOption()
+        {
+            // Generated assets are project-local, not written to the UPM package.
+            const string folder = "Assets/GPUIDropdownPlayModeTest";
+            AssetDatabase.DeleteAsset(folder);
+            GPUIPrefabTemplateUtility.CreateTemplatePrefabs(folder);
+            AssetDatabase.SaveAssets();
+
+            yield return new EnterPlayMode();
+
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{folder}/Dropdown.prefab");
+            GameObject canvasObject = new GameObject("GPUI Test Canvas", typeof(Canvas), typeof(GraphicRaycaster));
+            canvasObject.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            EventSystem eventSystem = new GameObject("GPUI Test EventSystem", typeof(EventSystem)).GetComponent<EventSystem>();
+            GameObject instance = Object.Instantiate(prefab, canvasObject.transform);
+            UiDropdown dropdown = instance.GetComponent<UiDropdown>();
+            dropdown.OnPointerClick(new PointerEventData(eventSystem));
+            yield return null;
+
+            Toggle[] options = dropdown.GetComponentsInChildren<Toggle>();
+            Assert.AreEqual(2, options.Length);
+            options[1].isOn = true;
+            Assert.AreEqual(1, dropdown.value);
+            Assert.AreEqual("Option B", dropdown.captionText.text);
+
+            Object.Destroy(canvasObject);
+            Object.Destroy(eventSystem.gameObject);
+            yield return new ExitPlayMode();
+            AssetDatabase.DeleteAsset(folder);
         }
 
         [Test]
         public void RuntimeComponents_HaveMatchingScriptFiles()
         {
-            string packageRoot = Path.GetFullPath("Packages/Unity-Modular-General-Purpose-User-Interface-Framework-Package");
+            string packageRoot = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(UiTheme).Assembly).resolvedPath;
             Type[] componentTypes =
             {
                 typeof(UiPanel),
@@ -257,7 +308,7 @@ namespace RedCorp.GPUI.Tests.Editor
         [Test]
         public void Source_DoesNotUseKnownObsoleteOrForbiddenApiText()
         {
-            string packageRoot = Path.GetFullPath("Packages/Unity-Modular-General-Purpose-User-Interface-Framework-Package");
+            string packageRoot = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(UiTheme).Assembly).resolvedPath;
             string[] banned =
             {
                 "FindObject" + "OfType",
@@ -302,20 +353,24 @@ namespace RedCorp.GPUI.Tests.Editor
             Assert.NotNull(created.GetComponent<TComponent>(), $"Expected menu to create {typeof(TComponent).Name}.");
         }
 
-        private static void CleanupCreatedSceneObjects()
+        private static void AssertDropdownTemplate(UiDropdown dropdown)
         {
-            GameObject[] objects = Object.FindObjectsByType<GameObject>();
-            for (int i = 0; i < objects.Length; i++)
-            {
-                GameObject go = objects[i];
-                if (go == null)
-                    continue;
-
-                bool isGpuiObject = go.name.StartsWith("GPUI ", System.StringComparison.Ordinal);
-                bool isGpuiInfrastructure = go.GetComponent<EventSystem>() != null || go.GetComponent<Canvas>() != null;
-                if (isGpuiObject || isGpuiInfrastructure)
-                    Object.DestroyImmediate(go);
-            }
+            Assert.NotNull(dropdown);
+            Assert.NotNull(dropdown.targetGraphic);
+            Assert.NotNull(dropdown.captionText);
+            Assert.NotNull(dropdown.template);
+            Assert.False(dropdown.template.gameObject.activeSelf);
+            Toggle item = dropdown.template.GetComponentInChildren<Toggle>(true);
+            Assert.NotNull(item);
+            Assert.NotNull(item.targetGraphic);
+            Assert.NotNull(dropdown.itemText);
+            Assert.True(dropdown.itemText.transform.IsChildOf(item.transform));
+            Assert.AreEqual(2, dropdown.options.Count);
+            ScrollRect scroll = dropdown.template.GetComponent<ScrollRect>();
+            Assert.NotNull(scroll);
+            Assert.NotNull(scroll.viewport);
+            Assert.NotNull(scroll.content);
+            Assert.True(item.transform.IsChildOf(scroll.content));
         }
     }
 }

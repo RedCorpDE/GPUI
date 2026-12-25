@@ -33,5 +33,7 @@ Deferred from this pre-RC:
 ## Requirements
 
 - Unity 6000.3 or newer.
-- Unity uGUI.
-- TextMeshPro.
+- The editor-matched Unity uGUI core package (TextMeshPro is included from uGUI 2.0 onward).
+- TMP Essential Resources in the project for rendered examples.
+
+For user-editable prefab templates, use `Window > RedCorp GPUI > Create Sample Prefab Templates`. Templates are generated under `Assets/RedCorp GPUI/Prefab Templates`; package contents and existing templates are not overwritten.

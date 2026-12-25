@@ -471,19 +471,53 @@ namespace RedCorp.GPUI.Tests.Runtime
             Object.DestroyImmediate(root);
         }
 
-        [UnityTest]
-        public IEnumerator TweenRunner_PlayAlpha_Completes()
+        [Test]
+        public void TweenRunner_EditModeAppliesImmediatelyWithoutCreatingRunner()
         {
             GameObject root = new GameObject("Tween", typeof(CanvasGroup));
+            try
+            {
+                CanvasGroup group = root.GetComponent<CanvasGroup>();
+                UiTweenRunner.PlayAlpha(group, 0.25f, 1f, null);
+                Assert.AreEqual(0.25f, group.alpha);
+                Assert.IsNull(root.GetComponent<UiTweenRunner>());
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator TweenRunner_LatestRequestWinsInPlayMode()
+        {
+            yield return new EnterPlayMode();
+
+            GameObject root = new GameObject("Tween", typeof(RectTransform), typeof(CanvasGroup));
             CanvasGroup group = root.GetComponent<CanvasGroup>();
+            RectTransform rect = root.GetComponent<RectTransform>();
             group.alpha = 1f;
+            UiTweenRunner.PlayAlpha(group, 0f, 2f, null);
+            UiTweenRunner.PlayAlpha(group, 0.75f, 0.01f, null);
+            UiTweenRunner.PlayScale(rect, Vector3.one * 2f, 0.01f, null);
 
-            UiTweenRunner.PlayAlpha(group, 0f, 0.01f, AnimationCurve.Linear(0f, 0f, 1f, 1f));
-            for (int i = 0; i < 5; i++)
-                yield return null;
+            // Give the newer transition time to complete while the old one would still be active.
+            yield return new WaitForSecondsRealtime(0.1f);
 
-            Assert.AreEqual(0f, group.alpha, 0.01f);
-            Object.DestroyImmediate(root);
+            Assert.AreEqual(0.75f, group.alpha, 0.001f);
+            Assert.AreEqual(Vector3.one * 2f, rect.localScale);
+            Assert.AreEqual(1, root.GetComponents<UiTweenRunner>().Length);
+
+            UiTweenRunner.PlayAlpha(group, 0f, 5f, null);
+            root.SetActive(false);
+            root.SetActive(true);
+            Assert.AreEqual(0f, group.alpha, 0.001f);
+            UiTweenRunner.PlayAlpha(group, 1f, 0f, null);
+            yield return null;
+            Assert.AreEqual(1f, group.alpha, 0.001f);
+
+            Object.Destroy(root);
+            yield return new ExitPlayMode();
         }
 
         private static RectTransform CreateLayoutChild(Transform parent, string name, float width, float height)

@@ -42,8 +42,7 @@ This document is intentionally implementation-oriented. It should be usable as t
   "unity": "6000.3",
   "description": "Designer-friendly, themeable uGUI framework with design tokens, procedural shapes, reusable styles, and window/navigation helpers.",
   "dependencies": {
-    "com.unity.ugui": "2.0.0",
-    "com.unity.textmeshpro": "3.2.0"
+    "com.unity.ugui": "2.0.0"
   },
   "samples": [
     {
@@ -55,7 +54,7 @@ This document is intentionally implementation-oriented. It should be usable as t
 }
 ```
 
-TextMeshPro is required. Legacy `UnityEngine.UI.Text` is not supported in v1.
+TextMeshPro is required and provided by the Unity uGUI core package from 2.0 onward; do not install the discontinued standalone TMP package. Legacy `UnityEngine.UI.Text` is not supported in v1.
 
 ### 1.2 Assemblies
 
@@ -100,6 +99,7 @@ Optional integration assemblies must use asmdef version defines so they compile 
   "name": "RedCorp.GPUI.Runtime",
   "rootNamespace": "RedCorp.GPUI.Runtime",
   "references": [
+    "UnityEngine.UI",
     "Unity.TextMeshPro"
   ],
   "includePlatforms": [],
@@ -122,6 +122,7 @@ Optional integration assemblies must use asmdef version defines so they compile 
   "rootNamespace": "RedCorp.GPUI.Editor",
   "references": [
     "RedCorp.GPUI.Runtime",
+    "UnityEngine.UI",
     "Unity.TextMeshPro"
   ],
   "includePlatforms": ["Editor"],
