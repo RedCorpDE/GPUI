@@ -4,6 +4,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 
 namespace RedCorp.GPUI.Editor
@@ -66,33 +67,18 @@ namespace RedCorp.GPUI.Editor
 
             EventSystem existing = FindEventSystem();
             if (existing != null)
+            {
+                InputSystemUIInputModule module = existing.GetComponent<InputSystemUIInputModule>();
+                if (module == null || !module.enabled)
+                    Debug.LogWarning("GPUI requires an enabled Input System UI Input Module on the existing EventSystem. Configure it explicitly; GPUI will not replace your scene's input mappings.", existing);
                 return existing;
-
-            System.Type inputModule = null;
-#if ENABLE_INPUT_SYSTEM
-            // Editor-only optional integration; no hard package dependency.
-            foreach (System.Type type in TypeCache.GetTypesDerivedFrom<BaseInputModule>())
-            {
-                if (type.FullName == "UnityEngine.InputSystem.UI.InputSystemUIInputModule")
-                {
-                    inputModule = type;
-                    break;
-                }
-            }
-#endif
-#if ENABLE_LEGACY_INPUT_MANAGER
-            if (inputModule == null)
-                inputModule = typeof(StandaloneInputModule);
-#endif
-            if (inputModule == null)
-            {
-                Debug.LogWarning("GPUI could not create an EventSystem input module. Configure an enabled UI input backend in Project Settings.");
-                return null;
             }
 
             GameObject eventSystemObject = new GameObject("EventSystem", typeof(EventSystem));
             Undo.RegisterCreatedObjectUndo(eventSystemObject, "Create EventSystem");
-            Undo.AddComponent(eventSystemObject, inputModule);
+            // Unity's native module supplies its configured/default UI actions.
+            // No reflection, fallback input backend, or package-owned action map.
+            Undo.AddComponent<InputSystemUIInputModule>(eventSystemObject);
             return eventSystemObject.GetComponent<EventSystem>();
         }
 

@@ -10,6 +10,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 using UnityEngine.UIElements;
 using UnityEngine.TestTools;
@@ -470,6 +471,37 @@ namespace RedCorp.GPUI.Tests.Editor
             }
 
             AssetDatabase.DeleteAsset(folder);
+        }
+
+        [Test]
+        public void EnsureEventSystem_UsesInputSystemAndPreservesExistingHost()
+        {
+            EventSystem existing = GPUIEditorCompatibility.FindEventSystem();
+            if (existing != null)
+            {
+                BaseInputModule[] before = existing.GetComponents<BaseInputModule>();
+                InputSystemUIInputModule module = existing.GetComponent<InputSystemUIInputModule>();
+                if (module == null || !module.enabled)
+                    LogAssert.Expect(LogType.Warning, "GPUI requires an enabled Input System UI Input Module on the existing EventSystem. Configure it explicitly; GPUI will not replace your scene's input mappings.");
+                Assert.AreSame(existing, GPUIEditorCompatibility.EnsureEventSystem());
+                CollectionAssert.AreEqual(before, existing.GetComponents<BaseInputModule>());
+                return;
+            }
+
+            Undo.IncrementCurrentGroup();
+            int group = Undo.GetCurrentGroup();
+            try
+            {
+                EventSystem created = GPUIEditorCompatibility.EnsureEventSystem();
+                Assert.NotNull(created);
+                Assert.IsInstanceOf<InputSystemUIInputModule>(created.GetComponent<BaseInputModule>());
+                Assert.AreEqual(1, created.GetComponents<BaseInputModule>().Length);
+                Assert.AreSame(created, GPUIEditorCompatibility.EnsureEventSystem());
+            }
+            finally
+            {
+                Undo.RevertAllDownToGroup(group);
+            }
         }
 
         [Test]

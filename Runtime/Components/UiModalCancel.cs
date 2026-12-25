@@ -5,7 +5,7 @@ namespace RedCorp.GPUI.Runtime
 {
     /// <summary>
     /// Optional native cancel-event forwarding for a discrete GPUI button.
-    /// No keyboard polling or Input System dependency.
+    /// Consumes the host InputSystemUIInputModule's native cancel event; no raw key polling or separate action map.
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(UiButton))]

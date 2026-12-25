@@ -31,7 +31,7 @@ Deferred from this release candidate:
 - Advanced control polish beyond Toggle, Progress Bar, Slider, Input Field, and Dropdown.
 - Arbitrary window stacks, nested dialogs and drawers.
 - CSS variable importer.
-- Optional Input System and Localization bridges.
+- Optional Localization bridge.
 - Final Asset Store sample pack and no-GC profiler sign-off.
 
 ## Composed components and patterns
@@ -42,6 +42,7 @@ Create a Card or Toolbar from **GameObject > UI > RedCorp GPUI**. Card provides 
 
 - Unity 6000.5 minimum; Unity 6.7 LTS is the intended production validation target.
 - The editor-matched Unity uGUI package (2.5.x for 6.5; 2.6.x for 6.6; 2.7.x for 6.7). TextMeshPro is included; do not install a separate legacy TMP package.
+- Input System package `com.unity.inputsystem` 1.20.1 (installed by GPUI); set **Active Input Handling** to **Input System Package (New)** and use an `InputSystemUIInputModule` on the scene EventSystem.
 - TMP Essential Resources in the project for rendered examples.
 
 For user-editable prefab templates, use `Window > RedCorp GPUI > Create Sample Prefab Templates`. Templates are generated under `Assets/RedCorp GPUI/Prefab Templates`; package contents and existing templates are not overwritten.
