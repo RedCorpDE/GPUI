@@ -11,19 +11,38 @@ namespace RedCorp.GPUI.Tests.Editor
 {
     public sealed class GPUIControlIntegrityTests
     {
+        [UnityTearDown]
+        public IEnumerator CleanupPlayModeFixture()
+        {
+            if (string.IsNullOrEmpty(SessionState.GetString("RedCorp.GPUI.Tests.NativeSilentToggleChangesKeepExactlyOneCheckmarkAlphaOwner", string.Empty)))
+                yield break;
+            if (EditorApplication.isPlaying)
+                yield return new ExitPlayMode();
+            GPUIPlayModeTestAssets.Cleanup("RedCorp.GPUI.Tests.NativeSilentToggleChangesKeepExactlyOneCheckmarkAlphaOwner");
+        }
+
         [UnityTest]
         public IEnumerator NativeSilentToggleChangesKeepExactlyOneCheckmarkAlphaOwner()
         {
-            string folder = AssetDatabase.GenerateUniqueAssetPath("Assets/GPUIControlIntegrityToggleTest");
+            string folder = GPUIPlayModeTestAssets.Begin("RedCorp.GPUI.Tests.NativeSilentToggleChangesKeepExactlyOneCheckmarkAlphaOwner", "GPUIControlIntegrityToggleTest");
             GPUIPrefabTemplateUtility.CreateTemplatePrefabs(folder);
             AssetDatabase.SaveAssets();
             yield return new EnterPlayMode();
+            folder = GPUIPlayModeTestAssets.Resume("RedCorp.GPUI.Tests.NativeSilentToggleChangesKeepExactlyOneCheckmarkAlphaOwner");
 
+            VerifyNativeToggle(folder);
+            yield return new ExitPlayMode();
+            GPUIPlayModeTestAssets.Cleanup("RedCorp.GPUI.Tests.NativeSilentToggleChangesKeepExactlyOneCheckmarkAlphaOwner");
+        }
+
+        private static void VerifyNativeToggle(string folder)
+        {
             GameObject canvas = new GameObject("Toggle Test Canvas", typeof(Canvas), typeof(GraphicRaycaster), typeof(ToggleGroup));
             canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
             ToggleGroup group = canvas.GetComponent<ToggleGroup>();
             group.allowSwitchOff = true;
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{folder}/Toggle.prefab");
+            Assert.NotNull(prefab);
             UiToggle first = Object.Instantiate(prefab, canvas.transform).GetComponent<UiToggle>();
             UiToggle second = Object.Instantiate(prefab, canvas.transform).GetComponent<UiToggle>();
             ConfigureToggle(first, group);
@@ -77,10 +96,7 @@ namespace RedCorp.GPUI.Tests.Editor
             Assert.IsNull(rawGraphic.GetComponent<CanvasGroup>());
 
             Object.Destroy(canvas);
-            yield return new ExitPlayMode();
-            AssetDatabase.DeleteAsset(folder);
         }
-
         [Test]
         public void InputCaretAndLabelOnlyProgressRespectConfiguredState()
         {

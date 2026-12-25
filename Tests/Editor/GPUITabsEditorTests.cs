@@ -12,10 +12,20 @@ namespace RedCorp.GPUI.Tests.Editor
 {
     public sealed class GPUITabsEditorTests
     {
+        [UnityTearDown]
+        public IEnumerator CleanupPlayModeFixture()
+        {
+            if (string.IsNullOrEmpty(SessionState.GetString("RedCorp.GPUI.Tests.SettingsTabsReference_PersistsNativeNavigationSelectionAndPanelState", string.Empty)))
+                yield break;
+            if (EditorApplication.isPlaying)
+                yield return new ExitPlayMode();
+            GPUIPlayModeTestAssets.Cleanup("RedCorp.GPUI.Tests.SettingsTabsReference_PersistsNativeNavigationSelectionAndPanelState");
+        }
+
         [UnityTest]
         public IEnumerator SettingsTabsReference_PersistsNativeNavigationSelectionAndPanelState()
         {
-            string folder = AssetDatabase.GenerateUniqueAssetPath("Assets/GPUITabsReferenceTest");
+            string folder = GPUIPlayModeTestAssets.Begin("RedCorp.GPUI.Tests.SettingsTabsReference_PersistsNativeNavigationSelectionAndPanelState", "GPUITabsReferenceTest");
             GPUIStarterKitAssets kit = GPUIStarterKit.GetOrCreate(folder);
             Scene before = SceneManager.GetActiveScene();
             int rootCount = before.rootCount;
@@ -56,9 +66,13 @@ namespace RedCorp.GPUI.Tests.Editor
             }
 
             yield return new EnterPlayMode();
+            folder = GPUIPlayModeTestAssets.Resume("RedCorp.GPUI.Tests.SettingsTabsReference_PersistsNativeNavigationSelectionAndPanelState");
+            prefabPath = $"{folder}/Settings Tabs Reference.prefab";
             GameObject canvas = new GameObject("Settings Tabs Test Canvas", typeof(Canvas), typeof(GraphicRaycaster));
             canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
-            GameObject instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath), canvas.transform);
+            GameObject playPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            Assert.NotNull(playPrefab);
+            GameObject instance = Object.Instantiate(playPrefab, canvas.transform);
             UiTabs tabs = instance.GetComponentInChildren<UiTabs>();
             UiTab appearance = tabs.SelectedTab;
             UiTab preview = appearance.Button.navigation.selectOnRight.GetComponent<UiTab>();
@@ -86,7 +100,7 @@ namespace RedCorp.GPUI.Tests.Editor
 
             Object.Destroy(canvas);
             yield return new ExitPlayMode();
-            AssetDatabase.DeleteAsset(folder);
+            GPUIPlayModeTestAssets.Cleanup("RedCorp.GPUI.Tests.SettingsTabsReference_PersistsNativeNavigationSelectionAndPanelState");
         }
     }
 }

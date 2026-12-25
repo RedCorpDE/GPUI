@@ -5,6 +5,7 @@ using UnityEditor;
 using UnityEditor.Events;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace RedCorp.GPUI.Editor
@@ -43,9 +44,11 @@ namespace RedCorp.GPUI.Editor
             }
         }
 
-        public static GameObject CreateCardObject()
+        public static GameObject CreateCardObject() => CreateCardObject(default);
+
+        internal static GameObject CreateCardObject(Scene scene)
         {
-            GameObject root = GPUIPrefabTemplateUtility.CreateControlObject(UiStyleAssetType.Panel);
+            GameObject root = GPUIPrefabTemplateUtility.CreateControlObject(UiStyleAssetType.Panel, scene);
             root.name = "GPUI Card";
             root.GetComponent<RectTransform>().sizeDelta = new Vector2(420f, 280f);
             root.GetComponent<UiRectShape>().raycastTarget = false;
@@ -65,9 +68,11 @@ namespace RedCorp.GPUI.Editor
             return root;
         }
 
-        public static GameObject CreateToolbarObject()
+        public static GameObject CreateToolbarObject() => CreateToolbarObject(default);
+
+        internal static GameObject CreateToolbarObject(Scene scene)
         {
-            GameObject root = new GameObject("GPUI Toolbar", typeof(RectTransform));
+            GameObject root = GPUIPrefabTemplateUtility.CreateRectObject("GPUI Toolbar", scene);
             root.GetComponent<RectTransform>().sizeDelta = new Vector2(420f, 48f);
             AddLayout(root, UiAutoLayoutDirection.Horizontal, TextAnchor.MiddleLeft);
             RectTransform leading = CreateRegion(root.transform, "Leading", UiAutoLayoutDirection.Horizontal, false);
@@ -177,7 +182,7 @@ namespace RedCorp.GPUI.Editor
 
         private static RectTransform CreateRect(Transform parent, string name)
         {
-            GameObject child = new GameObject(name, typeof(RectTransform));
+            GameObject child = GPUIPrefabTemplateUtility.CreateRectObject(name, parent.gameObject.scene);
             child.transform.SetParent(parent, false);
             return child.GetComponent<RectTransform>();
         }
@@ -203,7 +208,7 @@ namespace RedCorp.GPUI.Editor
 
         internal static UiText AddText(Transform parent, string label, UiColorReference color, float size, FontStyles style, float height)
         {
-            GameObject control = GPUIPrefabTemplateUtility.CreateControlObject(UiStyleAssetType.Text);
+            GameObject control = GPUIPrefabTemplateUtility.CreateControlObject(UiStyleAssetType.Text, parent.gameObject.scene);
             control.transform.SetParent(parent, false);
             control.name = label;
             UiText text = control.GetComponent<UiText>();
@@ -223,7 +228,7 @@ namespace RedCorp.GPUI.Editor
 
         internal static GameObject AddControl(Transform parent, UiStyleAssetType type, UiBaseStyle style, float height)
         {
-            GameObject control = GPUIPrefabTemplateUtility.CreateControlObject(type);
+            GameObject control = GPUIPrefabTemplateUtility.CreateControlObject(type, parent.gameObject.scene);
             control.transform.SetParent(parent, false);
             var sizing = control.AddComponent<LayoutElement>();
             sizing.minHeight = sizing.preferredHeight = height;

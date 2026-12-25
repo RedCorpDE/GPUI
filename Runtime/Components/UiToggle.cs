@@ -25,6 +25,13 @@ namespace RedCorp.GPUI.Runtime
         {
             base.OnEnable();
             onValueChanged.AddListener(HandleToggleChanged);
+#if UNITY_EDITOR
+            if (!Application.IsPlaying(gameObject))
+            {
+                UiEditorRefreshQueue.Enqueue(this, RefreshEditorStyle);
+                return;
+            }
+#endif
             RefreshThemeScope();
             RefreshStyle();
         }
@@ -33,6 +40,10 @@ namespace RedCorp.GPUI.Runtime
         {
             onValueChanged.RemoveListener(HandleToggleChanged);
             base.OnDisable();
+#if UNITY_EDITOR
+            if (!Application.IsPlaying(gameObject))
+                return;
+#endif
             ApplyCheckmarkAlpha(true);
         }
 
@@ -51,7 +62,16 @@ namespace RedCorp.GPUI.Runtime
             base.OnDidApplyAnimationProperties();
 
             if (owned)
+            {
+#if UNITY_EDITOR
+                if (!Application.IsPlaying(gameObject))
+                {
+                    UiEditorRefreshQueue.Enqueue(this, RefreshEditorStyle);
+                    return;
+                }
+#endif
                 ApplyCheckmarkAlpha(true);
+            }
         }
 
         protected override void OnTransformParentChanged()
@@ -89,6 +109,13 @@ namespace RedCorp.GPUI.Runtime
         {
             base.DoStateTransition(state, instant);
             lastSelectionState = state;
+#if UNITY_EDITOR
+            if (!Application.IsPlaying(gameObject))
+            {
+                UiEditorRefreshQueue.Enqueue(this, RefreshEditorStyle);
+                return;
+            }
+#endif
             ApplyStyle(instant);
         }
 
@@ -96,8 +123,15 @@ namespace RedCorp.GPUI.Runtime
         {
             // The native Graphic hook already handled the unified GPUI
             // checkmark, including changes made without notification.
-            if (!Application.IsPlaying(gameObject) || checkmark == null || graphic != checkmark)
-                ApplyStyle(!Application.IsPlaying(gameObject));
+#if UNITY_EDITOR
+            if (!Application.IsPlaying(gameObject))
+            {
+                UiEditorRefreshQueue.Enqueue(this, RefreshEditorStyle);
+                return;
+            }
+#endif
+            if (checkmark == null || graphic != checkmark)
+                ApplyStyle(false);
         }
 
         internal bool TryApplyNativeCheckmarkEffect(UiImage image, float nativeAlpha, float nativeDuration)
@@ -156,6 +190,9 @@ namespace RedCorp.GPUI.Runtime
 #endif
                     group = checkmark.gameObject.AddComponent<CanvasGroup>();
             }
+
+            if (group == null)
+                return;
 
             if (instant || !Application.IsPlaying(gameObject) || !isActiveAndEnabled ||
                 toggleTransition == ToggleTransition.None || effectiveStyle.transitionDuration <= 0f ||

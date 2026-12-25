@@ -12,10 +12,20 @@ namespace RedCorp.GPUI.Tests.Editor
 {
     public sealed class GPUIModalEditorTests
     {
+        [UnityTearDown]
+        public IEnumerator CleanupPlayModeFixture()
+        {
+            if (string.IsNullOrEmpty(SessionState.GetString("RedCorp.GPUI.Tests.ModalReference_PrefabPersistsRealOpenAndCloseActions", string.Empty)))
+                yield break;
+            if (EditorApplication.isPlaying)
+                yield return new ExitPlayMode();
+            GPUIPlayModeTestAssets.Cleanup("RedCorp.GPUI.Tests.ModalReference_PrefabPersistsRealOpenAndCloseActions");
+        }
+
         [UnityTest]
         public IEnumerator ModalReference_PrefabPersistsRealOpenAndCloseActions()
         {
-            string folder = AssetDatabase.GenerateUniqueAssetPath("Assets/GPUIModalReferenceTest");
+            string folder = GPUIPlayModeTestAssets.Begin("RedCorp.GPUI.Tests.ModalReference_PrefabPersistsRealOpenAndCloseActions", "GPUIModalReferenceTest");
             GPUIStarterKitAssets kit = GPUIStarterKit.GetOrCreate(folder);
             string prefabPath = $"{folder}/Modal Reference.prefab";
             GameObject source = GPUIModalReferenceUtility.CreateModalReferenceObject(kit, folder);
@@ -38,6 +48,8 @@ namespace RedCorp.GPUI.Tests.Editor
             }
 
             yield return new EnterPlayMode();
+            folder = GPUIPlayModeTestAssets.Resume("RedCorp.GPUI.Tests.ModalReference_PrefabPersistsRealOpenAndCloseActions");
+            prefabPath = $"{folder}/Modal Reference.prefab";
             EventSystem events = EventSystem.current;
             GameObject temporaryEvents = null;
             if (events == null)
@@ -48,7 +60,9 @@ namespace RedCorp.GPUI.Tests.Editor
             GameObject previous = events.currentSelectedGameObject;
             GameObject canvas = new GameObject("Modal Reference Test Canvas", typeof(Canvas), typeof(GraphicRaycaster));
             canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
-            GameObject instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath), canvas.transform);
+            GameObject playPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            Assert.NotNull(playPrefab);
+            GameObject instance = Object.Instantiate(playPrefab, canvas.transform);
             UiModal modal = instance.GetComponent<UiModal>();
             UiButton opener = modal.Background.GetComponentInChildren<UiButton>();
             UiButton closer = modal.Overlay.GetComponentInChildren<UiButton>(true);
@@ -64,7 +78,7 @@ namespace RedCorp.GPUI.Tests.Editor
             if (temporaryEvents != null)
                 Object.Destroy(temporaryEvents);
             yield return new ExitPlayMode();
-            AssetDatabase.DeleteAsset(folder);
+            GPUIPlayModeTestAssets.Cleanup("RedCorp.GPUI.Tests.ModalReference_PrefabPersistsRealOpenAndCloseActions");
         }
     }
 }

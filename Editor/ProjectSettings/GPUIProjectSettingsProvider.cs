@@ -94,7 +94,7 @@ namespace RedCorp.GPUI.Editor
             if (settings != null)
                 return settings;
 
-            if (!string.IsNullOrEmpty(AssetDatabase.AssetPathToGUID(assetPath)) || System.IO.File.Exists(assetPath))
+            if (!string.IsNullOrEmpty(AssetDatabase.AssetPathToGUID(assetPath, AssetPathToGUIDOptions.OnlyExistingAssets)) || System.IO.File.Exists(assetPath))
                 throw new InvalidOperationException("The GPUI settings path is occupied by a different or unreadable asset. Back up the existing asset and move it explicitly before creating fresh settings. GPUI did not replace it.");
 
             settings = ScriptableObject.CreateInstance<UiFrameworkProjectSettings>();

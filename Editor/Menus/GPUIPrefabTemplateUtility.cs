@@ -141,6 +141,7 @@ namespace RedCorp.GPUI.Editor
 
             GameObject checkObject = CreateChild(go.transform, "Checkmark", new Vector2(24f, 24f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(12f, 0f));
             UiImage checkmark = checkObject.AddComponent<UiImage>();
+            checkObject.AddComponent<CanvasGroup>();
             checkmark.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Checkmark.psd");
             checkmark.raycastTarget = false;
             GameObject labelObject = CreateChild(go.transform, "Label", Vector2.zero, Vector2.zero, Vector2.one, new Vector2(28f, 0f));
@@ -155,6 +156,8 @@ namespace RedCorp.GPUI.Editor
             serializedToggle.FindProperty("checkmark").objectReferenceValue = checkmark;
             serializedToggle.FindProperty("label").objectReferenceValue = label;
             serializedToggle.ApplyModifiedPropertiesWithoutUndo();
+            toggle.RefreshThemeScope();
+            toggle.RefreshStyle();
             return go;
         }
 
@@ -326,14 +329,29 @@ namespace RedCorp.GPUI.Editor
             return go;
         }
 
-        private static GameObject CreateRectObject(string name, Scene scene)
+        internal static GameObject CreateRectObject(string name, Scene scene)
         {
             if (!scene.IsValid() || !EditorSceneManager.IsPreviewScene(scene))
                 return new GameObject(name, typeof(RectTransform));
 
-            // The public 6.5+ ObjectFactory scene overload creates directly in
-            // the isolated preview scene, without touching the active scene.
-            return ObjectFactory.CreateGameObject(scene, HideFlags.None, name, typeof(RectTransform));
+            // ObjectFactory's default-parent processing can redirect objects away
+            // from the requested preview scene. Unity PreviewRenderUtility instead
+            // creates a hidden temporary object and explicitly moves it.
+            GameObject go = EditorUtility.CreateGameObjectWithHideFlags(
+                name, HideFlags.HideAndDontSave, typeof(RectTransform));
+            try
+            {
+                SceneManager.MoveGameObjectToScene(go, scene);
+                go.hideFlags = HideFlags.None;
+                if (go.scene != scene)
+                    throw new System.InvalidOperationException("Could not place a GPUI object in its preview scene.");
+                return go;
+            }
+            catch
+            {
+                Object.DestroyImmediate(go);
+                throw;
+            }
         }
 
         private static GameObject CreateChild(Transform parent, string name, Vector2 size, Vector2 anchorMin, Vector2 anchorMax, Vector2 anchoredPosition)
