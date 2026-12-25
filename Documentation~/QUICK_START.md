@@ -16,6 +16,8 @@
 - Select a theme on a `UiThemeScope`, assign an authored style to a new control, and test local style overrides. A matching role in another active theme replaces the effective style without rewriting the authored reference.
 - Create a new style role of the matching type before creating its theme-owned style. Package assets are not authoring targets; create project-owned assets under Assets instead.
 
+- Create **GameObject > UI > RedCorp GPUI > Card** or **Toolbar**. Build with editable native slots, not a bespoke hierarchy. Add **Patterns > Settings Panel Reference** for the real composition with starter token/style assets and working controls. See [Design System](DESIGN_SYSTEM.md).
+
 ## First day
 
 - Build a menu or settings screen with the generated controls and standard uGUI components. Use the gallery as a reference, then copy individual prefabs or create new controls. Keep the existing project's Canvas and input backend.

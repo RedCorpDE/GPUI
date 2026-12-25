@@ -2,6 +2,9 @@
 
 ## 1.0.0-rc.1
 
+- Added composable Card regions and Toolbar action groups with native layout and explicit, opt-in horizontal button navigation. Shared theme roles and spacing remain the single source of styling; no separate window framework or input manager.
+- Added validated inspector controls, editable menu/template authoring and a functional Settings Panel reference using the real starter themes, slider and meter. Added source-level and Unity test coverage for prefab persistence, layout and navigation; see release gates.
+
 - Raised the package floor to Unity 6000.5, with editor-matched bundled uGUI/TMP. Added the versioned native layout maximum-size contract introduced by uGUI 2.6, including capped flexible-space redistribution.
 - Idle tween runners no longer update each frame; overlapping and nonfinite transitions are bounded. Control transitions preserve the authored scale and restore it on disable.
 - Visibility transitions preserve authored interaction and layout-ignore flags, and support explicit focus handoff when hiding a selected subtree.
