@@ -1,6 +1,9 @@
 # RedCorp GPUI — UPM Package Plan & Sprint Implementation Guide
 
-Version: v1 planning draft  
+Version: historical v1 planning draft (superseded by the Release Candidate and current source)
+
+> **Current input contract:** Input System 1.20.1 is mandatory, and the scene uses `InputSystemUIInputModule`. The optional integration assembly and window-manager concepts below describe historical plans, not current package requirements.
+
 Package ID: `com.redcorp.gpui`  
 Target Unity version: Unity `6.3+` / `6000.3+`  
 Primary UI stack: Unity uGUI + TextMeshPro  
@@ -24,7 +27,7 @@ The package goal is to provide a designer-friendly, modular UI framework that br
 - procedural shape rendering;
 - GC-free built-in tween playback;
 - reusable window/navigation handling;
-- optional Input System and Localization integrations.
+- native Input System UI event delivery and optional Localization integration.
 
 This document is intentionally implementation-oriented. It should be usable as the starting brief for engineering work.
 
@@ -137,28 +140,9 @@ Optional integration assemblies must use asmdef version defines so they compile 
 }
 ```
 
-### 1.5 Optional Input System asmdef concept
+### 1.5 Input System (current release candidate)
 
-```json
-{
-  "name": "RedCorp.GPUI.InputSystem",
-  "rootNamespace": "RedCorp.GPUI.InputSystem",
-  "references": [
-    "RedCorp.GPUI.Runtime",
-    "Unity.InputSystem"
-  ],
-  "includePlatforms": [],
-  "excludePlatforms": [],
-  "autoReferenced": true,
-  "versionDefines": [
-    {
-      "name": "com.unity.inputsystem",
-      "expression": "1.0.0",
-      "define": "REDCORP_GPUI_INPUT_SYSTEM"
-    }
-  ]
-}
-```
+The earlier standalone integration assembly is superseded. `com.unity.inputsystem` 1.20.1 is a required dependency. The editor uses `Unity.InputSystem` for direct native module creation; runtime controls consume standard uGUI events without owning input actions.
 
 ### 1.6 Optional Localization asmdef concept
 
@@ -2162,7 +2146,7 @@ Rules:
 Back input:
 
 - public `Back()` method;
-- optional Input System integration module.
+- historical Input System integration-module proposal (superseded by the mandatory native module).
 
 ---
 
@@ -2972,22 +2956,9 @@ Acceptance criteria:
 
 ---
 
-## Sprint 17 — Optional Input System bridge
+## Sprint 17 — Historical Input System bridge (superseded)
 
-Goal: allow `UiWindowManager.Back()` to be triggered through optional Input System support.
-
-Tasks:
-
-1. Implement bridge component in optional assembly.
-2. Reference Input Action.
-3. Call `UiWindowManager.Back()` on performed.
-4. Compile only when Input System is present.
-
-Acceptance criteria:
-
-- Base package compiles without Input System.
-- Optional component appears only when Input System is installed.
-- Back input triggers the public manager method.
+The implemented release candidate uses a mandatory Input System package dependency, a native InputSystemUIInputModule on the owning EventSystem, and native uGUI event handlers in GPUI controls. No separate optional Input System assembly or global window manager is required.
 
 ---
 

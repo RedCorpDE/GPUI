@@ -3,6 +3,9 @@ using NUnit.Framework;
 using RedCorp.GPUI.Runtime;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 
@@ -11,6 +14,95 @@ namespace RedCorp.GPUI.Tests.Player
     // A real PlayMode/player test assembly: no UnityEditor or EnterPlayMode command.
     public sealed class GPUIPlayerSmokeTests
     {
+        [UnityTest]
+        public IEnumerator InputSystemModule_DeliversNativeNavigationAndSubmit()
+        {
+            EventSystem previous = EventSystem.current;
+            GameObject eventRoot = new GameObject("GPUI Input System Events");
+            eventRoot.SetActive(false);
+            GameObject root = new GameObject("GPUI Input System Test", typeof(RectTransform), typeof(Canvas));
+            InputActionAsset actions = ScriptableObject.CreateInstance<InputActionAsset>();
+            InputActionReference navigateReference = null;
+            InputActionReference submitReference = null;
+            Keyboard keyboard = null;
+            InputSettings.BackgroundBehavior previousBackgroundBehavior = InputSystem.settings.backgroundBehavior;
+            try
+            {
+                // The test can run in a background player or unfocused Editor.
+                // Scope the temporary setting to this fixture and restore it.
+                InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+                keyboard = InputSystem.AddDevice<Keyboard>();
+                var map = new InputActionMap("UI");
+                actions.AddActionMap(map);
+                map.devices = new InputDevice[] { keyboard };
+                InputAction navigate = map.AddAction("Navigate", InputActionType.PassThrough, expectedControlLayout: "Vector2");
+                navigate.AddCompositeBinding("2DVector")
+                    .With("Up", "<Keyboard>/upArrow").With("Down", "<Keyboard>/downArrow")
+                    .With("Left", "<Keyboard>/leftArrow").With("Right", "<Keyboard>/rightArrow");
+                InputAction submit = map.AddAction("Submit", InputActionType.Button, "<Keyboard>/enter");
+                navigateReference = InputActionReference.Create(navigate);
+                submitReference = InputActionReference.Create(submit);
+
+                EventSystem events = eventRoot.AddComponent<EventSystem>();
+                InputSystemUIInputModule module = eventRoot.AddComponent<InputSystemUIInputModule>();
+                module.actionsAsset = actions;
+                module.move = navigateReference;
+                module.submit = submitReference;
+                eventRoot.SetActive(true);
+                EventSystem.current = events;
+
+                var firstObject = new GameObject("First", typeof(RectTransform), typeof(UiButton));
+                firstObject.transform.SetParent(root.transform, false);
+                var secondObject = new GameObject("Second", typeof(RectTransform), typeof(UiButton));
+                secondObject.transform.SetParent(root.transform, false);
+                UiButton first = firstObject.GetComponent<UiButton>();
+                UiButton second = secondObject.GetComponent<UiButton>();
+                first.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnDown = second };
+                second.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnUp = first };
+                int submitted = 0;
+                second.onClick.AddListener(() => submitted++);
+                events.SetSelectedGameObject(firstObject);
+                yield return null;
+                // The native EventSystem chooses its active module on an update.
+                yield return null;
+                Assert.AreSame(module, events.currentInputModule);
+                Assert.IsTrue(navigate.enabled);
+                Assert.IsTrue(submit.enabled);
+
+                // InputSystem.Update is explicitly supported in tests. Process the
+                // actual native module synchronously to avoid frame-rate races.
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.DownArrow));
+                InputSystem.Update();
+                module.Process();
+                Assert.AreSame(secondObject, events.currentSelectedGameObject, "Input System navigation should reach the native GPUI selectable.");
+
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                InputSystem.Update();
+                module.Process();
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Enter));
+                InputSystem.Update();
+                module.Process();
+                Assert.AreEqual(1, submitted, "Input System submit should invoke the native GPUI button exactly once.");
+            }
+            finally
+            {
+                eventRoot.SetActive(false);
+                root.SetActive(false);
+                if (previous != null)
+                    EventSystem.current = previous;
+                if (keyboard != null && keyboard.added)
+                    InputSystem.RemoveDevice(keyboard);
+                InputSystem.settings.backgroundBehavior = previousBackgroundBehavior;
+                if (navigateReference != null)
+                    Object.Destroy(navigateReference);
+                if (submitReference != null)
+                    Object.Destroy(submitReference);
+                Object.Destroy(actions);
+                Object.Destroy(eventRoot);
+                Object.Destroy(root);
+            }
+        }
+
         [Test]
         public void Layout_UsesNativeVersionedMeasurementsAndFlexLimits()
         {
