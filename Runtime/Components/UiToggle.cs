@@ -31,6 +31,7 @@ namespace RedCorp.GPUI.Runtime
         {
             onValueChanged.RemoveListener(HandleToggleChanged);
             base.OnDisable();
+            ApplyCheckmarkAlpha(true);
         }
 
         protected override void OnTransformParentChanged()
@@ -73,7 +74,20 @@ namespace RedCorp.GPUI.Runtime
 
         private void HandleToggleChanged(bool value)
         {
-            ApplyStyle(false);
+            // The native Graphic hook already handled the unified GPUI
+            // checkmark, including changes made without notification.
+            if (!Application.IsPlaying(gameObject) || checkmark == null || graphic != checkmark)
+                ApplyStyle(!Application.IsPlaying(gameObject));
+        }
+
+        internal bool TryApplyNativeCheckmarkEffect(UiImage image, float nativeAlpha, float nativeDuration)
+        {
+            if (effectiveStyle == null || checkmark != image || graphic != image ||
+                !Mathf.Approximately(nativeAlpha, isOn ? 1f : 0f))
+                return false;
+
+            ApplyCheckmarkAlpha(nativeDuration <= 0f);
+            return true;
         }
 
         private void ApplyStyle(bool instant)
@@ -88,23 +102,35 @@ namespace RedCorp.GPUI.Runtime
             if (label != null)
                 label.ApplyTextStyle(effectiveStyle.label, activeTheme);
 
-            Graphic checkmarkGraphic = checkmark != null ? checkmark : graphic;
-            if (checkmarkGraphic == null)
+            ApplyCheckmarkAlpha(instant);
+        }
+
+        private void ApplyCheckmarkAlpha(bool instant)
+        {
+            // A plain native Graphic remains owned by Unity. The explicitly
+            // authored GPUI checkmark is the only visual we manage.
+            if (effectiveStyle == null || checkmark == null)
                 return;
 
+            if (graphic == checkmark)
+                checkmark.ResetNativeToggleAlpha();
+
             float alpha = isOn ? effectiveStyle.onAlpha : effectiveStyle.offAlpha;
-            CanvasGroup group = checkmarkGraphic.GetComponent<CanvasGroup>();
+            alpha = float.IsNaN(alpha) ? (isOn ? 1f : 0f) : Mathf.Clamp01(alpha);
+            CanvasGroup group = checkmark.GetComponent<CanvasGroup>();
             if (group == null)
             {
 #if UNITY_EDITOR
                 if (!Application.IsPlaying(gameObject))
-                    group = UnityEditor.Undo.AddComponent<CanvasGroup>(checkmarkGraphic.gameObject);
+                    group = UnityEditor.Undo.AddComponent<CanvasGroup>(checkmark.gameObject);
                 else
 #endif
-                    group = checkmarkGraphic.gameObject.AddComponent<CanvasGroup>();
+                    group = checkmark.gameObject.AddComponent<CanvasGroup>();
             }
 
-            if (instant || !Application.IsPlaying(gameObject) || effectiveStyle.transitionDuration <= 0f || lastSelectionState == SelectionState.Disabled)
+            if (instant || !Application.IsPlaying(gameObject) || !isActiveAndEnabled ||
+                toggleTransition == ToggleTransition.None || effectiveStyle.transitionDuration <= 0f ||
+                lastSelectionState == SelectionState.Disabled)
             {
                 UiTweenRunner.CancelAlpha(group);
                 group.alpha = alpha;
