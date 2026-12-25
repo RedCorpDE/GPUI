@@ -329,6 +329,150 @@ namespace RedCorp.GPUI.Tests.Player
         }
 
         [Test]
+        public void Visibility_RefreshAndReenablePreserveNewAuthoredVisibleFlags()
+        {
+            GameObject root = new GameObject("Visibility ownership", typeof(RectTransform), typeof(CanvasGroup), typeof(LayoutElement));
+            try
+            {
+                CanvasGroup group = root.GetComponent<CanvasGroup>();
+                LayoutElement layout = root.GetComponent<LayoutElement>();
+                UiVisibilityController visibility = root.AddComponent<UiVisibilityController>();
+                Assert.True(group.interactable);
+                Assert.True(group.blocksRaycasts);
+                Assert.False(layout.ignoreLayout);
+
+                // A host can legitimately author new visible-state flags
+                // while the visibility controller itself is disabled.
+                visibility.enabled = false;
+                group.interactable = false;
+                group.blocksRaycasts = false;
+                layout.ignoreLayout = true;
+                visibility.enabled = true;
+                Assert.False(group.interactable);
+                Assert.False(group.blocksRaycasts);
+                Assert.True(layout.ignoreLayout);
+                visibility.Hide();
+                visibility.Show();
+                Assert.False(group.interactable);
+                Assert.False(group.blocksRaycasts);
+                Assert.True(layout.ignoreLayout);
+
+                // Explicit refresh while visible must likewise adopt current
+                // host values rather than restoring an earlier snapshot.
+                group.interactable = true;
+                group.blocksRaycasts = true;
+                layout.ignoreLayout = false;
+                visibility.ApplyInstant();
+                Assert.True(group.interactable);
+                Assert.True(group.blocksRaycasts);
+                Assert.False(layout.ignoreLayout);
+
+                // Re-enabling while hidden must not capture the controller's
+                // own false/false/ignored override as authored visible state.
+                visibility.Hide();
+                visibility.enabled = false;
+                visibility.enabled = true;
+                Assert.True(visibility.Hidden);
+                Assert.False(group.interactable);
+                Assert.False(group.blocksRaycasts);
+                Assert.True(layout.ignoreLayout);
+                visibility.Show();
+                Assert.True(group.interactable);
+                Assert.True(group.blocksRaycasts);
+                Assert.False(layout.ignoreLayout);
+            }
+            finally
+            {
+                root.SetActive(false);
+                Object.Destroy(root);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Visibility_ReentrantCanvasGroupCallbacksKeepLatestStateAndFocus()
+        {
+            EventSystem events = EventSystem.current;
+            GameObject temporaryEvents = null;
+            if (events == null)
+            {
+                temporaryEvents = new GameObject("Visibility callback events", typeof(EventSystem));
+                events = temporaryEvents.GetComponent<EventSystem>();
+            }
+            GameObject previousSelection = events.currentSelectedGameObject;
+            GameObject root = new GameObject("Visibility callback host", typeof(RectTransform), typeof(CanvasGroup), typeof(LayoutElement));
+            GameObject item = new GameObject("Selected child", typeof(RectTransform), typeof(UiButton), typeof(GPUIReentrantLifecycleProbe));
+            item.transform.SetParent(root.transform, false);
+            GameObject outside = new GameObject("Outside fallback", typeof(RectTransform), typeof(UiButton));
+            GPUIReentrantLifecycleProbe probe = item.GetComponent<GPUIReentrantLifecycleProbe>();
+            try
+            {
+                CanvasGroup group = root.GetComponent<CanvasGroup>();
+                LayoutElement layout = root.GetComponent<LayoutElement>();
+                UiVisibilityController visibility = root.AddComponent<UiVisibilityController>();
+                visibility.FocusOnHide = outside.GetComponent<UiButton>();
+                events.SetSelectedGameObject(item);
+
+                bool requestedShow = false;
+                probe.GroupChanged = () =>
+                {
+                    if (requestedShow || group.interactable)
+                        return;
+                    requestedShow = true;
+                    visibility.Show();
+                };
+
+                visibility.Hide();
+                Assert.True(requestedShow, "The native CanvasGroup callback must exercise the hide boundary.");
+                Assert.False(visibility.Hidden);
+                Assert.True(group.interactable);
+                Assert.True(group.blocksRaycasts);
+                Assert.False(layout.ignoreLayout);
+                Assert.AreSame(item, events.currentSelectedGameObject, "A superseded hide must not transfer focus.");
+                yield return new WaitForSecondsRealtime(0.2f);
+                Assert.AreEqual(1f, group.alpha, 0.001f);
+
+                probe.GroupChanged = null;
+                visibility.Hide();
+                yield return new WaitForSecondsRealtime(0.2f);
+                Assert.AreEqual(0f, group.alpha, 0.001f);
+                Assert.AreSame(outside, events.currentSelectedGameObject);
+
+                bool requestedHide = false;
+                probe.GroupChanged = () =>
+                {
+                    if (requestedHide || !group.interactable)
+                        return;
+                    requestedHide = true;
+                    visibility.Hide();
+                };
+
+                visibility.Show();
+                Assert.True(requestedHide, "The native CanvasGroup callback must exercise the show boundary.");
+                Assert.True(visibility.Hidden);
+                Assert.False(group.interactable);
+                Assert.False(group.blocksRaycasts);
+                Assert.True(layout.ignoreLayout);
+                Assert.AreSame(outside, events.currentSelectedGameObject);
+                yield return new WaitForSecondsRealtime(0.2f);
+                Assert.AreEqual(0f, group.alpha, 0.001f);
+            }
+            finally
+            {
+                probe.GroupChanged = null;
+                events.SetSelectedGameObject(previousSelection);
+                root.SetActive(false);
+                outside.SetActive(false);
+                Object.Destroy(root);
+                Object.Destroy(outside);
+                if (temporaryEvents != null)
+                {
+                    temporaryEvents.SetActive(false);
+                    Object.Destroy(temporaryEvents);
+                }
+            }
+        }
+
+        [Test]
         public void Shadow_IsDecorativeAndDoesNotConsumeLayoutSpace()
         {
             GameObject root = new GameObject("GPUI Shadow Smoke", typeof(RectTransform), typeof(UiRectShape), typeof(UiAutoLayout));

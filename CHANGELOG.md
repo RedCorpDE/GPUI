@@ -2,6 +2,8 @@
 
 ## 1.0.0-rc.1
 
+- Visibility Controller now recaptures current author-owned interaction/raycast/layout flags when refreshed or re-enabled while visible, retaining its original snapshot while hidden. Synchronous native CanvasGroup/focus callbacks can reverse a visibility transition without capturing partial state or leaving a stale tween/focus release; repeated reversals are bounded and the newest pending request is deferred.
+
 - Native dropdowns now keep the actual expanded popup option text and authored item-background slots synchronized with their current theme and style. Native selection/navigation, scrolling and closing remain unchanged; temporary option references are released through TMP's native list lifecycle and disable hooks.
 
 - Input System 1.20.1 is now a required package dependency. Scene authoring adds a typed InputSystemUIInputModule, preserves existing host action bindings and diagnoses missing/disabled modules. The legacy input fallback and reflective optional module selection are removed; GPUI controls keep native uGUI event dispatch without private action maps.

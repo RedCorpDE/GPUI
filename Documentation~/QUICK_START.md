@@ -28,7 +28,7 @@
 
 This candidate intentionally focuses on themed native controls and authoring. Windows, dialogs, advanced scrolling/layout polish, CSS import and optional localization remain separate future work. No clean Unity import, target-platform or performance guarantee should be inferred from the source-only review.
 
-For a floating panel or menu, set the optional **Focus On Hide** selectable on `UiVisibilityController` to an active control outside the hidden group. If focus was inside the hidden subtree GPUI transfers it there, otherwise clears it; unrelated focus is left alone. Authored raycast, interactability and layout-ignore flags are restored on show.
+For a floating panel or menu, set the optional **Focus On Hide** selectable on `UiVisibilityController` to an active control outside the hidden group. If focus was inside the hidden subtree GPUI transfers it there, otherwise clears it; unrelated focus is left alone. Authored raycast, interactability and layout-ignore flags are restored on show. Changes made by the host while the controller is visibly enabled or disabled are captured before hiding or when refreshed/re-enabled while visible; hidden overrides do not replace the authored snapshot. If a native CanvasGroup or selection callback reverses a visibility request, the newest transition wins without releasing focus for a superseded hide.
 
 For bounded modal/pause/settings UI, create **GameObject > UI > RedCorp GPUI > Patterns > Modal Reference**, open it in Play Mode and exercise Close/native cancel. The reference reuses Card/Toolbar and the starter theme. The owning game still controls gameplay input, pause state, and any separate UI canvases; see [Local modal](DESIGN_SYSTEM.md#local-modal).
 
