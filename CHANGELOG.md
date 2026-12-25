@@ -2,6 +2,9 @@
 
 ## 1.0.0-rc.1
 
+- Added native UiTab/UiTabs composition with stable unique tab keys, explicit owned panels, independent selected indicators, manual button activation, scoped focus handoff and listener cleanup. Existing Card, Toolbar, native navigation and theme tokens remain the foundation.
+- Added editable Settings Tabs Reference with real theme and preview controls, inspector validation and actual prefab/PlayMode regression specifications. Removed the deprecated FindObjectsSortMode overload from Editor scene refresh. Actual Unity execution of this increment remains a release gate.
+
 - Added an explicit single-overlay UiModal host for bounded local uGUI interactions. It blocks the owned background, preserves interaction/raycast settings, restores focus, and has optional native button cancel forwarding—without global input, gameplay or overlay managers.
 - Added editable Card/Toolbar-based Modal Reference with actual Button UnityEvents and inspector validation. Added player lifecycle/focus/cancel and editor prefab-reference regression tests; actual Unity execution remains a release gate.
 

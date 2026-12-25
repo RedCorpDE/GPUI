@@ -182,7 +182,7 @@ namespace RedCorp.GPUI.Editor
             return child.GetComponent<RectTransform>();
         }
 
-        private static RectTransform CreateRegion(Transform parent, string name, UiAutoLayoutDirection direction, bool fillWidth)
+        internal static RectTransform CreateRegion(Transform parent, string name, UiAutoLayoutDirection direction, bool fillWidth)
         {
             RectTransform region = CreateRect(parent, name);
             AddLayout(region.gameObject, direction, TextAnchor.UpperLeft);
@@ -221,7 +221,7 @@ namespace RedCorp.GPUI.Editor
             return text;
         }
 
-        private static GameObject AddControl(Transform parent, UiStyleAssetType type, UiBaseStyle style, float height)
+        internal static GameObject AddControl(Transform parent, UiStyleAssetType type, UiBaseStyle style, float height)
         {
             GameObject control = GPUIPrefabTemplateUtility.CreateControlObject(type);
             control.transform.SetParent(parent, false);
@@ -253,7 +253,7 @@ namespace RedCorp.GPUI.Editor
             return control.GetComponent<UiButton>();
         }
 
-        private static void SetVerticalNavigation(Selectable control, Selectable up, Selectable down)
+        internal static void SetVerticalNavigation(Selectable control, Selectable up, Selectable down)
         {
             Navigation navigation = control.navigation;
             navigation.mode = Navigation.Mode.Explicit;

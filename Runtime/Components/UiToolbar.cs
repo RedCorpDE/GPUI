@@ -24,6 +24,9 @@ namespace RedCorp.GPUI.Runtime
         public RectTransform Leading => leading;
         public RectTransform Trailing => trailing;
         public RectTransform Spacer => spacer;
+        public IReadOnlyList<UiButton> Actions => actions;
+        public Selectable LeftExit => leftExit;
+        public Selectable RightExit => rightExit;
 
         public bool HasValidRegions => IsDirectChild(leading) && IsDirectChild(spacer) &&
             IsDirectChild(trailing) && leading.GetSiblingIndex() < spacer.GetSiblingIndex() &&
