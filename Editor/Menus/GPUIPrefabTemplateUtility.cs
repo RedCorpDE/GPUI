@@ -339,7 +339,7 @@ namespace RedCorp.GPUI.Editor
             return child;
         }
 
-        private static GameObject SavePrefab(GameObject source, string path)
+        internal static GameObject SavePrefab(GameObject source, string path)
         {
             try
             {

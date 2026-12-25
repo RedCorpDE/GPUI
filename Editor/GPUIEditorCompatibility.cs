@@ -101,7 +101,7 @@ namespace RedCorp.GPUI.Editor
             PrefabStage stage = PrefabStageUtility.GetCurrentPrefabStage();
             MonoBehaviour[] behaviours = stage != null
                 ? stage.prefabContentsRoot.GetComponentsInChildren<MonoBehaviour>(true)
-                : Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+                : Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include);
             for (int i = 0; i < behaviours.Length; i++)
             {
                 if (behaviours[i] is IUiStyledElement element)
