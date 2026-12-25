@@ -22,7 +22,9 @@ namespace RedCorp.GPUI.Editor
             "Progress Bar.prefab",
             "Slider.prefab",
             "Input Field.prefab",
-            "Dropdown.prefab"
+            "Dropdown.prefab",
+            "Card.prefab",
+            "Toolbar.prefab"
         };
 
         [MenuItem("Window/RedCorp GPUI/Create Sample Prefab Templates")]
@@ -46,6 +48,8 @@ namespace RedCorp.GPUI.Editor
             prefabs.Add(SavePrefab(CreateSliderObject(), $"{folderPath}/Slider.prefab"));
             prefabs.Add(SavePrefab(CreateInputFieldObject(), $"{folderPath}/Input Field.prefab"));
             prefabs.Add(SavePrefab(CreateDropdownObject(), $"{folderPath}/Dropdown.prefab"));
+            prefabs.Add(SavePrefab(GPUIPatternTemplateUtility.CreateCardObject(), $"{folderPath}/Card.prefab"));
+            prefabs.Add(SavePrefab(GPUIPatternTemplateUtility.CreateToolbarObject(), $"{folderPath}/Toolbar.prefab"));
             return prefabs;
         }
 

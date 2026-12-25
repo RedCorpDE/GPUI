@@ -400,7 +400,7 @@ namespace RedCorp.GPUI.Editor
             return style;
         }
 
-        private static void SetAuthoredStyle(MonoBehaviour component, UiBaseStyle style)
+        internal static void SetAuthoredStyle(MonoBehaviour component, UiBaseStyle style)
         {
             var serialized = new SerializedObject(component);
             serialized.FindProperty("authoredStyle").objectReferenceValue = style;

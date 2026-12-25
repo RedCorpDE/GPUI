@@ -133,7 +133,7 @@ namespace RedCorp.GPUI.Editor
             Select(BuildDropdownObject());
         }
 
-        private static bool TryInstantiateTemplate(string prefabName)
+        internal static bool TryInstantiateTemplate(string prefabName)
         {
             string path = FindTemplatePrefabPath(prefabName);
             if (string.IsNullOrEmpty(path))
