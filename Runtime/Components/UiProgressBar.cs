@@ -28,6 +28,7 @@ namespace RedCorp.GPUI.Runtime
 
         private void OnEnable()
         {
+            value = Normalize(value, 0f);
             RefreshThemeScope();
             RefreshStyle();
         }
@@ -35,7 +36,7 @@ namespace RedCorp.GPUI.Runtime
 #if UNITY_EDITOR
         private void OnValidate()
         {
-            value = Mathf.Clamp01(value);
+            value = Normalize(value, 0f);
             UiEditorRefreshQueue.Enqueue(this, RefreshEditorStyle);
         }
 
@@ -54,7 +55,7 @@ namespace RedCorp.GPUI.Runtime
 
         public void SetValue(float nextValue)
         {
-            value = Mathf.Clamp01(nextValue);
+            value = Normalize(nextValue, value);
             ApplyValue();
         }
 
@@ -99,7 +100,6 @@ namespace RedCorp.GPUI.Runtime
             {
                 label.gameObject.SetActive(style.showLabel);
                 label.ApplyTextStyle(style.label, theme);
-                label.text = $"{Mathf.RoundToInt(value * 100f)}%";
             }
 
             ApplyValue();
@@ -107,6 +107,9 @@ namespace RedCorp.GPUI.Runtime
 
         private void ApplyValue()
         {
+            if (label != null)
+                label.text = $"{Mathf.RoundToInt(value * 100f)}%";
+
             if (fillRect == null && fill != null)
                 fillRect = fill.transform as RectTransform;
             if (fillRect == null)
@@ -116,8 +119,9 @@ namespace RedCorp.GPUI.Runtime
             fillRect.anchorMax = new Vector2(value, 1f);
             fillRect.offsetMin = Vector2.zero;
             fillRect.offsetMax = Vector2.zero;
-            if (label != null)
-                label.text = $"{Mathf.RoundToInt(value * 100f)}%";
         }
+
+        private static float Normalize(float next, float previous) =>
+            float.IsNaN(next) ? (float.IsNaN(previous) ? 0f : Mathf.Clamp01(previous)) : Mathf.Clamp01(next);
     }
 }

@@ -60,6 +60,9 @@ namespace RedCorp.GPUI.Runtime
                 background.Apply(style.background, theme);
             UiTextStyleUtility.Apply(textComponent, style.text, theme);
             UiTextStyleUtility.Apply(placeholder as TMP_Text, style.placeholder, theme);
+            // TMP otherwise reads textComponent.color instead of the
+            // configured caretColor, even after its setter succeeds.
+            customCaretColor = true;
             caretColor = style.caretColor.Resolve(theme);
             selectionColor = style.selectionColor.Resolve(theme);
         }

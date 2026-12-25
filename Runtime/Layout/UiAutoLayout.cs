@@ -55,7 +55,8 @@ namespace RedCorp.GPUI.Runtime
             UiAutoLayoutStyleData data = style != null ? style.Data : LocalStyle;
 
             direction = data.direction;
-            gap = Mathf.Max(0f, data.gap.Resolve(activeTheme));
+            float resolvedGap = data.gap.Resolve(activeTheme);
+            gap = float.IsNaN(resolvedGap) || float.IsInfinity(resolvedGap) ? 0f : Mathf.Max(0f, resolvedGap);
             childAlignment = data.childAlignment;
             SetDirty();
         }

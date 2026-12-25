@@ -51,6 +51,36 @@ namespace RedCorp.GPUI.Runtime
             ApplyImageStyle(style != null ? style.Data : LocalStyle, activeTheme);
         }
 
+        public override void CrossFadeAlpha(float alpha, float duration, bool ignoreTimeScale)
+        {
+            // Native Toggle invokes Graphic.CrossFadeAlpha even for
+            // SetIsOnWithoutNotify and silent ToggleGroup changes. Only the
+            // explicitly owned GPUI checkmark redirects that effect.
+            if (Application.IsPlaying(gameObject))
+            {
+                UiToggle toggle = GetComponentInParent<UiToggle>(true);
+                if (toggle != null && toggle.TryApplyNativeCheckmarkEffect(this, alpha, duration))
+                    return;
+            }
+
+            base.CrossFadeAlpha(alpha, duration, ignoreTimeScale);
+        }
+
+        internal void ResetNativeToggleAlpha()
+        {
+#if UNITY_EDITOR
+            if (!Application.IsPlaying(gameObject))
+            {
+                canvasRenderer.SetAlpha(1f);
+                return;
+            }
+#endif
+            // Stop any earlier native alpha tween. GPUI's CanvasGroup is the
+            // sole alpha owner; otherwise the native renderer also multiplies
+            // the authored off/on alpha.
+            base.CrossFadeAlpha(1f, 0f, true);
+        }
+
         public void ApplyImageStyle(UiImageStyleData style, UiTheme theme)
         {
             if (style == null)
