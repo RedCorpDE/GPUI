@@ -52,6 +52,9 @@ namespace RedCorp.GPUI.Runtime
             activeTheme = UiThemeLookup.FindActiveTheme(this, authoredStyle);
         }
 
+        internal bool OwnsText(UiText text) => label == text;
+        internal bool OwnsImage(UiImage image) => checkmark == image;
+
         public void RefreshStyle()
         {
             ToggleUiStyle style = styleMode == UiComponentStyleMode.StyleAsset

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added one-click project-owned starter kit with editable shared tokens/roles, Light/Dark themes and native interactive gallery; repeated creation never overwrites existing assets.
+- Added setup diagnostics, explicit project default/preload configuration, and color swatches, token editing, typed role filtering and state/contrast previews in Theme Studio.
+- Established matching script identities for concrete token/role/style assets while preserving original aggregate metadata and the original settings script GUID. Added asset identity/reimport tests and documented external pre-RC migration gates.
+
 - Corrected uGUI assembly references and removed the separate legacy TMP dependency.
 - Unified native dropdown template generation and hierarchy-menu creation, including the scrollable option list, caption and target graphics.
 - Preserved user-generated templates in the project's Assets folder instead of writing to a package cache.

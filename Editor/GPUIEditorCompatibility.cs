@@ -40,7 +40,6 @@ namespace RedCorp.GPUI.Editor
             if (target == null)
                 return;
 
-            Undo.RecordObject(target, "Modify GPUI Asset");
             EditorUtility.SetDirty(target);
         }
 

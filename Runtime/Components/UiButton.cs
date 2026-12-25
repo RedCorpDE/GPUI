@@ -45,6 +45,9 @@ namespace RedCorp.GPUI.Runtime
             activeTheme = UiThemeLookup.FindActiveTheme(this, authoredStyle);
         }
 
+        internal bool OwnsText(UiText text) => label == text;
+        internal bool OwnsImage(UiImage image) => icon == image;
+
         public void RefreshStyle()
         {
             ButtonUiStyle style = styleMode == UiComponentStyleMode.StyleAsset

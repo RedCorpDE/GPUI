@@ -1,22 +1,27 @@
-# RedCorp GPUI Quick Start
+# GPUI Quick Start
 
-Use Unity 6000.3 or later with its editor-matched uGUI core package. TMP is included in uGUI 2.x; do not install the standalone TMP package. If text fonts are absent, import TMP Essential Resources from the TextMeshPro menu. Keep the project's existing EventSystem/input module; GPUI only creates one if needed in a scene, not when editing a prefab.
+## First five minutes
 
-To generate editable component templates, use `Window > RedCorp GPUI > Create Sample Prefab Templates`. The assets are saved in `Assets/RedCorp GPUI/Prefab Templates`; existing files are preserved with unique names for newly generated copies.
+1. Install the pinned GPUI package in a supported Unity 6 editor (minimum manifest: 6000.3). The editor's uGUI core package contains TextMeshPro; do not install a separate legacy TMP package.
+2. Open **Window > RedCorp GPUI > Setup Diagnostics**. Check the actual uGUI/TMP assembly and package names. If no TMP default font is configured, use **Window > TextMeshPro > Import TMP Essential Resources** or provide your own TMP setup. Diagnostics never silently install a package or alter your input configuration.
+3. Open **Window > RedCorp GPUI > Create Starter Kit**. It creates editable Light/Dark themes, shared semantic color/spacing tokens, ten typed style roles and an actual GPUI Control Gallery prefab in `Assets/RedCorp GPUI/Starter Kit`. The same command reopens that kit without overwriting edits. If an incomplete or unrelated folder already exists, GPUI refuses to rewrite it.
+4. In a scene, choose **GameObject > UI > RedCorp GPUI > Starter Gallery**. It instantiates the generated prefab under an appropriate UI parent; a missing Canvas/EventSystem is created when appropriate for a scene. Existing scene EventSystems are preserved. When GPUI creates a new EventSystem, the gallery's first button becomes its initial selectable.
+5. Enter Play Mode. Switch Light/Dark, toggle a checkbox, move the slider (the progress bar follows), type text, and choose Option B from the dropdown. Use up/down navigation and the configured submit/cancel controls. Inspect the actual scene UI, not just the Theme Studio preview.
 
-1. Create a `UiTheme` asset with `Assets > Create > RedCorp GPUI > Theme`.
-2. Create token assets, such as `UiColorToken`, from the `RedCorp GPUI/Tokens` create menu.
-3. Create role assets, such as `ButtonStyleRole`, from the `RedCorp GPUI/Roles` create menu.
-4. Open `Window > RedCorp GPUI > Theme Studio`.
-5. Select the theme, create or assign color/spacing token assets, set or remove token mappings, create matching roles, create or replace starter styles, choose a preview state, and review validation messages.
-6. Add `UiThemeScope` to a Canvas or UI subtree and assign the theme.
-7. Create UI objects from `GameObject > UI > RedCorp GPUI`.
-8. Switch the scope theme at runtime with `UiThemeScope.SetTheme(nextTheme)`.
+## First thirty minutes
 
-In a fresh scene, create a Dropdown under `GameObject > UI > RedCorp GPUI`, enter Play Mode and select Option B. The caption should update. You can also create a prefab instance from the generated Dropdown template and verify the same behavior.
+- In **Theme Studio**, select the Light theme and load a color token into its editable value field using **Edit** beside its swatch. Set a new value and inspect the color change in the gallery. Use Undo for token edits.
+- Select a Button style. Choose Normal, Highlighted, Pressed, Selected or Disabled to preview resolved colors and text. The preview is an approximate UI Toolkit swatch, including an opaque solid-color contrast estimate; it is not the actual uGUI renderer or an accessibility audit.
+- Add an individual GPUI control through the GameObject menus, or create independent editable prefab templates with **Window > RedCorp GPUI > Create Sample Prefab Templates**. The latter saves into `Assets/RedCorp GPUI/Prefab Templates`; repeated generation uses unique paths rather than replacing your existing files.
+- Select a theme on a `UiThemeScope`, assign an authored style to a new control, and test local style overrides. A matching role in another active theme replaces the effective style without rewriting the authored reference.
+- Create a new style role of the matching type before creating its theme-owned style. Package assets are not authoring targets; create project-owned assets under Assets instead.
 
-Theme and style Inspector edits refresh on the next editor tick. `UiThemeScope.OnThemeChanged` is a runtime/programmatic `SetTheme` event rather than an Inspector validation event. Moving a styled control or its ancestor between themed parents refreshes its effective style. Runtime ancestor notifications use editor-inspector-hidden, non-serialized event components shared across the observed ancestor chain, without a frame poller or global registry. Disabling a scope falls back to the next enabled scope. Nested enabled scopes retain their own styling.
+## First day
 
-Auto Layout uses native layout min/preferred/flexible metadata for straight horizontal/vertical runs. For wrapped layouts, constrain the wrapping axis (width for horizontal wrapping, height for vertical wrapping) rather than using Content Size Fitter to size the wrapping axis from itself; a fitter may size the cross-axis. Wrapping uses preferred sizes and fixed gaps, with no flex-fill across wrapped lines.
+- Build a menu or settings screen with the generated controls and standard uGUI components. Use the gallery as a reference, then copy individual prefabs or create new controls. Keep the existing project's Canvas and input backend.
+- Open **Edit > Project Settings > RedCorp GPUI** to configure project default and editor preview themes. Enable **Use this default theme in players** explicitly to register the settings asset in Unity's preloaded assets, preserving existing entries. Scene Theme Scopes override the project default; preview theme is editor-only.
+- Test authored styles across multiple canvases and nested scopes. Inspector changes refresh on the next editor tick. `UiThemeScope.OnThemeChanged` fires on programmatic `SetTheme`, not Inspector validation. Moving a styled control or its ancestor between themed parents refreshes its effective style. Runtime ancestor notifications use non-serialized, inspector-hidden shared observers with no frame poller or global registry. Disabling a scope falls back to the next enabled scope. Independent nested scopes retain their own styling.
+- Auto Layout uses native layout min/preferred/flexible metadata for straight horizontal/vertical runs. Constrain the wrapping axis (width for horizontal wrapping, height for vertical wrapping) rather than fitting that axis from itself; a fitter may size the cross-axis. Wrapping uses preferred sizes and fixed gaps, without flex-fill across wrapped lines.
+- Run the package's editor and runtime regression tests in a clean Unity project. Test actual keyboard/controller, mouse, touch and the selected player target. See [Serialized asset upgrade notes](ASSET_UPGRADE.md).
 
-The pre-RC build intentionally focuses on the first complete authoring loop. Toggle, Progress Bar, Slider, Input Field, and Dropdown are included as the first expanded controls, while windows, dialogs, tabs, CSS import, Input System, Localization, and final sample polish remain deferred.
+This pre-RC intentionally focuses on themed native controls and authoring. Windows, dialogs, advanced scrolling/layout polish, CSS import and optional localization remain separate future work. No clean Unity import, target-platform or performance guarantee should be inferred from the source-only review.

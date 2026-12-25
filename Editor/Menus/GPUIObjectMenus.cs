@@ -55,6 +55,7 @@ namespace RedCorp.GPUI.Editor
             UiRectShape shape = go.AddComponent<UiRectShape>();
             UiButton button = go.AddComponent<UiButton>();
             button.targetGraphic = shape;
+            button.transition = Selectable.Transition.None;
             RectTransform rect = go.GetComponent<RectTransform>();
             rect.sizeDelta = new Vector2(180f, 48f);
 
@@ -175,7 +176,7 @@ namespace RedCorp.GPUI.Editor
             return null;
         }
 
-        private static Transform ResolveParent()
+        internal static Transform ResolveParent()
         {
             PrefabStage stage = PrefabStageUtility.GetCurrentPrefabStage();
             Transform selected = Selection.activeTransform;
@@ -225,6 +226,8 @@ namespace RedCorp.GPUI.Editor
 
             GameObject checkObject = CreateChild(go.transform, "Checkmark", new Vector2(24f, 24f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(12f, 0f));
             UiImage checkmark = checkObject.AddComponent<UiImage>();
+            checkmark.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Checkmark.psd");
+            checkmark.raycastTarget = false;
             GameObject labelObject = CreateChild(go.transform, "Label", Vector2.zero, new Vector2(0f, 0f), Vector2.one, new Vector2(28f, 0f));
             UiText label = labelObject.AddComponent<UiText>();
             label.text = "Toggle";

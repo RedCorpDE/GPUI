@@ -2,13 +2,16 @@
     <ui:VisualElement name="theme-studio-root" class="gpui-root">
         <uie:Toolbar name="theme-studio-toolbar" class="gpui-toolbar">
             <ui:Button name="refresh-button" text="Refresh" />
+            <ui:Button name="create-starter-button" text="Starter Kit" tooltip="Create or open the editable starter theme and gallery" />
             <ui:Button name="create-theme-button" text="Create Theme" />
             <ui:Button name="create-style-button" text="Create Style" />
             <ui:Button name="create-role-button" text="Create Role" />
-            <uie:ObjectField name="active-theme-field" label="Theme" allow-scene-objects="false" />
-            <uie:EnumField name="style-type-field" label="Style Type" />
-            <uie:ObjectField name="style-role-field" label="Role" allow-scene-objects="false" />
         </uie:Toolbar>
+        <ui:VisualElement name="theme-studio-context" class="gpui-context-row">
+            <uie:ObjectField name="active-theme-field" label="Theme" allow-scene-objects="false" />
+            <ui:EnumField name="style-type-field" label="Style Type" />
+            <uie:ObjectField name="style-role-field" label="Role" allow-scene-objects="false" />
+        </ui:VisualElement>
         <ui:VisualElement name="theme-studio-body" class="gpui-body">
             <ui:VisualElement name="theme-list-panel" class="gpui-panel gpui-sidebar">
                 <ui:Label text="Themes And Styles" class="gpui-title" />
@@ -26,7 +29,7 @@
                 </ui:VisualElement>
                 <ui:VisualElement name="spacing-token-edit-row" class="gpui-token-row">
                     <uie:ObjectField name="spacing-token-field" label="Spacing Token" allow-scene-objects="false" />
-                    <uie:FloatField name="spacing-token-value-field" label="Value" />
+                    <ui:FloatField name="spacing-token-value-field" label="Value" />
                     <ui:Button name="create-spacing-token-button" text="New" />
                     <ui:Button name="add-spacing-token-button" text="Set Spacing" />
                     <ui:Button name="remove-spacing-token-button" text="Remove" />
@@ -35,11 +38,13 @@
             </ui:VisualElement>
             <ui:VisualElement name="inspector-panel" class="gpui-panel gpui-inspector">
                 <ui:Label text="Inspector" class="gpui-title" />
-                <uie:InspectorElement name="inspector-host" />
+                <ui:ScrollView class="gpui-scroll">
+                    <uie:InspectorElement name="inspector-host" />
+                </ui:ScrollView>
             </ui:VisualElement>
             <ui:VisualElement name="preview-panel" class="gpui-panel gpui-preview">
-                <ui:Label text="Preview" class="gpui-title" />
-                <uie:EnumField name="preview-state-field" label="State" />
+                <ui:Label text="Style Preview" class="gpui-title" />
+                <ui:EnumField name="preview-state-field" label="State" />
                 <ui:VisualElement name="preview-surface" class="gpui-preview-surface">
                     <ui:Label name="preview-label" text="Select a theme or style" />
                 </ui:VisualElement>

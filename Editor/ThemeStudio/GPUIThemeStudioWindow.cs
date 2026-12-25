@@ -15,6 +15,7 @@ namespace RedCorp.GPUI.Editor
             "theme-studio-toolbar",
             "refresh-button",
             "create-theme-button",
+            "create-starter-button",
             "create-style-button",
             "create-role-button",
             "active-theme-field",
@@ -55,6 +56,8 @@ namespace RedCorp.GPUI.Editor
         private ScrollView validationScroll;
         private InspectorElement inspectorHost;
         private Label previewLabel;
+        private VisualElement previewSurface;
+        private UiBaseStyle previewStyle;
         private EnumField styleTypeField;
         private ObjectField styleRoleField;
         private ObjectField colorTokenField;
@@ -69,7 +72,58 @@ namespace RedCorp.GPUI.Editor
         {
             GPUIThemeStudioWindow window = GetWindow<GPUIThemeStudioWindow>();
             window.titleContent = new GUIContent("GPUI Theme Studio");
+            window.minSize = new Vector2(980f, 580f);
             window.Show();
+        }
+
+        public static void OpenTheme(UiTheme theme)
+        {
+            GPUIThemeStudioWindow window = GetWindow<GPUIThemeStudioWindow>();
+            window.activeTheme = theme;
+            window.titleContent = new GUIContent("GPUI Theme Studio");
+            window.minSize = new Vector2(980f, 580f);
+            window.Show();
+            if (window.themeList != null)
+                window.RefreshThemes();
+        }
+
+        private void OnEnable()
+        {
+            UiTheme.Validated += HandleThemeValidation;
+            UiBaseStyle.Validated += HandleStyleValidation;
+            Undo.undoRedoPerformed += HandleUndo;
+        }
+
+        private void OnDisable()
+        {
+            UiTheme.Validated -= HandleThemeValidation;
+            UiBaseStyle.Validated -= HandleStyleValidation;
+            Undo.undoRedoPerformed -= HandleUndo;
+        }
+
+        private void HandleThemeValidation(UiTheme theme)
+        {
+            if (theme == activeTheme)
+                RefreshPresentation();
+        }
+
+        private void HandleStyleValidation(UiBaseStyle style)
+        {
+            if (style != null && style.OwnerTheme == activeTheme)
+                RefreshPresentation();
+        }
+
+        private void HandleUndo()
+        {
+            RefreshPresentation();
+            GPUIEditorCompatibility.RefreshOpenSceneStyledElements();
+        }
+
+        private void RefreshPresentation()
+        {
+            RebuildTokenSummary();
+            RebuildValidation();
+            RefreshPreview();
         }
 
         public void CreateGUI()
@@ -91,6 +145,10 @@ namespace RedCorp.GPUI.Editor
 
         public static VisualTreeAsset LoadVisualTree()
         {
+            UnityEditor.PackageManager.PackageInfo package = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(GPUIThemeStudioWindow).Assembly);
+            if (package != null)
+                return AssetDatabase.LoadAssetAtPath<VisualTreeAsset>($"{package.assetPath}/Editor/ThemeStudio/GPUIThemeStudioWindow.uxml");
+
             string[] guids = AssetDatabase.FindAssets("GPUIThemeStudioWindow t:VisualTreeAsset");
             for (int i = 0; i < guids.Length; i++)
             {
@@ -104,6 +162,10 @@ namespace RedCorp.GPUI.Editor
 
         private static StyleSheet LoadStyleSheet()
         {
+            UnityEditor.PackageManager.PackageInfo package = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(GPUIThemeStudioWindow).Assembly);
+            if (package != null)
+                return AssetDatabase.LoadAssetAtPath<StyleSheet>($"{package.assetPath}/Editor/ThemeStudio/GPUIThemeStudioWindow.uss");
+
             string[] guids = AssetDatabase.FindAssets("GPUIThemeStudioWindow t:StyleSheet");
             for (int i = 0; i < guids.Length; i++)
             {
@@ -124,6 +186,7 @@ namespace RedCorp.GPUI.Editor
             validationScroll = rootVisualElement.Q<ScrollView>("validation-scroll");
             inspectorHost = rootVisualElement.Q<InspectorElement>("inspector-host");
             previewLabel = rootVisualElement.Q<Label>("preview-label");
+            previewSurface = rootVisualElement.Q<VisualElement>("preview-surface");
             styleTypeField = rootVisualElement.Q<EnumField>("style-type-field");
             styleRoleField = rootVisualElement.Q<ObjectField>("style-role-field");
             colorTokenField = rootVisualElement.Q<ObjectField>("color-token-field");
@@ -134,6 +197,7 @@ namespace RedCorp.GPUI.Editor
 
             Button refresh = rootVisualElement.Q<Button>("refresh-button");
             Button createTheme = rootVisualElement.Q<Button>("create-theme-button");
+            Button createStarter = rootVisualElement.Q<Button>("create-starter-button");
             Button createStyle = rootVisualElement.Q<Button>("create-style-button");
             Button createRole = rootVisualElement.Q<Button>("create-role-button");
             Button createColorToken = rootVisualElement.Q<Button>("create-color-token-button");
@@ -147,6 +211,8 @@ namespace RedCorp.GPUI.Editor
                 refresh.clicked += RefreshThemes;
             if (createTheme != null)
                 createTheme.clicked += CreateThemeAsset;
+            if (createStarter != null)
+                createStarter.clicked += GPUIStarterKit.CreateStarterKit;
             if (createStyle != null)
                 createStyle.clicked += CreateStyleAsset;
             if (createRole != null)
@@ -165,13 +231,31 @@ namespace RedCorp.GPUI.Editor
                 removeSpacingToken.clicked += RemoveSpacingToken;
 
             if (styleTypeField != null)
+            {
                 styleTypeField.Init(UiStyleAssetType.Panel);
-            if (styleRoleField != null)
-                styleRoleField.objectType = typeof(UiStyleRole);
+                styleTypeField.RegisterValueChangedCallback(_ => UpdateRoleFilter());
+            }
+            UpdateRoleFilter();
             if (colorTokenField != null)
+            {
                 colorTokenField.objectType = typeof(UiColorToken);
+                colorTokenField.RegisterValueChangedCallback(evt =>
+                {
+                    if (colorTokenValueField != null && activeTheme != null && evt.newValue is UiColorToken token &&
+                        activeTheme.TryResolve(token, out Color value))
+                        colorTokenValueField.SetValueWithoutNotify(value);
+                });
+            }
             if (spacingTokenField != null)
+            {
                 spacingTokenField.objectType = typeof(UiSpacingToken);
+                spacingTokenField.RegisterValueChangedCallback(evt =>
+                {
+                    if (spacingTokenValueField != null && activeTheme != null && evt.newValue is UiSpacingToken token &&
+                        activeTheme.TryResolve(token, out float value))
+                        spacingTokenValueField.SetValueWithoutNotify(value);
+                });
+            }
             if (previewStateField != null)
             {
                 previewStateField.Init(UiPreviewState.Normal);
@@ -184,6 +268,7 @@ namespace RedCorp.GPUI.Editor
                 activeThemeField.RegisterValueChangedCallback(evt =>
                 {
                     activeTheme = evt.newValue as UiTheme;
+                    previewStyle = null;
                     RebuildDetails();
                 });
             }
@@ -198,7 +283,8 @@ namespace RedCorp.GPUI.Editor
                     {
                         activeTheme = item as UiTheme;
                         if (activeThemeField != null)
-                            activeThemeField.value = activeTheme;
+                            activeThemeField.SetValueWithoutNotify(activeTheme);
+                        previewStyle = null;
                         RebuildDetails();
                         break;
                     }
@@ -218,6 +304,7 @@ namespace RedCorp.GPUI.Editor
                     foreach (object item in objects)
                     {
                         SelectInspectorTarget(item as Object);
+                        RefreshPreview();
                         break;
                     }
                 };
@@ -235,11 +322,12 @@ namespace RedCorp.GPUI.Editor
                     themes.Add(theme);
             }
 
+            themes.Sort((left, right) => string.Compare(left.DisplayName, right.DisplayName, System.StringComparison.OrdinalIgnoreCase));
             if (activeTheme == null && themes.Count > 0)
                 activeTheme = themes[0];
 
             if (activeThemeField != null)
-                activeThemeField.value = activeTheme;
+                activeThemeField.SetValueWithoutNotify(activeTheme);
             if (themeList != null)
             {
                 themeList.itemsSource = themes;
@@ -259,9 +347,11 @@ namespace RedCorp.GPUI.Editor
 
             RebuildTokenSummary();
             RebuildValidation();
-            SelectInspectorTarget(activeTheme);
-            if (previewLabel != null)
-                RefreshPreview();
+            if (activeTheme != null && previewStyle != null && previewStyle.OwnerTheme == activeTheme)
+                SelectInspectorTarget(previewStyle);
+            else
+                SelectInspectorTarget(activeTheme);
+            RefreshPreview();
         }
 
         private void RebuildTokenSummary()
@@ -287,6 +377,20 @@ namespace RedCorp.GPUI.Editor
                     GPUIThemeStudioAssetUtility.RemoveToken(activeTheme, entry.token);
                     RebuildDetailsAfterAssetMutation();
                 });
+                VisualElement swatch = new VisualElement();
+                swatch.style.width = 18f;
+                swatch.style.height = 18f;
+                swatch.style.marginRight = 6f;
+                swatch.style.backgroundColor = entry.value;
+                swatch.tooltip = "#" + ColorUtility.ToHtmlStringRGBA(entry.value);
+                row.Insert(0, swatch);
+                Button edit = new Button(() =>
+                {
+                    colorTokenField.value = entry.token;
+                    colorTokenValueField.value = entry.value;
+                }) { text = "Edit", tooltip = "Load this token into the color editor" };
+                edit.SetEnabled(entry.token != null);
+                row.Insert(row.childCount - 1, edit);
                 tokenScroll.Add(row);
             }
 
@@ -299,6 +403,13 @@ namespace RedCorp.GPUI.Editor
                     GPUIThemeStudioAssetUtility.RemoveToken(activeTheme, entry.token);
                     RebuildDetailsAfterAssetMutation();
                 });
+                Button edit = new Button(() =>
+                {
+                    spacingTokenField.value = entry.token;
+                    spacingTokenValueField.value = entry.value;
+                }) { text = "Edit", tooltip = "Load this token into the spacing editor" };
+                edit.SetEnabled(entry.token != null);
+                row.Insert(row.childCount - 1, edit);
                 tokenScroll.Add(row);
             }
         }
@@ -340,12 +451,24 @@ namespace RedCorp.GPUI.Editor
 
         private void SelectInspectorTarget(Object target)
         {
+            previewStyle = target as UiBaseStyle;
             if (inspectorHost == null)
                 return;
 
             inspectorHost.Clear();
             if (target != null)
                 inspectorHost.Bind(new SerializedObject(target));
+        }
+
+        private void UpdateRoleFilter()
+        {
+            if (styleRoleField == null)
+                return;
+
+            UiStyleAssetType type = styleTypeField != null ? (UiStyleAssetType)styleTypeField.value : UiStyleAssetType.Panel;
+            if (!GPUIThemeStudioAssetUtility.IsRoleCompatible(type, styleRoleField.value as UiStyleRole))
+                styleRoleField.SetValueWithoutNotify(null);
+            styleRoleField.objectType = GPUIThemeStudioAssetUtility.GetRoleType(type);
         }
 
         private void CreateThemeAsset()
@@ -406,14 +529,20 @@ namespace RedCorp.GPUI.Editor
             }
 
             string path = AssetDatabase.GetAssetPath(activeTheme);
+            if (!GPUIThemeStudioAssetUtility.IsProjectTheme(activeTheme))
+            {
+                EditorUtility.DisplayDialog("Create Style", "Create or select a project-owned theme under Assets before editing.", "OK");
+                return;
+            }
+
             UiStyleAssetType styleType = styleTypeField != null ? (UiStyleAssetType)styleTypeField.value : UiStyleAssetType.Panel;
             UiBaseStyle style = GPUIThemeStudioAssetUtility.CreateStyle(styleType);
             style.name = ObjectNames.NicifyVariableName(styleType.ToString()) + " Style";
             style.Role = styleRoleField != null ? styleRoleField.value as UiStyleRole : null;
-            if (!GPUIThemeStudioAssetUtility.IsRoleCompatible(styleType, style.Role))
+            if (style.Role == null || !GPUIThemeStudioAssetUtility.IsRoleCompatible(styleType, style.Role))
             {
                 Object.DestroyImmediate(style);
-                EditorUtility.DisplayDialog("Create Style", "The selected role type does not match the selected style type.", "OK");
+                EditorUtility.DisplayDialog("Create Style", "Select or create a matching role before creating the style.", "OK");
                 return;
             }
 
@@ -425,7 +554,7 @@ namespace RedCorp.GPUI.Editor
 
         private void SetColorToken()
         {
-            if (activeTheme == null || colorTokenField == null || colorTokenValueField == null)
+            if (!GPUIThemeStudioAssetUtility.IsProjectTheme(activeTheme) || colorTokenField == null || colorTokenValueField == null)
                 return;
 
             UiColorToken token = colorTokenField.value as UiColorToken;
@@ -438,7 +567,7 @@ namespace RedCorp.GPUI.Editor
 
         private void RemoveColorToken()
         {
-            if (activeTheme == null || colorTokenField == null)
+            if (!GPUIThemeStudioAssetUtility.IsProjectTheme(activeTheme) || colorTokenField == null)
                 return;
 
             UiColorToken token = colorTokenField.value as UiColorToken;
@@ -451,7 +580,7 @@ namespace RedCorp.GPUI.Editor
 
         private void SetSpacingToken()
         {
-            if (activeTheme == null || spacingTokenField == null || spacingTokenValueField == null)
+            if (!GPUIThemeStudioAssetUtility.IsProjectTheme(activeTheme) || spacingTokenField == null || spacingTokenValueField == null)
                 return;
 
             UiSpacingToken token = spacingTokenField.value as UiSpacingToken;
@@ -464,7 +593,7 @@ namespace RedCorp.GPUI.Editor
 
         private void RemoveSpacingToken()
         {
-            if (activeTheme == null || spacingTokenField == null)
+            if (!GPUIThemeStudioAssetUtility.IsProjectTheme(activeTheme) || spacingTokenField == null)
                 return;
 
             UiSpacingToken token = spacingTokenField.value as UiSpacingToken;
@@ -488,7 +617,14 @@ namespace RedCorp.GPUI.Editor
                 return;
 
             UiPreviewState state = previewStateField != null ? (UiPreviewState)previewStateField.value : UiPreviewState.Normal;
-            previewLabel.text = activeTheme != null ? $"{activeTheme.DisplayName} - {state}" : "Select a theme or style";
+            previewLabel.text = activeTheme != null ? $"{activeTheme.DisplayName} — {state}" : "Select a theme or style";
+            if (previewSurface == null)
+                return;
+
+            VisualElement previous = previewSurface.Q<VisualElement>("style-preview-card");
+            previous?.RemoveFromHierarchy();
+            if (activeTheme != null)
+                previewSurface.Add(GPUIThemePreview.Build(activeTheme, previewStyle, state));
         }
 
         private static void BuildFallbackUi(VisualElement root)
@@ -501,8 +637,39 @@ namespace RedCorp.GPUI.Editor
 
     public static class GPUIThemeStudioAssetUtility
     {
+        public static System.Type GetRoleType(UiStyleAssetType type)
+        {
+            switch (type)
+            {
+                case UiStyleAssetType.Text: return typeof(TextStyleRole);
+                case UiStyleAssetType.Image: return typeof(ImageStyleRole);
+                case UiStyleAssetType.Button: return typeof(ButtonStyleRole);
+                case UiStyleAssetType.AutoLayout: return typeof(AutoLayoutStyleRole);
+                case UiStyleAssetType.Toggle: return typeof(ToggleStyleRole);
+                case UiStyleAssetType.ProgressBar: return typeof(ProgressBarStyleRole);
+                case UiStyleAssetType.Slider: return typeof(SliderStyleRole);
+                case UiStyleAssetType.InputField: return typeof(InputFieldStyleRole);
+                case UiStyleAssetType.Dropdown: return typeof(DropdownStyleRole);
+                default: return typeof(PanelStyleRole);
+            }
+        }
+
+        public static bool IsProjectTheme(UiTheme theme)
+        {
+            return theme != null && AssetDatabase.GetAssetPath(theme).StartsWith("Assets/", System.StringComparison.Ordinal);
+        }
+
+        private static string NewAssetPath(string assetPath)
+        {
+            if (string.IsNullOrEmpty(assetPath) || !assetPath.StartsWith("Assets/", System.StringComparison.Ordinal) ||
+                !assetPath.EndsWith(".asset", System.StringComparison.OrdinalIgnoreCase))
+                throw new System.ArgumentException("Choose a project-owned Assets/*.asset path.", nameof(assetPath));
+
+            return AssetDatabase.GenerateUniqueAssetPath(assetPath);
+        }
         public static UiTheme CreateTheme(string assetPath)
         {
+            assetPath = NewAssetPath(assetPath);
             UiTheme theme = ScriptableObject.CreateInstance<UiTheme>();
             theme.name = System.IO.Path.GetFileNameWithoutExtension(assetPath);
             AssetDatabase.CreateAsset(theme, assetPath);
@@ -513,6 +680,7 @@ namespace RedCorp.GPUI.Editor
         public static TToken CreateToken<TToken>(string assetPath)
             where TToken : UiToken
         {
+            assetPath = NewAssetPath(assetPath);
             TToken token = ScriptableObject.CreateInstance<TToken>();
             token.name = System.IO.Path.GetFileNameWithoutExtension(assetPath);
             AssetDatabase.CreateAsset(token, assetPath);
@@ -522,6 +690,7 @@ namespace RedCorp.GPUI.Editor
 
         public static UiStyleRole CreateRole(UiStyleAssetType styleType, string assetPath)
         {
+            assetPath = NewAssetPath(assetPath);
             UiStyleRole role;
             switch (styleType)
             {
@@ -568,8 +737,23 @@ namespace RedCorp.GPUI.Editor
             if (theme == null || style == null || string.IsNullOrEmpty(assetPath))
                 return;
 
-            SetThemeStyle(theme, style);
+            if (AssetDatabase.GetAssetPath(theme) != assetPath ||
+                !assetPath.StartsWith("Assets/", System.StringComparison.Ordinal) || AssetDatabase.Contains(style))
+                throw new System.InvalidOperationException("Styles must be new objects stored in their project-owned theme asset.");
+
             AssetDatabase.AddObjectToAsset(style, assetPath);
+            Undo.RecordObject(theme, "Add GPUI Style");
+            Undo.RecordObject(style, "Assign GPUI Style");
+            foreach (UiBaseStyle previous in theme.Styles)
+            {
+                if (previous != null && previous.Role == style.Role && previous.GetType() == style.GetType())
+                {
+                    Undo.RecordObject(previous, "Replace GPUI Style");
+                    EditorUtility.SetDirty(previous);
+                }
+            }
+
+            SetThemeStyle(theme, style);
             GPUIEditorCompatibility.MarkDirty(theme);
             GPUIEditorCompatibility.MarkDirty(style);
         }
@@ -632,27 +816,30 @@ namespace RedCorp.GPUI.Editor
 
         public static void SetToken(UiTheme theme, UiColorToken token, Color value)
         {
-            if (theme == null || token == null)
+            if (!IsProjectTheme(theme) || token == null)
                 return;
 
+            Undo.RecordObject(theme, "Set GPUI Token");
             theme.SetToken(token, value);
             GPUIEditorCompatibility.MarkDirty(theme);
         }
 
         public static void SetToken(UiTheme theme, UiSpacingToken token, float value)
         {
-            if (theme == null || token == null)
+            if (!IsProjectTheme(theme) || token == null)
                 return;
 
+            Undo.RecordObject(theme, "Set GPUI Token");
             theme.SetToken(token, value);
             GPUIEditorCompatibility.MarkDirty(theme);
         }
 
         public static bool RemoveToken(UiTheme theme, UiColorToken token)
         {
-            if (theme == null || token == null)
+            if (!IsProjectTheme(theme) || token == null)
                 return false;
 
+            Undo.RecordObject(theme, "Remove GPUI Token");
             bool removed = theme.RemoveToken(token);
             if (removed)
                 GPUIEditorCompatibility.MarkDirty(theme);
@@ -661,9 +848,10 @@ namespace RedCorp.GPUI.Editor
 
         public static bool RemoveToken(UiTheme theme, UiSpacingToken token)
         {
-            if (theme == null || token == null)
+            if (!IsProjectTheme(theme) || token == null)
                 return false;
 
+            Undo.RecordObject(theme, "Remove GPUI Token");
             bool removed = theme.RemoveToken(token);
             if (removed)
                 GPUIEditorCompatibility.MarkDirty(theme);

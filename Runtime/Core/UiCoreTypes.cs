@@ -83,28 +83,4 @@ namespace RedCorp.GPUI.Runtime
     {
     }
 
-    public sealed class UiFrameworkProjectSettings : ScriptableObject
-    {
-        [SerializeField] private UiTheme defaultTheme;
-        [SerializeField] private UiTheme editorPreviewTheme;
-        [SerializeField] private UiValidationLogLevel validationLogLevel = UiValidationLogLevel.Warning;
-
-        public UiTheme DefaultTheme
-        {
-            get => defaultTheme;
-            set => defaultTheme = value;
-        }
-
-        public UiTheme EditorPreviewTheme
-        {
-            get => editorPreviewTheme;
-            set => editorPreviewTheme = value;
-        }
-
-        public UiValidationLogLevel ValidationLogLevel
-        {
-            get => validationLogLevel;
-            set => validationLogLevel = value;
-        }
-    }
 }
