@@ -84,7 +84,15 @@ namespace RedCorp.GPUI.Tests.Editor
             string folder = AssetDatabase.GenerateUniqueAssetPath("Assets/GPUIStarterKitTest");
             try
             {
+                Scene activeBefore = SceneManager.GetActiveScene();
+                int sceneCountBefore = SceneManager.sceneCount;
+                int rootCountBefore = activeBefore.rootCount;
+                bool dirtyBefore = activeBefore.isDirty;
                 GPUIStarterKitAssets first = GPUIStarterKit.GetOrCreate(folder);
+                Assert.AreEqual(activeBefore, SceneManager.GetActiveScene());
+                Assert.AreEqual(sceneCountBefore, SceneManager.sceneCount);
+                Assert.AreEqual(rootCountBefore, activeBefore.rootCount);
+                Assert.AreEqual(dirtyBefore, activeBefore.isDirty);
                 Assert.NotNull(first.Light);
                 Assert.NotNull(first.Dark);
                 Assert.NotNull(first.Gallery);

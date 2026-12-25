@@ -53,9 +53,12 @@ namespace RedCorp.GPUI.Editor
 #else
             messages.Add("No recognized UI input backend is enabled. Review Active Input Handling in Project Settings.");
 #endif
-            messages.Add(GPUIEditorCompatibility.FindEventSystem() != null
-                ? "An EventSystem exists in the loaded scenes."
-                : "No EventSystem in loaded scenes. Creating a scene control will add one when a supported input backend is available.");
+            UnityEngine.EventSystems.EventSystem eventSystem = GPUIEditorCompatibility.FindEventSystem();
+            messages.Add(eventSystem == null
+                ? "No EventSystem in loaded scenes. Creating a scene control will add one when a supported input backend is available."
+                : eventSystem.isActiveAndEnabled
+                    ? "An enabled EventSystem exists in the loaded scenes."
+                    : "An existing EventSystem is disabled or inactive. Enable/configure it explicitly; GPUI will not create a duplicate.");
             messages.Add("Use Create Starter Kit and Starter Gallery to verify import, rendered appearance and actual keyboard/pointer behavior. Diagnostics are not a player-build or accessibility certification.");
             return messages;
         }

@@ -478,7 +478,7 @@ namespace RedCorp.GPUI.Editor
                 return;
 
             activeTheme = GPUIThemeStudioAssetUtility.CreateTheme(path);
-            AssetDatabase.SaveAssets();
+            AssetDatabase.SaveAssetIfDirty(activeTheme);
             RefreshThemes();
         }
 
@@ -491,7 +491,7 @@ namespace RedCorp.GPUI.Editor
             UiColorToken token = GPUIThemeStudioAssetUtility.CreateToken<UiColorToken>(path);
             if (colorTokenField != null)
                 colorTokenField.value = token;
-            AssetDatabase.SaveAssets();
+            AssetDatabase.SaveAssetIfDirty(token);
         }
 
         private void CreateSpacingTokenAsset()
@@ -503,7 +503,7 @@ namespace RedCorp.GPUI.Editor
             UiSpacingToken token = GPUIThemeStudioAssetUtility.CreateToken<UiSpacingToken>(path);
             if (spacingTokenField != null)
                 spacingTokenField.value = token;
-            AssetDatabase.SaveAssets();
+            AssetDatabase.SaveAssetIfDirty(token);
         }
 
         private void CreateRoleAsset()
@@ -517,7 +517,7 @@ namespace RedCorp.GPUI.Editor
             UiStyleRole role = GPUIThemeStudioAssetUtility.CreateRole(styleType, path);
             if (styleRoleField != null)
                 styleRoleField.value = role;
-            AssetDatabase.SaveAssets();
+            AssetDatabase.SaveAssetIfDirty(role);
         }
 
         private void CreateStyleAsset()
@@ -547,7 +547,7 @@ namespace RedCorp.GPUI.Editor
             }
 
             GPUIThemeStudioAssetUtility.AddOrReplaceStyleInTheme(activeTheme, style, path);
-            AssetDatabase.SaveAssets();
+            AssetDatabase.SaveAssetIfDirty(activeTheme);
             GPUIEditorCompatibility.RefreshOpenSceneStyledElements();
             RebuildDetails();
         }
@@ -606,7 +606,8 @@ namespace RedCorp.GPUI.Editor
 
         private void RebuildDetailsAfterAssetMutation()
         {
-            AssetDatabase.SaveAssets();
+            if (activeTheme != null)
+                AssetDatabase.SaveAssetIfDirty(activeTheme);
             GPUIEditorCompatibility.RefreshOpenSceneStyledElements();
             RebuildDetails();
         }

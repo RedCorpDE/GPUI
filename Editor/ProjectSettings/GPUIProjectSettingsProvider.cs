@@ -40,14 +40,22 @@ namespace RedCorp.GPUI.Editor
                 label = "RedCorp GPUI",
                 guiHandler = _ =>
                 {
-                    UiFrameworkProjectSettings settings;
-                    try
+                    UiFrameworkProjectSettings settings = AssetDatabase.LoadAssetAtPath<UiFrameworkProjectSettings>(SettingsPath);
+                    if (settings == null)
                     {
-                        settings = GetOrCreateSettings();
-                    }
-                    catch (InvalidOperationException exception)
-                    {
-                        EditorGUILayout.HelpBox(exception.Message, MessageType.Error);
+                        EditorGUILayout.HelpBox("No GPUI project settings asset is configured. Scene Theme Scopes continue to work without one.", MessageType.Info);
+                        if (GUILayout.Button("Create GPUI project settings"))
+                        {
+                            try
+                            {
+                                settings = GetOrCreateSettings();
+                                UiThemeLookup.ProjectSettingsOverride = settings;
+                            }
+                            catch (InvalidOperationException exception)
+                            {
+                                EditorUtility.DisplayDialog("GPUI Project Settings", exception.Message, "OK");
+                            }
+                        }
                         return;
                     }
 
@@ -90,7 +98,7 @@ namespace RedCorp.GPUI.Editor
 
             settings = ScriptableObject.CreateInstance<UiFrameworkProjectSettings>();
             AssetDatabase.CreateAsset(settings, assetPath);
-            AssetDatabase.SaveAssets();
+            AssetDatabase.SaveAssetIfDirty(settings);
             return settings;
         }
 
@@ -116,7 +124,7 @@ namespace RedCorp.GPUI.Editor
                 assets.Add(settings);
             PlayerSettings.SetPreloadedAssets(assets.ToArray());
             EditorUtility.SetDirty(settings);
-            AssetDatabase.SaveAssets();
+            AssetDatabase.SaveAssetIfDirty(settings);
         }
     }
 }

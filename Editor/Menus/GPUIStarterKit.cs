@@ -7,6 +7,7 @@ using UnityEditor.Events;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
@@ -88,11 +89,15 @@ namespace RedCorp.GPUI.Editor
                 throw new InvalidOperationException($"'{folder}' already exists but does not contain a complete GPUI kit. No files were changed. Back up or move that folder before generating a new kit.");
             }
 
+            if (PrefabStageUtility.GetCurrentPrefabStage() != null)
+                throw new InvalidOperationException("Create a new GPUI starter kit from a regular scene, not while editing an unrelated prefab. Existing kits can still be reused in Prefab Stage.");
+
             try
             {
                 GPUIPrefabTemplateUtility.EnsureFolder(folder);
                 GPUIStarterKitAssets kit = Build(folder);
-                AssetDatabase.SaveAssets();
+                AssetDatabase.SaveAssetIfDirty(kit.Light);
+                AssetDatabase.SaveAssetIfDirty(kit.Dark);
                 return kit;
             }
             catch
@@ -116,7 +121,7 @@ namespace RedCorp.GPUI.Editor
 
             UiTheme light = BuildTheme($"{folder}/{LightFile}", false, palette, roles);
             UiTheme dark = BuildTheme($"{folder}/{DarkFile}", true, palette, roles);
-            GameObject gallery = BuildGallery(light, dark, palette, roles, $"{folder}/{GalleryFile}");
+            GameObject gallery = BuildGalleryInTemporaryScene(light, dark, palette, roles, $"{folder}/{GalleryFile}");
             if (gallery == null)
                 throw new InvalidOperationException("Could not save the GPUI gallery prefab.");
 
@@ -127,7 +132,7 @@ namespace RedCorp.GPUI.Editor
         {
             UiTheme theme = GPUIThemeStudioAssetUtility.CreateTheme(path);
             theme.SetToken(palette.Surface, dark ? new Color32(23, 31, 45, 255) : new Color32(243, 246, 251, 255));
-            theme.SetToken(palette.Field, dark ? new Color32(43, 55, 74, 255) : Color.white);
+            theme.SetToken(palette.Field, dark ? (Color)new Color32(43, 55, 74, 255) : Color.white);
             theme.SetToken(palette.Text, dark ? new Color32(246, 249, 253, 255) : new Color32(26, 34, 48, 255));
             theme.SetToken(palette.Muted, dark ? new Color32(183, 197, 216, 255) : new Color32(64, 81, 103, 255));
             theme.SetToken(palette.Accent, dark ? new Color32(43, 94, 172, 255) : new Color32(25, 77, 156, 255));
@@ -236,6 +241,31 @@ namespace RedCorp.GPUI.Editor
         {
             theme.TryResolve(token, out Color value);
             return new UiColorReference { useToken = true, token = token, value = value };
+        }
+
+        private static GameObject BuildGalleryInTemporaryScene(UiTheme light, UiTheme dark, Palette palette,
+            Dictionary<UiStyleAssetType, UiStyleRole> roles, string path)
+        {
+            // Asset generation must not add transient controls to the user's active
+            // scene, change its EventSystem, or save over it.
+            Scene previous = SceneManager.GetActiveScene();
+            Object previousSelection = Selection.activeObject;
+            Scene temporary = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            try
+            {
+                if (!SceneManager.SetActiveScene(temporary))
+                    throw new InvalidOperationException("Could not activate the temporary gallery scene.");
+
+                return BuildGallery(light, dark, palette, roles, path);
+            }
+            finally
+            {
+                if (previous.IsValid() && previous.isLoaded)
+                    SceneManager.SetActiveScene(previous);
+
+                EditorSceneManager.CloseScene(temporary, true);
+                Selection.activeObject = previousSelection;
+            }
         }
 
         private static GameObject BuildGallery(UiTheme light, UiTheme dark, Palette palette, Dictionary<UiStyleAssetType, UiStyleRole> roles, string path)

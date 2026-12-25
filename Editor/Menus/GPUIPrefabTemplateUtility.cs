@@ -29,7 +29,6 @@ namespace RedCorp.GPUI.Editor
         public static void CreatePackageSamplePrefabs()
         {
             CreateTemplatePrefabs(GeneratedTemplateFolder);
-            AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
         }
 
