@@ -5,17 +5,45 @@ using UnityEngine.UI;
 namespace RedCorp.GPUI.Runtime
 {
     [ExecuteAlways]
+    [RequireComponent(typeof(LayoutElement))]
     public sealed class UiShadow : MaskableGraphic
     {
         [SerializeField] private UiShadowDefinition definition = UiShadowDefinition.None;
         [SerializeField] private Vector4 cornerRadius;
         [SerializeField, Range(1, 48)] private int segments = 8;
+        private readonly List<Vector2> outlineBuffer = new List<Vector2>();
+
+        protected override void OnEnable()
+        {
+            base.OnEnable();
+            EnsureDecorativeLayout();
+        }
+
+        internal void EnsureDecorativeLayout()
+        {
+            raycastTarget = false;
+            LayoutElement element = GetComponent<LayoutElement>();
+            if (element == null)
+            {
+#if UNITY_EDITOR
+                if (!Application.IsPlaying(gameObject))
+                    element = UnityEditor.Undo.AddComponent<LayoutElement>(gameObject);
+                else
+#endif
+                    element = gameObject.AddComponent<LayoutElement>();
+            }
+
+            element.ignoreLayout = true;
+        }
+
+        private static float FiniteNonNegative(float value) =>
+            float.IsNaN(value) || float.IsInfinity(value) ? 0f : Mathf.Max(0f, value);
 
         public void Apply(UiShadowDefinition shadowDefinition, Vector4 radius, int segmentCount)
         {
             definition = shadowDefinition;
             cornerRadius = radius;
-            segments = Mathf.Max(1, segmentCount);
+            segments = Mathf.Clamp(segmentCount, 1, 48);
             color = shadowDefinition.color;
             rectTransform.anchoredPosition = shadowDefinition.offset;
             SetVerticesDirty();
@@ -34,7 +62,10 @@ namespace RedCorp.GPUI.Runtime
         {
             vh.Clear();
             Rect rect = GetPixelAdjustedRect();
-            float spread = definition.spread + definition.softness;
+            if (rect.width <= 0f || rect.height <= 0f)
+                return;
+
+            float spread = FiniteNonNegative(FiniteNonNegative(definition.spread) + FiniteNonNegative(definition.softness));
             rect.xMin -= spread;
             rect.yMin -= spread;
             rect.xMax += spread;
@@ -44,7 +75,8 @@ namespace RedCorp.GPUI.Runtime
             edgeColor.a = 0f;
 
             vh.AddVert(rect.center, centerColor, Vector2.one * 0.5f);
-            List<Vector2> points = BuildShadowPoints(rect, UiCornerRadii.FromVector(cornerRadius).Offset(spread), segments);
+            List<Vector2> points = BuildShadowPoints(rect, UiCornerRadii.FromVector(cornerRadius).Offset(spread),
+                Mathf.Clamp(segments, 1, 48), outlineBuffer);
 
             for (int i = 0; i < points.Count; i++)
                 vh.AddVert(points[i], edgeColor, Vector2.zero);
@@ -56,9 +88,9 @@ namespace RedCorp.GPUI.Runtime
             }
         }
 
-        private static List<Vector2> BuildShadowPoints(Rect rect, UiCornerRadii radii, int segmentCount)
+        private static List<Vector2> BuildShadowPoints(Rect rect, UiCornerRadii radii, int segmentCount, List<Vector2> points)
         {
-            List<Vector2> points = new List<Vector2>(segmentCount * 4 + 4);
+            points.Clear();
             radii = radii.ScaledToFit(rect);
             AddShadowCorner(points, new Vector2(rect.xMin + radii.bottomLeft, rect.yMin + radii.bottomLeft), radii.bottomLeft, 270f, 180f, segmentCount, new Vector2(rect.xMin, rect.yMin));
             AddShadowCorner(points, new Vector2(rect.xMin + radii.topLeft, rect.yMax - radii.topLeft), radii.topLeft, 180f, 90f, segmentCount, new Vector2(rect.xMin, rect.yMax));

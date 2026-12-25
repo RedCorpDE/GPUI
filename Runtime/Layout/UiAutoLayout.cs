@@ -23,6 +23,7 @@ namespace RedCorp.GPUI.Runtime
         private static readonly Func<ILayoutElement, float> PreferredHeight = element => element.preferredHeight;
 
         private readonly List<LayoutLine> lines = new List<LayoutLine>();
+        private readonly List<MainAllocation> allocations = new List<MainAllocation>();
 
         public UiAutoLayoutStyleData LocalStyle => localStyle ?? (localStyle = new UiAutoLayoutStyleData());
         public float Gap => gap;
@@ -116,6 +117,9 @@ namespace RedCorp.GPUI.Runtime
             float min = 0f;
             float preferred = 0f;
             float flexible = 0f;
+#if UNITY_6000_6_OR_NEWER
+            float max = axis == main && !Wrap && rectChildren.Count > 0 ? 0f : float.PositiveInfinity;
+#endif
             if (axis == main)
             {
                 for (int i = 0; i < rectChildren.Count; i++)
@@ -131,12 +135,24 @@ namespace RedCorp.GPUI.Runtime
                     // may constrain it down to the largest child's minimum size.
                     preferred += childPreferred + (i > 0 ? gap : 0f);
                     if (!Wrap)
+                    {
                         flexible += ChildFlex(rectChildren[i], axis);
+#if UNITY_6000_6_OR_NEWER
+                        max += ChildMax(rectChildren[i], axis) + (i > 0 ? gap : 0f);
+#endif
+                    }
                 }
             }
             else
             {
                 BuildLines(main);
+#if UNITY_6000_6_OR_NEWER
+                if (!Wrap)
+                {
+                    for (int i = 0; i < rectChildren.Count; i++)
+                        max = Mathf.Min(max, ChildMax(rectChildren[i], axis));
+                }
+#endif
                 for (int i = 0; i < lines.Count; i++)
                 {
                     LayoutLine line = lines[i];
@@ -148,7 +164,15 @@ namespace RedCorp.GPUI.Runtime
             }
 
             float axisPadding = axis == 0 ? padding.horizontal : padding.vertical;
+#if UNITY_6000_6_OR_NEWER
+            // uGUI 2.6+ replaced the old overload and added maximum dimensions.
+            // A conflicting child minimum must not be reduced below its minimum.
+            max = Mathf.Max(min, max);
+            SetLayoutInputForAxis(min + axisPadding, max + axisPadding,
+                Mathf.Clamp(preferred, min, max) + axisPadding, flexible, axis);
+#else
             SetLayoutInputForAxis(min + axisPadding, Mathf.Max(min, preferred) + axisPadding, flexible, axis);
+#endif
         }
 
         private float ChildSize(RectTransform child, int axis, bool preferred)
@@ -163,19 +187,38 @@ namespace RedCorp.GPUI.Runtime
             float min = LayoutUtility.GetLayoutProperty(child, axis == 0 ? MinWidth : MinHeight, -1f);
             float request = LayoutUtility.GetLayoutProperty(child, axis == 0 ? PreferredWidth : PreferredHeight, -1f);
 
+            float max = ChildMax(child, axis);
             if (min < 0f && request < 0f)
-                return actual;
+                return Mathf.Min(actual, max);
 
             // A provider with preferred size but no explicit minimum follows
             // uGUI's zero minimum convention, not the pre-layout Rect size.
             min = Mathf.Max(0f, min);
-            return preferred ? Mathf.Max(min, request) : min;
+            return preferred ? Mathf.Clamp(request, min, Mathf.Max(min, max)) : min;
+        }
+
+        private float ChildMax(RectTransform child, int axis)
+        {
+            bool control = axis == 0 ? controlChildWidth : controlChildHeight;
+            if (!control)
+                return Mathf.Max(0f, child.rect.size[axis]);
+
+#if UNITY_6000_6_OR_NEWER
+            float min = Mathf.Max(0f, LayoutUtility.GetLayoutProperty(child, axis == 0 ? MinWidth : MinHeight, -1f));
+            return Mathf.Max(min, LayoutUtility.GetMaxSize(child, axis));
+#else
+            return float.PositiveInfinity;
+#endif
         }
 
         private float ChildFlex(RectTransform child, int axis)
         {
             bool control = axis == 0 ? controlChildWidth : controlChildHeight;
-            return control ? Mathf.Max(0f, LayoutUtility.GetFlexibleSize(child, axis)) : 0f;
+            if (!control)
+                return 0f;
+
+            float flexible = LayoutUtility.GetFlexibleSize(child, axis);
+            return float.IsNaN(flexible) || float.IsInfinity(flexible) ? 0f : Mathf.Max(0f, flexible);
         }
 
         private void BuildLines(int main)
@@ -207,7 +250,6 @@ namespace RedCorp.GPUI.Runtime
                 line.count++;
                 line.mainPreferred += size;
                 line.mainMin += ChildSize(child, main, false);
-                line.mainFlexible += ChildFlex(child, main);
                 line.crossPreferred = Mathf.Max(line.crossPreferred, ChildSize(child, cross, true));
                 line.crossMin = Mathf.Max(line.crossMin, ChildSize(child, cross, false));
                 line.crossFlexible = Mathf.Max(line.crossFlexible, ChildFlex(child, cross));
@@ -241,25 +283,21 @@ namespace RedCorp.GPUI.Runtime
                 if (availableMain >= line.mainPreferred)
                     sizeFactor = 1f;
 
-                float lineMain = Mathf.Lerp(line.mainMin, line.mainPreferred, sizeFactor);
-                float flexPerUnit = !Wrap && line.mainFlexible > 0f
-                    ? Mathf.Max(0f, availableMain - lineMain) / line.mainFlexible
-                    : 0f;
-                lineMain += flexPerUnit * line.mainFlexible;
+                float lineMain = AllocateMainSizes(line, main, sizeFactor, availableMain);
                 float mainPosition = GetStartOffset(main, lineMain);
                 float lineCross = CrossLineSize(line, availableCross);
                 for (int i = line.start; i < line.start + line.count; i++)
                 {
                     RectTransform child = rectChildren[i];
-                    float mainSize = Mathf.Lerp(ChildSize(child, main, false), ChildSize(child, main, true), sizeFactor)
-                        + ChildFlex(child, main) * flexPerUnit;
+                    float mainSize = allocations[i - line.start].size;
                     float crossSize = ChildSize(child, cross, true);
                     if (!Wrap)
                     {
                         if (ChildFlex(child, cross) > 0f)
                             crossSize = Mathf.Max(crossSize, availableCross);
 
-                        crossSize = Mathf.Max(ChildSize(child, cross, false), Mathf.Min(crossSize, availableCross));
+                        crossSize = Mathf.Max(ChildSize(child, cross, false),
+                            Mathf.Min(crossSize, Mathf.Min(availableCross, ChildMax(child, cross))));
                     }
                     float position = axis == main
                         ? mainPosition
@@ -278,6 +316,69 @@ namespace RedCorp.GPUI.Runtime
             }
         }
 
+        private float AllocateMainSizes(LayoutLine line, int axis, float sizeFactor, float available)
+        {
+            allocations.Clear();
+            float baseTotal = Mathf.Max(0, line.count - 1) * gap;
+            double totalFlex = 0d;
+            for (int i = line.start; i < line.start + line.count; i++)
+            {
+                RectTransform child = rectChildren[i];
+                float size = Mathf.Lerp(ChildSize(child, axis, false), ChildSize(child, axis, true), sizeFactor);
+                float maximum = Mathf.Max(size, ChildMax(child, axis));
+                float flex = Wrap ? 0f : ChildFlex(child, axis);
+                allocations.Add(new MainAllocation { size = size, maximum = maximum, flex = flex });
+                baseTotal += size;
+                totalFlex += flex;
+            }
+
+            // Water-fill only genuinely flexible children. Once a child reaches
+            // its native maximum, its unused share is redistributed to the rest.
+            // The reusable allocation list avoids extra per-layout child arrays.
+            double surplus = Mathf.Max(0f, available - baseTotal);
+            while (surplus > 0d && totalFlex > 0d)
+            {
+                double unit = surplus / totalFlex;
+                bool capped = false;
+                for (int i = 0; i < allocations.Count; i++)
+                {
+                    MainAllocation entry = allocations[i];
+                    if (entry.flex <= 0f)
+                        continue;
+
+                    float room = Mathf.Max(0f, entry.maximum - entry.size);
+                    if (room >= entry.flex * unit)
+                        continue;
+
+                    entry.size += room;
+                    surplus = Math.Max(0d, surplus - room);
+                    totalFlex = Math.Max(0d, totalFlex - entry.flex);
+                    entry.flex = 0f;
+                    allocations[i] = entry;
+                    capped = true;
+                }
+
+                if (capped)
+                    continue;
+
+                for (int i = 0; i < allocations.Count; i++)
+                {
+                    MainAllocation entry = allocations[i];
+                    if (entry.flex > 0f)
+                        entry.size = (float)Math.Min(entry.maximum, entry.size + entry.flex * unit);
+                    allocations[i] = entry;
+                }
+
+                break;
+            }
+
+            float total = Mathf.Max(0, line.count - 1) * gap;
+            for (int i = 0; i < allocations.Count; i++)
+                total += allocations[i].size;
+
+            return total;
+        }
+
         private float CrossLineSize(LayoutLine line, float available)
         {
             if (Wrap)
@@ -287,13 +388,19 @@ namespace RedCorp.GPUI.Runtime
             return Mathf.Max(line.crossMin, Mathf.Min(preferred, available));
         }
 
+        private struct MainAllocation
+        {
+            public float size;
+            public float maximum;
+            public float flex;
+        }
+
         private struct LayoutLine
         {
             public int start;
             public int count;
             public float mainMin;
             public float mainPreferred;
-            public float mainFlexible;
             public float crossMin;
             public float crossPreferred;
             public float crossFlexible;

@@ -15,6 +15,9 @@ namespace RedCorp.GPUI.Runtime
         [SerializeField] private UiRectShape handleShape;
         private UiTheme activeTheme;
         private UiSliderStyleData effectiveStyle;
+        private SelectionState lastSelectionState = SelectionState.Normal;
+        private RectTransform scaledHandle;
+        private Vector3 authoredHandleScale;
 
         public UiSliderStyleData LocalStyle => localStyle ?? (localStyle = new UiSliderStyleData());
 
@@ -23,6 +26,23 @@ namespace RedCorp.GPUI.Runtime
             base.OnEnable();
             RefreshThemeScope();
             RefreshStyle();
+        }
+
+        protected override void OnDisable()
+        {
+            base.OnDisable();
+            RestoreHandleScale();
+        }
+
+        private void RestoreHandleScale()
+        {
+            if (scaledHandle != null)
+            {
+                UiTweenRunner.CancelScale(scaledHandle);
+                scaledHandle.localScale = authoredHandleScale;
+            }
+
+            scaledHandle = null;
         }
 
         protected override void OnTransformParentChanged()
@@ -51,12 +71,21 @@ namespace RedCorp.GPUI.Runtime
                 : null;
             effectiveStyle = style != null ? style.Data : LocalStyle;
             ApplySliderStyle(effectiveStyle, activeTheme);
+            ApplyHandleState(lastSelectionState, true);
         }
 
         protected override void DoStateTransition(SelectionState state, bool instant)
         {
             base.DoStateTransition(state, instant);
+            lastSelectionState = state;
             ApplyHandleState(state, instant);
+        }
+
+        protected override void InstantClearState()
+        {
+            base.InstantClearState();
+            lastSelectionState = SelectionState.Normal;
+            ApplyHandleState(lastSelectionState, true);
         }
 
         private void ApplySliderStyle(UiSliderStyleData style, UiTheme theme)
@@ -74,12 +103,21 @@ namespace RedCorp.GPUI.Runtime
 
         private void ApplyHandleState(SelectionState state, bool instant)
         {
-            if (effectiveStyle == null || handleRect == null)
+            if (effectiveStyle == null || handleRect == null || !Application.IsPlaying(gameObject))
                 return;
 
-            float scale = state == SelectionState.Pressed ? Mathf.Max(0.01f, effectiveStyle.handlePressedScale) : 1f;
-            Vector3 targetScale = Vector3.one * scale;
-            if (instant || !Application.IsPlaying(gameObject) || effectiveStyle.transitionDuration <= 0f)
+            if (scaledHandle != handleRect)
+            {
+                RestoreHandleScale();
+                scaledHandle = handleRect;
+                authoredHandleScale = scaledHandle.localScale;
+            }
+
+            float scale = state == SelectionState.Pressed ? effectiveStyle.handlePressedScale : 1f;
+            if (scale <= 0f || float.IsNaN(scale) || float.IsInfinity(scale))
+                scale = 1f;
+            Vector3 targetScale = authoredHandleScale * Mathf.Max(0.01f, scale);
+            if (instant || effectiveStyle.transitionDuration <= 0f)
             {
                 UiTweenRunner.CancelScale(handleRect);
                 handleRect.localScale = targetScale;

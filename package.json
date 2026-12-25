@@ -1,12 +1,12 @@
 {
   "name": "com.redcorp.gpui",
   "displayName": "Red Corp's Modular General Purpose UI Framework",
-  "version": "1.0.0-pre.1",
-  "unity": "6000.3",
+  "version": "1.0.0-rc.1",
+  "unity": "6000.5",
   "description": "Designer-friendly, themeable uGUI framework with design tokens, procedural shapes, reusable styles, and first-pass authoring tools.",
   "type": "tool",
   "dependencies": {
-    "com.unity.ugui": "2.0.0"
+    "com.unity.ugui": "2.5.0"
   },
   "keywords": [
     "UI",
@@ -24,7 +24,7 @@
   "samples": [
     {
       "displayName": "GPUI Prefab Templates",
-      "description": "Editable starter notes and pre-RC template guidance for GPUI components.",
+      "description": "Editable starter notes and template guidance for GPUI components.",
       "path": "Samples~/PrefabTemplates"
     }
   ],

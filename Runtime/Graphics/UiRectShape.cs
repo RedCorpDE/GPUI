@@ -14,6 +14,9 @@ namespace RedCorp.GPUI.Runtime
         [SerializeField] private UiBorderDefinition border = UiBorderDefinition.None;
         [SerializeField, Range(1, 48)] private int segments = 8;
         [SerializeField] private UiShadow shadow;
+        private readonly List<Vector2> fillBuffer = new List<Vector2>();
+        private readonly List<Vector2> outerBuffer = new List<Vector2>();
+        private readonly List<Vector2> innerBuffer = new List<Vector2>();
 
         public Vector4 CornerRadius
         {
@@ -36,7 +39,7 @@ namespace RedCorp.GPUI.Runtime
         }
 
         public UiShadow Shadow => shadow;
-        public int SegmentCount => Mathf.Max(1, segments);
+        public int SegmentCount => Mathf.Clamp(segments, 1, 48);
 
         public bool ContainsLocalPoint(Vector2 localPoint)
         {
@@ -47,25 +50,25 @@ namespace RedCorp.GPUI.Runtime
         public List<Vector2> BuildPreviewOutlinePoints()
         {
             Rect rect = GetPixelAdjustedRect();
-            return BuildRoundedRectPoints(rect, UiCornerRadii.FromVector(cornerRadius), Mathf.Max(1, segments));
+            return BuildRoundedRectPoints(rect, UiCornerRadii.FromVector(cornerRadius), SegmentCount);
         }
 
         public List<Vector2> BuildPreviewBorderOuterPoints()
         {
-            if (border.width <= 0f)
+            if (SafeWidth(border.width) <= 0f)
                 return new List<Vector2>();
 
             GetBorderRects(GetPixelAdjustedRect(), border.width, border.placement, out _, out Rect outerRect, out _, out float outerRadiusOffset);
-            return BuildRoundedRectRingPoints(outerRect, UiCornerRadii.FromVector(cornerRadius).Offset(outerRadiusOffset), Mathf.Max(1, segments));
+            return BuildRoundedRectRingPoints(outerRect, UiCornerRadii.FromVector(cornerRadius).Offset(outerRadiusOffset), SegmentCount);
         }
 
         public List<Vector2> BuildPreviewBorderInnerPoints()
         {
-            if (border.width <= 0f)
+            if (SafeWidth(border.width) <= 0f)
                 return new List<Vector2>();
 
             GetBorderRects(GetPixelAdjustedRect(), border.width, border.placement, out Rect innerRect, out _, out float innerRadiusOffset, out _);
-            return BuildRoundedRectRingPoints(innerRect, UiCornerRadii.FromVector(cornerRadius).Offset(innerRadiusOffset), Mathf.Max(1, segments));
+            return BuildRoundedRectRingPoints(innerRect, UiCornerRadii.FromVector(cornerRadius).Offset(innerRadiusOffset), SegmentCount);
         }
 
         public void Apply(UiPanelStyleData style, UiTheme theme)
@@ -94,11 +97,12 @@ namespace RedCorp.GPUI.Runtime
         {
             if (shadow != null)
             {
+                shadow.EnsureDecorativeLayout();
                 shadow.gameObject.SetActive(true);
                 return shadow;
             }
 
-            GameObject shadowObject = new GameObject("UiShadow", typeof(RectTransform), typeof(UiShadow));
+            GameObject shadowObject = new GameObject("UiShadow", typeof(RectTransform), typeof(LayoutElement), typeof(UiShadow));
             shadowObject.transform.SetParent(transform, false);
             shadowObject.transform.SetAsFirstSibling();
             RectTransform shadowRect = (RectTransform)shadowObject.transform;
@@ -107,7 +111,7 @@ namespace RedCorp.GPUI.Runtime
             shadowRect.offsetMin = Vector2.zero;
             shadowRect.offsetMax = Vector2.zero;
             UiShadow nextShadow = shadowObject.GetComponent<UiShadow>();
-            nextShadow.raycastTarget = false;
+            nextShadow.EnsureDecorativeLayout();
 #if UNITY_EDITOR
             if (!Application.IsPlaying(gameObject))
             {
@@ -136,15 +140,18 @@ namespace RedCorp.GPUI.Runtime
             if (!base.Raycast(sp, eventCamera))
                 return false;
 
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(rectTransform, sp, eventCamera, out Vector2 local);
-            return ContainsLocalPoint(local);
+            return RectTransformUtility.ScreenPointToLocalPointInRectangle(rectTransform, sp, eventCamera, out Vector2 local) &&
+                   ContainsLocalPoint(local);
         }
 
         protected override void OnPopulateMesh(VertexHelper vh)
         {
             vh.Clear();
             Rect rect = GetPixelAdjustedRect();
-            List<Vector2> points = BuildRoundedRectPoints(rect, UiCornerRadii.FromVector(cornerRadius), Mathf.Max(1, segments));
+            if (rect.width <= 0f || rect.height <= 0f)
+                return;
+
+            List<Vector2> points = BuildRoundedRectPoints(rect, UiCornerRadii.FromVector(cornerRadius), SegmentCount, fillBuffer);
             Color centerColor = fillMode == UiFillMode.Solid ? color : gradient.Evaluate(new Vector2(0.5f, 0.5f)) * color;
             vh.AddVert(rect.center, centerColor, Vector2.one * 0.5f);
 
@@ -162,7 +169,7 @@ namespace RedCorp.GPUI.Runtime
                 vh.AddTriangle(0, i + 1, next);
             }
 
-            if (border.width > 0f && border.color.a > 0f)
+            if (SafeWidth(border.width) > 0f && border.color.a > 0f)
                 AddOutline(vh, rect);
         }
 
@@ -171,8 +178,8 @@ namespace RedCorp.GPUI.Runtime
             float width = border.width;
             GetBorderRects(rect, width, border.placement, out Rect innerRect, out Rect outerRect, out float innerRadiusOffset, out float outerRadiusOffset);
             UiCornerRadii baseRadii = UiCornerRadii.FromVector(cornerRadius);
-            List<Vector2> outer = BuildRoundedRectRingPoints(outerRect, baseRadii.Offset(outerRadiusOffset), Mathf.Max(1, segments));
-            List<Vector2> inner = BuildRoundedRectRingPoints(innerRect, baseRadii.Offset(innerRadiusOffset), Mathf.Max(1, segments));
+            List<Vector2> outer = BuildRoundedRectRingPoints(outerRect, baseRadii.Offset(outerRadiusOffset), SegmentCount, outerBuffer);
+            List<Vector2> inner = BuildRoundedRectRingPoints(innerRect, baseRadii.Offset(innerRadiusOffset), SegmentCount, innerBuffer);
             int start = vh.currentVertCount;
             for (int i = 0; i < outer.Count; i++)
                 vh.AddVert(outer[i], border.color, Vector2.zero);
@@ -215,9 +222,12 @@ namespace RedCorp.GPUI.Runtime
             return rect;
         }
 
+        private static float SafeWidth(float width) =>
+            float.IsNaN(width) || float.IsInfinity(width) ? 0f : Mathf.Max(0f, width);
+
         private static void GetBorderRects(Rect rect, float width, UiShapeOutlinePlacement placement, out Rect innerRect, out Rect outerRect, out float innerRadiusOffset, out float outerRadiusOffset)
         {
-            width = Mathf.Max(0f, width);
+            width = SafeWidth(width);
             switch (placement)
             {
                 case UiShapeOutlinePlacement.Center:
@@ -260,9 +270,10 @@ namespace RedCorp.GPUI.Runtime
             return rect;
         }
 
-        private static List<Vector2> BuildRoundedRectPoints(Rect rect, UiCornerRadii radii, int segmentCount)
+        private static List<Vector2> BuildRoundedRectPoints(Rect rect, UiCornerRadii radii, int segmentCount, List<Vector2> points = null)
         {
-            List<Vector2> points = new List<Vector2>(segmentCount * 4 + 4);
+            points = points ?? new List<Vector2>(segmentCount * 4 + 4);
+            points.Clear();
             radii = radii.ScaledToFit(rect);
             AddCorner(points, new Vector2(rect.xMin + radii.bottomLeft, rect.yMin + radii.bottomLeft), radii.bottomLeft, 270f, 180f, segmentCount, new Vector2(rect.xMin, rect.yMin));
             AddCorner(points, new Vector2(rect.xMin + radii.topLeft, rect.yMax - radii.topLeft), radii.topLeft, 180f, 90f, segmentCount, new Vector2(rect.xMin, rect.yMax));
@@ -271,9 +282,10 @@ namespace RedCorp.GPUI.Runtime
             return points;
         }
 
-        private static List<Vector2> BuildRoundedRectRingPoints(Rect rect, UiCornerRadii radii, int segmentCount)
+        private static List<Vector2> BuildRoundedRectRingPoints(Rect rect, UiCornerRadii radii, int segmentCount, List<Vector2> points = null)
         {
-            List<Vector2> points = new List<Vector2>((segmentCount + 1) * 4);
+            points = points ?? new List<Vector2>((segmentCount + 1) * 4);
+            points.Clear();
             radii = radii.ScaledToFit(rect);
             AddRingCorner(points, new Vector2(rect.xMin + radii.bottomLeft, rect.yMin + radii.bottomLeft), radii.bottomLeft, 270f, 180f, segmentCount, new Vector2(rect.xMin, rect.yMin));
             AddRingCorner(points, new Vector2(rect.xMin + radii.topLeft, rect.yMax - radii.topLeft), radii.topLeft, 180f, 90f, segmentCount, new Vector2(rect.xMin, rect.yMax));
