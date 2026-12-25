@@ -13,7 +13,7 @@ GPUI is the Unity counterpart to RedCorp React UI, not a web framework port or a
 | Toolbar groups / flexible spacer | UiToolbar + native layout; explicit button action navigation | This increment |
 | Tabs / segmented navigation | UiTab and UiTabs, button-based manual activation with explicit selected indicators and owned panels | This increment (tabs; segmented-control variants deferred) |
 | Settings layout reference | Native Settings Panel and Settings Tabs references | Existing references; not settings persistence |
-| Modal/drawer / toast / transient feedback | UiModal local host and native cancel forwarding; other overlays/toasts deferred | This increment (bounded modal) |
+| Modal / drawer and transient feedback | UiModal, local UiToastHost and editable UiToastView | Bounded local modal and toast; drawers deferred |
 | Collection, record, dashboard, wizard, workspace patterns | Compose audited native primitives first | Deferred |
 | Icons and accessibility semantics | User-owned sprites and native selectables; no licensed shared icon import or screen-reader claim | Gap |
 
@@ -65,9 +65,33 @@ Use `TrySelect(key)` or `TrySelect(tab)`; the selected key and `OnSelectionChang
 
 Use for settings sections, inventory categories and context-related conversation information. Do not treat it as a route manager, inventory system, dialogue controller or persistence API. Scope external/gameplay input and host exits explicitly. The current component is discrete button tabs, not a radio group or arbitrary segmented value control.
 
+## Local toast feedback
+
+**GameObject > UI > RedCorp GPUI > Toast Host** adds the actual reusable stack with an inactive, editable Toast View template. **Window > RedCorp GPUI > Create Sample Prefab Templates** also creates a project-owned Toast Host prefab at a unique path; existing assets are never overwritten. There is no demo screen or global provider. In Play Mode select the host and use its inspector **Show Toast** / **Clear Toasts** to exercise native behavior.
+
+Edit the inactive template's panel, title/details, non-raycastable tone marker and native dismiss button using existing GPUI styles and tokens. It may be temporarily activated for editing, but must be inactive before runtime use. The generator reuses the known typed starter roles only if that kit already exists; otherwise controls have editable local styles. The four tone colors are UiColorReferences (can point to semantic tokens); the title must communicate the meaning independently of color. The runtime never interprets supplied text as TMP rich markup. Supply localized text yourself, including the dismiss label on the authored template. The host owns explicit clones, not other scene controls; keep separate stacks for separate canvases or local HUD contexts.
+
+Default: three visible and twelve pending entries, each shown in FIFO order. Limits are configurable (visible 1–8, queued 0–64). Title limit 256 characters, details 1024. The queue rejects overflow rather than evicting earlier notices. Default convenience methods show five-second dismissible notices; `TryShow` returns whether the request was accepted and its host-specific ID. A pending notice starts timing only when shown; expiry uses unscaled time and pauses if the native selection is inside that view. Duration zero is sticky and must be dismissible. Negative/nonfinite durations and empty or oversized messages are rejected. Disable/clear cancels visible and queued work; it does not restore stale notifications on re-enable. Do not manually mutate owned clones or replace the template while items exist.
+
+```csharp
+[SerializeField] private UiToastHost feedback;
+
+public void NotifySaved()
+{
+    feedback.ShowSuccess("Settings saved"); // Product code calls only after real success.
+}
+
+public bool TryNotify(string title, string details)
+{
+    return feedback.TryShow(title, details, UiToastTone.Info, 4f, true, out long notificationId);
+}
+```
+
+Use `Dismiss(id)` for a visible or queued request, or `Clear()` for this host. The host never selects a new toast. If a selected toast is dismissed, it clears selection or restores the explicitly assigned active external fallback, without stealing unrelated focus. The dismiss button retains native navigation; choose host navigation in your project. The default entrance is immediate (no animation); an optional nonnegative entrance fade uses the existing UiTweenRunner and a CanvasGroup on the template. Expiry/dismissal is immediate to avoid stale input and layout during an exit animation. Host layout/position and narrow-screen bounds are authored via native RectTransform/Auto Layout. Rich stacked overlays, hover-specific expansion, notification action callbacks and screen-reader announcements are deferred; no accessibility or performance guarantee.
+
 ## Deferred roadmap
 
-- Full overlay family: verify the bounded modal in real project input first; drawers, nested dialog stacks, animation/reduced-motion policy and queued expiring toasts only when an authored use case requires them.
+- Full overlay family: verify the bounded modal and toast in real project input first; drawers, nested dialog stacks and richer animation/reduced-motion policies only when an authored use case requires them.
 - Grid/list/scroll composition, segmented choices beyond native tabs, tooltip/help and accessible icon buttons; prove actual authored use before expanding.
 - More page-pattern equivalents: settings sections, details and confirmation composition, pause/menu and responsive workspace layouts, then collection/grid inventory surfaces. No domain-specific gameplay logic or speculative framework.
 - Expand semantic roles, localization adapter, authoring gallery, performance and accessibility verification. Native screenshot and profiler evidence still required.

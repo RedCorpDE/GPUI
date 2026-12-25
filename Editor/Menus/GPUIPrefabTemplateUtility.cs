@@ -24,7 +24,8 @@ namespace RedCorp.GPUI.Editor
             "Input Field.prefab",
             "Dropdown.prefab",
             "Card.prefab",
-            "Toolbar.prefab"
+            "Toolbar.prefab",
+            "Toast Host.prefab"
         };
 
         [MenuItem("Window/RedCorp GPUI/Create Sample Prefab Templates")]
@@ -50,6 +51,7 @@ namespace RedCorp.GPUI.Editor
             prefabs.Add(SavePrefab(CreateDropdownObject(), $"{folderPath}/Dropdown.prefab"));
             prefabs.Add(SavePrefab(GPUIPatternTemplateUtility.CreateCardObject(), $"{folderPath}/Card.prefab"));
             prefabs.Add(SavePrefab(GPUIPatternTemplateUtility.CreateToolbarObject(), $"{folderPath}/Toolbar.prefab"));
+            prefabs.Add(SavePrefab(GPUIToastTemplateUtility.CreateToastHostObject(), $"{folderPath}/Toast Host.prefab"));
             return prefabs;
         }
 

@@ -21,7 +21,7 @@ Included:
 - Token assets and typed token values.
 - Theme-owned style assets with role-based replacement.
 - Theme scopes and project settings fallback.
-- `UiRectShape`, `UiShadow`, `UiPanel`, `UiText`, `UiImage`, `UiButton`, `UiToggle`, `UiProgressBar`, `UiSlider`, `UiInputField`, `UiDropdown`, `UiAutoLayout`, composed `UiCard`, `UiToolbar` and scoped `UiModal`, plus `UiTab` / `UiTabs`.
+- `UiRectShape`, `UiShadow`, `UiPanel`, `UiText`, `UiImage`, `UiButton`, `UiToggle`, `UiProgressBar`, `UiSlider`, `UiInputField`, `UiDropdown`, `UiAutoLayout`, composed `UiCard`, `UiToolbar` and scoped `UiModal`, plus `UiTab` / `UiTabs` and local `UiToastHost` / `UiToastView`.
 - UI Toolkit/UXML-backed Theme Studio with token mapping, style creation, role assignment, validation, and preview-state controls.
 - Generated editable prefab templates for the core and first expanded control set.
 - Focused runtime/editor tests for the core workflow.
@@ -36,7 +36,7 @@ Deferred from this release candidate:
 
 ## Composed components and patterns
 
-Create a Card or Toolbar from **GameObject > UI > RedCorp GPUI**. Card provides Header, Content and Footer slots; Toolbar provides Leading and Trailing action groups and a flexible Spacer. Both reuse native GPUI layout and style primitives. To exercise the real components, add **Patterns > Settings Panel Reference**, using the editable Light/Dark starter themes, a live slider/progress display and real native action navigation. Add **Patterns > Modal Reference** for the editable local modal with real opening, dismissing, native cancel and restored background focus. Add **Patterns > Settings Tabs Reference** for editable native manual-activation tabs, real theme actions and state-retaining preview controls. See the [design-system parity map and authoring guide](Documentation~/DESIGN_SYSTEM.md).
+Create a Card or Toolbar from **GameObject > UI > RedCorp GPUI**. Card provides Header, Content and Footer slots; Toolbar provides Leading and Trailing action groups and a flexible Spacer. Both reuse native GPUI layout and style primitives. To exercise the real components, add **Patterns > Settings Panel Reference**, using the editable Light/Dark starter themes, a live slider/progress display and real native action navigation. Add **Patterns > Modal Reference** for the editable local modal with real opening, dismissing, native cancel and restored background focus. Add **Patterns > Settings Tabs Reference** for editable native manual-activation tabs, real theme actions and state-retaining preview controls. Add **GameObject > UI > RedCorp GPUI > Toast Host** to create a real local notification stack, with editable inactive view, queue/expiry and PlayMode inspector preview. See the [design-system parity map and authoring guide](Documentation~/DESIGN_SYSTEM.md).
 
 ## Requirements
 

@@ -2,6 +2,9 @@
 
 ## 1.0.0-rc.1
 
+- Added bounded local UiToastHost/UiToastView with FIFO acceptance, unscaled visible-time expiry, focused-toast pause, dismiss/clear, host disable cleanup, plain text, semantic tone token references and optional existing tween entrance. No global input or gameplay dependencies.
+- Added actual editable Toast Host menu/template, inspector configuration and PlayMode preview; authored Player queue/expiry/focus and Editor prefab regression tests. Unity execution remains a release gate.
+
 - Added native UiTab/UiTabs composition with stable unique tab keys, explicit owned panels, independent selected indicators, manual button activation, scoped focus handoff and listener cleanup. Existing Card, Toolbar, native navigation and theme tokens remain the foundation.
 - Added editable Settings Tabs Reference with real theme and preview controls, inspector validation and actual prefab/PlayMode regression specifications. Removed the deprecated FindObjectsSortMode overload from Editor scene refresh. Actual Unity execution of this increment remains a release gate.
 
