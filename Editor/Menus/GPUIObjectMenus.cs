@@ -218,10 +218,7 @@ namespace RedCorp.GPUI.Editor
 
         private static GameObject CreateRectObject(Transform parent, string name)
         {
-            if (EditorSceneManager.IsPreviewScene(parent.gameObject.scene))
-                return ObjectFactory.CreateGameObject(parent.gameObject.scene, HideFlags.None, name, typeof(RectTransform));
-
-            return new GameObject(name, typeof(RectTransform));
+            return GPUIPrefabTemplateUtility.CreateRectObject(name, parent.gameObject.scene);
         }
 
         private static GameObject CreateUiObject(string name)
@@ -246,6 +243,7 @@ namespace RedCorp.GPUI.Editor
 
             GameObject checkObject = CreateChild(go.transform, "Checkmark", new Vector2(24f, 24f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(12f, 0f));
             UiImage checkmark = checkObject.AddComponent<UiImage>();
+            checkObject.AddComponent<CanvasGroup>();
             checkmark.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Checkmark.psd");
             checkmark.raycastTarget = false;
             GameObject labelObject = CreateChild(go.transform, "Label", Vector2.zero, new Vector2(0f, 0f), Vector2.one, new Vector2(28f, 0f));
@@ -260,6 +258,8 @@ namespace RedCorp.GPUI.Editor
             serializedToggle.FindProperty("checkmark").objectReferenceValue = checkmark;
             serializedToggle.FindProperty("label").objectReferenceValue = label;
             serializedToggle.ApplyModifiedPropertiesWithoutUndo();
+            toggle.RefreshThemeScope();
+            toggle.RefreshStyle();
             return go;
         }
 

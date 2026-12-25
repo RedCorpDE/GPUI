@@ -68,6 +68,10 @@ namespace RedCorp.GPUI.Tests.Editor
                 AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate);
                 Assert.NotNull(AssetDatabase.LoadAssetAtPath<UiFrameworkProjectSettings>(path));
                 Assert.AreEqual(0, AssetDatabase.GetScriptableObjectsWithMissingScriptCount(path));
+                // Unity retains the deleted GUID until the Editor closes; a
+                // genuinely free path can still be recreated safely.
+                Assert.IsTrue(AssetDatabase.DeleteAsset(path));
+                Assert.NotNull(GPUIProjectSettingsProvider.GetOrCreateSettings(path));
             }
             finally
             {
@@ -272,17 +276,30 @@ namespace RedCorp.GPUI.Tests.Editor
             }
         }
 
+        [UnityTearDown]
+        public IEnumerator CleanupPlayModeFixture()
+        {
+            if (string.IsNullOrEmpty(SessionState.GetString("RedCorp.GPUI.Tests.StarterGallery_ThemeButtonsUsePersistedEventsAndNativeNavigation", string.Empty)))
+                yield break;
+            if (EditorApplication.isPlaying)
+                yield return new ExitPlayMode();
+            GPUIPlayModeTestAssets.Cleanup("RedCorp.GPUI.Tests.StarterGallery_ThemeButtonsUsePersistedEventsAndNativeNavigation");
+        }
+
         [UnityTest]
         public IEnumerator StarterGallery_ThemeButtonsUsePersistedEventsAndNativeNavigation()
         {
-            string folder = AssetDatabase.GenerateUniqueAssetPath("Assets/GPUIStarterGalleryPlayMode");
+            string folder = GPUIPlayModeTestAssets.Begin("RedCorp.GPUI.Tests.StarterGallery_ThemeButtonsUsePersistedEventsAndNativeNavigation", "GPUIStarterGalleryPlayMode");
             GPUIStarterKit.GetOrCreate(folder);
             AssetDatabase.SaveAssets();
             yield return new EnterPlayMode();
+            folder = GPUIPlayModeTestAssets.Resume("RedCorp.GPUI.Tests.StarterGallery_ThemeButtonsUsePersistedEventsAndNativeNavigation");
 
             GameObject canvas = new GameObject("Gallery Test Canvas", typeof(Canvas), typeof(GraphicRaycaster));
             canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
-            GameObject gallery = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>($"{folder}/Control Gallery.prefab"), canvas.transform);
+            GameObject playPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{folder}/Control Gallery.prefab");
+            Assert.NotNull(playPrefab);
+            GameObject gallery = Object.Instantiate(playPrefab, canvas.transform);
             UiThemeScope scope = gallery.GetComponent<UiThemeScope>();
             UiButton[] buttons = gallery.GetComponentsInChildren<UiButton>();
             Assert.AreEqual(2, buttons.Length);
@@ -302,7 +319,7 @@ namespace RedCorp.GPUI.Tests.Editor
             Assert.NotNull(gallery.GetComponentInChildren<UiDropdown>());
             Object.Destroy(canvas);
             yield return new ExitPlayMode();
-            AssetDatabase.DeleteAsset(folder);
+            GPUIPlayModeTestAssets.Cleanup("RedCorp.GPUI.Tests.StarterGallery_ThemeButtonsUsePersistedEventsAndNativeNavigation");
         }
 
         private static void AssertScriptIdentity(ScriptableObject asset)
@@ -465,8 +482,11 @@ namespace RedCorp.GPUI.Tests.Editor
             int undoGroup = Undo.GetCurrentGroup();
             try
             {
-                GameObject canvas = ObjectFactory.CreateGameObject(scene, HideFlags.None,
-                    "GPUI Test Canvas", typeof(RectTransform), typeof(Canvas));
+                GameObject canvas = EditorUtility.CreateGameObjectWithHideFlags("GPUI Test Canvas",
+                    HideFlags.HideAndDontSave, typeof(RectTransform));
+                SceneManager.MoveGameObjectToScene(canvas, scene);
+                canvas.hideFlags = HideFlags.None;
+                canvas.AddComponent<Canvas>();
                 Assert.AreEqual(scene, canvas.scene);
                 AssertMenuCreates<UiPanel>(GPUIObjectMenus.CreatePanel, canvas);
                 AssertMenuCreates<UiText>(GPUIObjectMenus.CreateText, canvas);
@@ -686,6 +706,7 @@ namespace RedCorp.GPUI.Tests.Editor
             where TComponent : Component
         {
             Selection.activeGameObject = canvas;
+            Assert.AreSame(canvas, Selection.activeGameObject, "Preview Canvas selection must succeed before creating menu objects.");
 
             create();
 

@@ -58,34 +58,35 @@ namespace RedCorp.GPUI.Editor
                 throw new InvalidOperationException("Create reference prefabs from a regular scene, outside Prefab Stage.");
 
             GPUIPrefabTemplateUtility.EnsureFolder(targetFolder);
-            Scene previous = SceneManager.GetActiveScene();
             UnityEngine.Object previousSelection = Selection.activeObject;
-            Scene temporary = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            Scene temporary = EditorSceneManager.NewPreviewScene();
             try
             {
-                if (!SceneManager.SetActiveScene(temporary))
-                    throw new InvalidOperationException("Could not activate the temporary reference scene.");
+                if (!temporary.IsValid())
+                    throw new InvalidOperationException("Could not create the temporary reference preview scene.");
                 GameObject prefab = GPUIPrefabTemplateUtility.SavePrefab(
-                    CreateSettingsTabsReference(kit, kitFolder), $"{targetFolder}/Settings Tabs Reference.prefab");
+                    CreateSettingsTabsReference(kit, kitFolder, temporary), $"{targetFolder}/Settings Tabs Reference.prefab");
                 if (prefab == null)
                     throw new InvalidOperationException("Could not save the Settings Tabs Reference prefab.");
                 return prefab;
             }
             finally
             {
-                if (previous.IsValid() && previous.isLoaded)
-                    SceneManager.SetActiveScene(previous);
-                EditorSceneManager.CloseScene(temporary, true);
+                if (temporary.IsValid())
+                    EditorSceneManager.ClosePreviewScene(temporary);
                 Selection.activeObject = previousSelection;
             }
         }
 
-        public static GameObject CreateSettingsTabsReference(GPUIStarterKitAssets kit, string kitFolder)
+        public static GameObject CreateSettingsTabsReference(GPUIStarterKitAssets kit, string kitFolder) =>
+            CreateSettingsTabsReference(kit, kitFolder, default);
+
+        private static GameObject CreateSettingsTabsReference(GPUIStarterKitAssets kit, string kitFolder, Scene scene)
         {
             if (kit == null || kit.Light == null || kit.Dark == null)
                 throw new ArgumentException("Create a complete GPUI Starter Kit first.", nameof(kit));
 
-            GameObject root = GPUIPatternTemplateUtility.CreateCardObject();
+            GameObject root = GPUIPatternTemplateUtility.CreateCardObject(scene);
             try
             {
                 root.name = "GPUI Settings Tabs Reference";
@@ -106,7 +107,7 @@ namespace RedCorp.GPUI.Editor
                 host.GetComponent<LayoutElement>().flexibleHeight = 1f;
                 UiTabs controller = host.gameObject.AddComponent<UiTabs>();
 
-                GameObject barObject = GPUIPatternTemplateUtility.CreateToolbarObject();
+                GameObject barObject = GPUIPatternTemplateUtility.CreateToolbarObject(root.scene);
                 barObject.name = "Tab Bar";
                 barObject.transform.SetParent(host, false);
                 barObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
@@ -122,7 +123,7 @@ namespace RedCorp.GPUI.Editor
                     throw new InvalidOperationException("The generated tab bar navigation is invalid.");
 
                 GPUIPatternTemplateUtility.AddText(appearance, "Choose theme preview", textStyle.Data.color, 18f, FontStyles.Normal, 30f);
-                GameObject themeToolbarObject = GPUIPatternTemplateUtility.CreateToolbarObject();
+                GameObject themeToolbarObject = GPUIPatternTemplateUtility.CreateToolbarObject(root.scene);
                 themeToolbarObject.transform.SetParent(appearance, false);
                 themeToolbarObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
                 UiToolbar themeToolbar = themeToolbarObject.GetComponent<UiToolbar>();
@@ -269,7 +270,9 @@ namespace RedCorp.GPUI.Editor
                 sizing.minWidth = sizing.preferredWidth = 180f;
                 // The marker is deliberately separate from Selectable's highlighted,
                 // focused or pressed style. Its color uses the existing label token.
-                GameObject indicator = new GameObject("Selected Indicator", typeof(RectTransform), typeof(UiRectShape), typeof(UiPanel));
+                GameObject indicator = GPUIPrefabTemplateUtility.CreateRectObject("Selected Indicator", button.gameObject.scene);
+                indicator.AddComponent<UiRectShape>();
+                indicator.AddComponent<UiPanel>();
                 indicator.transform.SetParent(button.transform, false);
                 RectTransform rect = indicator.GetComponent<RectTransform>();
                 rect.anchorMin = Vector2.zero;

@@ -44,10 +44,20 @@ namespace RedCorp.GPUI.Tests.Editor
             }
         }
 
+        [UnityTearDown]
+        public IEnumerator CleanupPlayModeFixture()
+        {
+            if (string.IsNullOrEmpty(SessionState.GetString("RedCorp.GPUI.Tests.SettingsReference_PersistsRealThemeActionsAndPreviewValue", string.Empty)))
+                yield break;
+            if (EditorApplication.isPlaying)
+                yield return new ExitPlayMode();
+            GPUIPlayModeTestAssets.Cleanup("RedCorp.GPUI.Tests.SettingsReference_PersistsRealThemeActionsAndPreviewValue");
+        }
+
         [UnityTest]
         public IEnumerator SettingsReference_PersistsRealThemeActionsAndPreviewValue()
         {
-            string folder = AssetDatabase.GenerateUniqueAssetPath("Assets/GPUISettingsReferenceTest");
+            string folder = GPUIPlayModeTestAssets.Begin("RedCorp.GPUI.Tests.SettingsReference_PersistsRealThemeActionsAndPreviewValue", "GPUISettingsReferenceTest");
             GPUIStarterKitAssets kit = GPUIStarterKit.GetOrCreate(folder);
             string prefabPath = $"{folder}/Settings Reference.prefab";
             GameObject source = GPUIPatternTemplateUtility.CreateSettingsPanelObject(kit, folder);
@@ -62,9 +72,13 @@ namespace RedCorp.GPUI.Tests.Editor
             }
 
             yield return new EnterPlayMode();
+            folder = GPUIPlayModeTestAssets.Resume("RedCorp.GPUI.Tests.SettingsReference_PersistsRealThemeActionsAndPreviewValue");
+            prefabPath = $"{folder}/Settings Reference.prefab";
             GameObject canvas = new GameObject("Settings Reference Test Canvas", typeof(Canvas), typeof(GraphicRaycaster));
             canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
-            GameObject reference = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath), canvas.transform);
+            GameObject playPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            Assert.NotNull(playPrefab);
+            GameObject reference = Object.Instantiate(playPrefab, canvas.transform);
             UiCard card = reference.GetComponent<UiCard>();
             UiToolbar toolbar = reference.GetComponentInChildren<UiToolbar>();
             UiThemeScope scope = reference.GetComponent<UiThemeScope>();
@@ -87,7 +101,7 @@ namespace RedCorp.GPUI.Tests.Editor
             Assert.AreEqual(0, reference.GetComponentsInChildren<UnityEngine.EventSystems.EventSystem>(true).Length);
             Object.Destroy(canvas);
             yield return new ExitPlayMode();
-            AssetDatabase.DeleteAsset(folder);
+            GPUIPlayModeTestAssets.Cleanup("RedCorp.GPUI.Tests.SettingsReference_PersistsRealThemeActionsAndPreviewValue");
         }
     }
 }
