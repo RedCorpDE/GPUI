@@ -27,6 +27,8 @@ namespace RedCorp.GPUI.Runtime
         private GameObject priorSelection;
         private bool open;
         private bool openedNotified;
+        private bool transitioning;
+        private bool closeRequested;
         private bool backgroundInteractable;
         private bool backgroundRaycasts;
         private Coroutine focusGuard;
@@ -47,7 +49,7 @@ namespace RedCorp.GPUI.Runtime
         public bool TryConfigure(CanvasGroup backgroundRegion, RectTransform overlayRegion,
             Selectable firstFocus, Selectable fallback = null)
         {
-            if (open || !ValidConfiguration(backgroundRegion, overlayRegion, firstFocus, fallback) ||
+            if (transitioning || open || !ValidConfiguration(backgroundRegion, overlayRegion, firstFocus, fallback) ||
                 overlayRegion.gameObject.activeSelf)
                 return false;
 
@@ -60,10 +62,41 @@ namespace RedCorp.GPUI.Runtime
 
         // Void methods are directly usable from native Button UnityEvents.
         public void Open() => TryOpen();
-        public void Close() => CloseInternal(true);
+        public void Close()
+        {
+            // CanvasGroup changes and SetActive invoke user lifecycle callbacks
+            // synchronously. Finish the current mutation before accepting a
+            // new open/configuration. An opening may still be cancelled.
+            if (transitioning)
+            {
+                if (open)
+                    closeRequested = true;
+                return;
+            }
+
+            if (!open)
+                return;
+
+            bool notify = false;
+            transitioning = true;
+            try
+            {
+                notify = CloseCore();
+            }
+            finally
+            {
+                transitioning = false;
+                closeRequested = false;
+            }
+
+            if (notify)
+                onClosed?.Invoke();
+        }
 
         public bool TryOpen()
         {
+            if (transitioning)
+                return false;
             if (open)
                 return true;
 
@@ -86,31 +119,57 @@ namespace RedCorp.GPUI.Runtime
             backgroundInteractable = background.interactable;
             backgroundRaycasts = background.blocksRaycasts;
 
-            // Disable interaction before enabling the modal. Explicit native
-            // navigation cannot submit a disabled background control.
-            open = true;
-            background.interactable = false;
-            background.blocksRaycasts = false;
-            overlay.gameObject.SetActive(true);
-
-            // Child OnEnable callbacks may close or disable the host.
-            if (!open)
-                return false;
-            if (!isActiveAndEnabled || !CanSelect(initialFocus))
+            transitioning = true;
+            closeRequested = false;
+            bool completed = false;
+            try
             {
-                CloseInternal(false);
-                return false;
+                // Both property setters can invoke OnCanvasGroupChanged.
+                // Recheck after each callback boundary; a request to close
+                // during these changes cancels rather than leaks the overlay.
+                open = true;
+                background.interactable = false;
+                if (!OpeningStillValid())
+                    return false;
+                background.blocksRaycasts = false;
+                if (!OpeningStillValid())
+                    return false;
+                overlay.gameObject.SetActive(true);
+
+                if (!OpeningStillValid() || !overlay.gameObject.activeInHierarchy ||
+                    background.interactable || background.blocksRaycasts || !CanSelect(initialFocus))
+                    return false;
+
+                ownerEvents.SetSelectedGameObject(initialFocus.gameObject);
+                if (!OpeningStillValid() || !overlay.gameObject.activeInHierarchy ||
+                    background.interactable || background.blocksRaycasts || !CanSelect(initialFocus))
+                    return false;
+
+                completed = true;
+            }
+            finally
+            {
+                try
+                {
+                    if (!completed)
+                        CloseCore(); // A cancelled opening never emits a closed event.
+                }
+                finally
+                {
+                    transitioning = false;
+                    closeRequested = false;
+                }
             }
 
+            openedNotified = true;
             focusGuard = StartCoroutine(GuardFocus());
-            ownerEvents.SetSelectedGameObject(initialFocus.gameObject);
-            if (open)
-            {
-                openedNotified = true;
-                onOpened.Invoke();
-            }
+            onOpened?.Invoke();
             return open;
         }
+
+        private bool OpeningStillValid() => !closeRequested && isActiveAndEnabled &&
+            ownerEvents != null && ownerEvents.isActiveAndEnabled && EventSystem.current == ownerEvents &&
+            HasValidConfiguration && background.isActiveAndEnabled && HasActiveRaycaster();
 
         private IEnumerator GuardFocus()
         {
@@ -121,11 +180,11 @@ namespace RedCorp.GPUI.Runtime
                     yield break;
 
                 if (ownerEvents == null || !ownerEvents.isActiveAndEnabled || EventSystem.current != ownerEvents ||
-                    !HasValidConfiguration || !background.isActiveAndEnabled ||
+                    !HasValidConfiguration || !background.isActiveAndEnabled || !HasActiveRaycaster() ||
                     background.interactable || background.blocksRaycasts || !overlay.gameObject.activeInHierarchy)
                 {
                     focusGuard = null;
-                    CloseInternal(true);
+                    Close();
                     yield break;
                 }
 
@@ -141,7 +200,7 @@ namespace RedCorp.GPUI.Runtime
                 if (target == null)
                 {
                     focusGuard = null;
-                    CloseInternal(true);
+                    Close();
                     yield break;
                 }
 
@@ -165,10 +224,10 @@ namespace RedCorp.GPUI.Runtime
             return null;
         }
 
-        private void CloseInternal(bool notify)
+        private bool CloseCore()
         {
             if (!open)
-                return;
+                return false;
 
             open = false;
             bool wasNotified = openedNotified;
@@ -187,11 +246,15 @@ namespace RedCorp.GPUI.Runtime
             GameObject selected = events != null ? events.currentSelectedGameObject : null;
             bool restore = events != null && EventSystem.current == events && (selected == null || InOverlay(selected));
 
-            if (overlay != null)
+            if (overlay != null && overlay.gameObject.activeSelf)
                 overlay.gameObject.SetActive(false);
             RestoreBackground();
 
-            if (restore)
+            // Overlay OnDisable and the host's group restoration may select
+            // another control. Never overwrite that newly assigned external
+            // focus merely because it was in the dialog before deactivation.
+            if (restore && events != null && EventSystem.current == events &&
+                (events.currentSelectedGameObject == null || InOverlay(events.currentSelectedGameObject)))
             {
                 if (!events.alreadySelecting)
                     RestoreFocus(events, previous);
@@ -199,8 +262,7 @@ namespace RedCorp.GPUI.Runtime
                     focusRestore = StartCoroutine(RestoreFocusWhenReady(events, previous));
             }
 
-            if (notify && wasNotified)
-                onClosed.Invoke();
+            return wasNotified;
         }
 
         private IEnumerator RestoreFocusWhenReady(EventSystem events, GameObject previous)
@@ -236,7 +298,7 @@ namespace RedCorp.GPUI.Runtime
                 StopCoroutine(focusRestore);
                 focusRestore = null;
             }
-            CloseInternal(true);
+            Close();
         }
 
         private bool InOverlay(GameObject target) => target != null && overlay != null &&

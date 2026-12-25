@@ -90,6 +90,113 @@ namespace RedCorp.GPUI.Tests.Player
             }
         }
 
+        [UnityTest]
+        public IEnumerator Modal_ReentrantGroupCallbacksAndFocusHandoffStayAtomic()
+        {
+            EventSystem events = EventSystem.current;
+            GameObject temporaryEvents = null;
+            if (events == null)
+            {
+                temporaryEvents = new GameObject("Modal Reentrant Events", typeof(EventSystem));
+                events = temporaryEvents.GetComponent<EventSystem>();
+            }
+            GameObject prior = events.currentSelectedGameObject;
+            GameObject host = new GameObject("Modal Reentrant Host", typeof(RectTransform), typeof(Canvas), typeof(GraphicRaycaster), typeof(UiModal));
+            GameObject external = new GameObject("External Selection", typeof(RectTransform), typeof(Button));
+            try
+            {
+                UiModal modal = host.GetComponent<UiModal>();
+                CanvasGroup background = Child(host.transform, "Background").gameObject.AddComponent<CanvasGroup>();
+                UiButton opener = ButtonIn(background.transform, "Open");
+                RectTransform overlay = Child(host.transform, "Overlay");
+                overlay.gameObject.AddComponent<CanvasGroup>();
+                overlay.gameObject.AddComponent<Image>();
+                UiButton closer = ButtonIn(overlay, "Close");
+                var backgroundProbe = opener.gameObject.AddComponent<GPUIReentrantLifecycleProbe>();
+                var overlayProbe = closer.gameObject.AddComponent<GPUIReentrantLifecycleProbe>();
+                overlay.gameObject.SetActive(false);
+                Assert.True(modal.TryConfigure(background, overlay, closer, opener));
+                events.SetSelectedGameObject(opener.gameObject);
+                int openCount = 0;
+                int closeCount = 0;
+                modal.OnOpened.AddListener(() => openCount++);
+                modal.OnClosed.AddListener(() => closeCount++);
+
+                bool cancelled = false;
+                backgroundProbe.GroupChanged = () =>
+                {
+                    if (cancelled || background.interactable)
+                        return;
+                    cancelled = true;
+                    modal.Close();
+                };
+                Assert.False(modal.TryOpen());
+                Assert.True(cancelled, "The native CanvasGroup callback must exercise the opening boundary.");
+                Assert.False(modal.IsOpen);
+                Assert.False(overlay.gameObject.activeSelf);
+                Assert.True(background.interactable);
+                Assert.True(background.blocksRaycasts);
+                Assert.AreEqual(0, openCount);
+                Assert.AreEqual(0, closeCount);
+
+                backgroundProbe.GroupChanged = null;
+                Assert.True(modal.TryOpen());
+                bool attemptedReopen = false;
+                bool reopened = true;
+                backgroundProbe.GroupChanged = () =>
+                {
+                    if (attemptedReopen || !background.interactable)
+                        return;
+                    attemptedReopen = true;
+                    reopened = modal.TryOpen();
+                };
+                modal.Close();
+                Assert.True(attemptedReopen);
+                Assert.False(reopened);
+                Assert.False(modal.IsOpen);
+                Assert.False(overlay.gameObject.activeSelf);
+                Assert.True(background.interactable);
+                Assert.True(background.blocksRaycasts);
+                Assert.AreEqual(1, openCount);
+                Assert.AreEqual(1, closeCount);
+
+                backgroundProbe.GroupChanged = null;
+                Assert.True(modal.TryOpen());
+                // A user callback may intentionally assign focus as the
+                // overlay is deactivated. The old opener must not steal it.
+                overlayProbe.Disabled = () => events.SetSelectedGameObject(external);
+                modal.Close();
+                Assert.AreSame(external, events.currentSelectedGameObject);
+                overlayProbe.Disabled = null;
+                events.SetSelectedGameObject(opener.gameObject);
+
+                Assert.True(modal.TryOpen());
+                host.GetComponent<GraphicRaycaster>().enabled = false;
+                yield return null;
+                yield return null;
+                Assert.False(modal.IsOpen);
+                Assert.False(overlay.gameObject.activeSelf);
+                Assert.True(background.interactable);
+                Assert.True(background.blocksRaycasts);
+                Assert.AreEqual(3, openCount);
+                Assert.AreEqual(3, closeCount);
+            }
+            finally
+            {
+                host.SetActive(false);
+                external.SetActive(false);
+                if (events != null)
+                    events.SetSelectedGameObject(prior);
+                Object.Destroy(host);
+                Object.Destroy(external);
+                if (temporaryEvents != null)
+                {
+                    temporaryEvents.SetActive(false);
+                    Object.Destroy(temporaryEvents);
+                }
+            }
+        }
+
         [Test]
         public void Modal_RejectsUnsafeBackgroundAndInvalidRegionsWithoutMutation()
         {

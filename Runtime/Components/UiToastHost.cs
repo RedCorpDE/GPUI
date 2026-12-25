@@ -32,6 +32,7 @@ namespace RedCorp.GPUI.Runtime
         private long nextId;
         private Coroutine expiryLoop;
         private Coroutine focusHandoff;
+        private Coroutine deferredPump;
         private bool clearing;
         private bool pumping;
         private bool mutating;
@@ -135,6 +136,7 @@ namespace RedCorp.GPUI.Runtime
             try
             {
                 pending.Clear();
+                StopDeferredPump();
                 while (active.Count > 0)
                     RemoveAt(active.Count - 1, true);
                 StopExpiry();
@@ -156,13 +158,33 @@ namespace RedCorp.GPUI.Runtime
                     continue;
 
                 active.RemoveAt(i);
-                if (!mutating)
-                {
-                    Pump();
-                    EnsureExpiry();
-                }
+                // This notification runs from a view's OnDestroy. Do not
+                // instantiate other views synchronously in a destruction
+                // callback (including during scene teardown). Replenish only
+                // if the local host survives into the next frame.
+                if (Application.IsPlaying(gameObject) && isActiveAndEnabled && pending.Count > 0 && deferredPump == null)
+                    deferredPump = StartCoroutine(PumpAfterViewDestroyed());
                 return;
             }
+        }
+
+        private IEnumerator PumpAfterViewDestroyed()
+        {
+            yield return null;
+            deferredPump = null;
+            if (isActiveAndEnabled && !clearing && !mutating && !pumping)
+            {
+                Pump();
+                EnsureExpiry();
+            }
+        }
+
+        private void StopDeferredPump()
+        {
+            if (deferredPump == null)
+                return;
+            StopCoroutine(deferredPump);
+            deferredPump = null;
         }
 
         private bool ShowNow(ToastRequest request)

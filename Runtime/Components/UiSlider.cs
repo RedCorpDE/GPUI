@@ -103,8 +103,17 @@ namespace RedCorp.GPUI.Runtime
 
         private void ApplyHandleState(SelectionState state, bool instant)
         {
-            if (effectiveStyle == null || handleRect == null || !Application.IsPlaying(gameObject))
+            if (!Application.IsPlaying(gameObject))
                 return;
+
+            // Native Slider can drop its handle reference while a GPUI
+            // press animation is active. Restore the old authored scale
+            // even if there is no replacement transform to animate.
+            if (effectiveStyle == null || handleRect == null)
+            {
+                RestoreHandleScale();
+                return;
+            }
 
             if (scaledHandle != handleRect)
             {

@@ -114,6 +114,46 @@ namespace RedCorp.GPUI.Tests.Player
             }
         }
 
+        [UnityTest]
+        public IEnumerator ToastHost_ExternalViewDestructionDefersReplacementAndDisableCancelsIt()
+        {
+            GameObject root = new GameObject("Toast Lifecycle Test", typeof(RectTransform), typeof(UiAutoLayout), typeof(UiToastHost));
+            try
+            {
+                UiToastHost host = root.GetComponent<UiToastHost>();
+                Assert.True(host.TryConfigure(CreateTemplate(root.transform), 1, 2, 5f));
+                Assert.True(host.TryShow("First", null, UiToastTone.Info, 0f, true, out _));
+                Assert.True(host.TryShow("Second", null, UiToastTone.Info, 0f, true, out long second));
+
+                // Force the actual OnDestroy callback synchronously in this
+                // controlled test. Replacement must not be instantiated from
+                // that callback, which also runs during scene teardown.
+                Object.DestroyImmediate(Visible(root).gameObject);
+                Assert.AreEqual(0, host.VisibleCount);
+                Assert.AreEqual(1, host.QueuedCount);
+                yield return null;
+                yield return null;
+                Assert.AreEqual(second, Visible(root).Id);
+
+                Assert.True(host.TryShow("Third", null, UiToastTone.Info, 0f, true, out _));
+                Object.DestroyImmediate(Visible(root).gameObject);
+                Assert.AreEqual(0, host.VisibleCount);
+                Assert.AreEqual(1, host.QueuedCount);
+                host.enabled = false;
+                yield return null;
+                yield return null;
+                Assert.AreEqual(0, host.VisibleCount);
+                Assert.AreEqual(0, host.QueuedCount);
+                host.enabled = true;
+                Assert.AreEqual(0, host.VisibleCount);
+            }
+            finally
+            {
+                root.SetActive(false);
+                Object.Destroy(root);
+            }
+        }
+
         private static UiToastView Visible(GameObject host)
         {
             UiToastView[] views = host.GetComponentsInChildren<UiToastView>();

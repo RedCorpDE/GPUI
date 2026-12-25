@@ -89,6 +89,54 @@ namespace RedCorp.GPUI.Tests.Player
         }
 
         [Test]
+        public void Slider_RemovingPressedHandleRestoresItsAuthoredScale()
+        {
+            EventSystem events = EventSystem.current;
+            GameObject temporaryEvents = null;
+            if (events == null)
+            {
+                temporaryEvents = new GameObject("GPUI Slider Events", typeof(EventSystem));
+                events = temporaryEvents.GetComponent<EventSystem>();
+            }
+            GameObject previousSelection = events.currentSelectedGameObject;
+            GameObject root = new GameObject("Slider", typeof(RectTransform), typeof(UiSlider));
+            try
+            {
+                UiSlider slider = root.GetComponent<UiSlider>();
+                GameObject handleObject = new GameObject("Handle", typeof(RectTransform));
+                handleObject.transform.SetParent(root.transform, false);
+                RectTransform handle = handleObject.GetComponent<RectTransform>();
+                Vector3 authored = new Vector3(2f, 1.5f, 1f);
+                handle.localScale = authored;
+                slider.handleRect = handle;
+                slider.LocalStyle.handlePressedScale = 0.5f;
+                slider.LocalStyle.transitionDuration = 0f;
+                slider.RefreshStyle();
+                var pointer = new PointerEventData(events) { button = PointerEventData.InputButton.Left };
+                slider.OnPointerDown(pointer);
+                Assert.AreEqual(authored * 0.5f, handle.localScale);
+
+                slider.handleRect = null;
+                slider.RefreshStyle();
+                Assert.AreEqual(authored, handle.localScale);
+                slider.OnPointerUp(pointer);
+                Assert.AreEqual(authored, handle.localScale);
+            }
+            finally
+            {
+                root.SetActive(false);
+                if (events != null)
+                    events.SetSelectedGameObject(previousSelection);
+                Object.Destroy(root);
+                if (temporaryEvents != null)
+                {
+                    temporaryEvents.SetActive(false);
+                    Object.Destroy(temporaryEvents);
+                }
+            }
+        }
+
+        [Test]
         public void Button_PressAndDisablePreserveAuthoredScale()
         {
             EventSystem events = EventSystem.current;
