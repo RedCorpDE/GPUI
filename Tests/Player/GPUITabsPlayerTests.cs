@@ -2,13 +2,15 @@ using NUnit.Framework;
 using RedCorp.GPUI.Runtime;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 namespace RedCorp.GPUI.Tests.Player
 {
     public sealed class GPUITabsPlayerTests
     {
-        [Test]
-        public void Tabs_StableSelectionMarkerNativeFocusAndListenerLifecycle()
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Tabs_StableSelectionMarkerNativeFocusAndListenerLifecycle(bool mixedNativeButtons)
         {
             EventSystem events = EventSystem.current;
             GameObject temporaryEvents = null;
@@ -28,7 +30,8 @@ namespace RedCorp.GPUI.Tests.Player
                 RectTransform secondPanel = Child(panels, "Second Panel");
                 UiButton panelControl = ButtonIn(firstPanel, "Panel Control");
                 UiTab first = AddTab(bar, firstPanel, "first");
-                UiTab second = AddTab(bar, secondPanel, "second");
+                UiTab second = AddTab(bar, secondPanel, "second", mixedNativeButtons);
+                Assert.AreEqual(1, second.GetComponents<Selectable>().Length);
 
                 Assert.True(tabs.TryConfigure(bar, panels, new[] { first, second }, first));
                 Assert.False(tabs.TryConfigure(bar, panels, new[] { first, first }, first));
@@ -42,7 +45,10 @@ namespace RedCorp.GPUI.Tests.Player
                 string lastKey = null;
                 tabs.OnSelectionChanged.AddListener(key => { changes++; lastKey = key; });
                 events.SetSelectedGameObject(panelControl.gameObject);
-                second.Button.onClick.Invoke();
+                if (mixedNativeButtons)
+                    ExecuteEvents.Execute(second.gameObject, new BaseEventData(events), ExecuteEvents.submitHandler);
+                else
+                    second.Button.onClick.Invoke();
 
                 Assert.AreEqual("second", lastKey);
                 Assert.AreEqual(1, changes);
@@ -132,9 +138,17 @@ namespace RedCorp.GPUI.Tests.Player
             return child.GetComponent<UiButton>();
         }
 
-        private static UiTab AddTab(Transform bar, RectTransform panel, string key)
+        private static UiTab AddTab(Transform bar, RectTransform panel, string key, bool nativeButton = false)
         {
-            UiButton button = ButtonIn(bar, key);
+            Button button;
+            if (nativeButton)
+            {
+                GameObject child = new GameObject(key, typeof(RectTransform), typeof(Image), typeof(Button));
+                child.transform.SetParent(bar, false);
+                button = child.GetComponent<Button>();
+            }
+            else
+                button = ButtonIn(bar, key);
             UiRectShape indicator = Child(button.transform, "Indicator").gameObject.AddComponent<UiRectShape>();
             indicator.raycastTarget = false;
             UiTab tab = button.gameObject.AddComponent<UiTab>();

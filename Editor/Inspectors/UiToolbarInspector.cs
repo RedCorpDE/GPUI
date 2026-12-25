@@ -1,6 +1,7 @@
 using RedCorp.GPUI.Runtime;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace RedCorp.GPUI.Editor
 {
@@ -17,11 +18,11 @@ namespace RedCorp.GPUI.Editor
                 return;
             }
 
-            EditorGUILayout.HelpBox("Optional: list discrete GPUI buttons in their visual order. Rebuild only their left/right navigation; vertical links and host focus are not changed. Do not list sliders or inputs.", MessageType.Info);
+            EditorGUILayout.HelpBox("Optional: list discrete native uGUI buttons in their visual order. Rebuild only their left/right navigation; vertical links and host focus are not changed. Do not list sliders or inputs.", MessageType.Info);
             if (!GUILayout.Button("Rebuild Button Navigation"))
                 return;
 
-            UiButton[] buttons = toolbar.GetComponentsInChildren<UiButton>(true);
+            Button[] buttons = toolbar.GetComponentsInChildren<Button>(true);
             Undo.RecordObjects(buttons, "Rebuild GPUI Toolbar Navigation");
             if (!toolbar.RebuildNavigation())
             {
@@ -29,7 +30,7 @@ namespace RedCorp.GPUI.Editor
                 return;
             }
 
-            foreach (UiButton button in buttons)
+            foreach (Button button in buttons)
                 PrefabUtility.RecordPrefabInstancePropertyModifications(button);
         }
     }

@@ -198,6 +198,59 @@ namespace RedCorp.GPUI.Tests.Player
         }
 
         [Test]
+        public void Modal_NativeButtonCancelUsesExistingSelectable()
+        {
+            EventSystem events = EventSystem.current;
+            GameObject temporaryEvents = null;
+            if (events == null)
+            {
+                temporaryEvents = new GameObject("Modal Native Button Events", typeof(EventSystem));
+                events = temporaryEvents.GetComponent<EventSystem>();
+            }
+            GameObject prior = events.currentSelectedGameObject;
+            GameObject host = new GameObject("Native Modal Host", typeof(RectTransform), typeof(Canvas), typeof(GraphicRaycaster), typeof(UiModal));
+            try
+            {
+                UiModal modal = host.GetComponent<UiModal>();
+                CanvasGroup background = Child(host.transform, "Background").gameObject.AddComponent<CanvasGroup>();
+                UiButton opener = ButtonIn(background.transform, "Open");
+                RectTransform overlay = Child(host.transform, "Overlay");
+                overlay.gameObject.AddComponent<CanvasGroup>();
+                overlay.gameObject.AddComponent<Image>();
+                GameObject native = Child(overlay, "Native Close").gameObject;
+                native.AddComponent<Image>();
+                Button closer = native.AddComponent<Button>();
+                UiModalCancel cancel = native.AddComponent<UiModalCancel>();
+                Assert.NotNull(cancel);
+                Assert.AreEqual(1, native.GetComponents<Selectable>().Length);
+                overlay.gameObject.SetActive(false);
+
+                Assert.True(modal.TryConfigure(background, overlay, closer, opener));
+                Assert.True(cancel.TryConfigure(modal));
+                events.SetSelectedGameObject(opener.gameObject);
+                Assert.True(modal.TryOpen());
+                Assert.AreSame(native, events.currentSelectedGameObject);
+                BaseEventData eventData = new BaseEventData(events);
+                Assert.True(ExecuteEvents.Execute(native, eventData, ExecuteEvents.cancelHandler));
+                Assert.True(eventData.used);
+                Assert.False(modal.IsOpen);
+                Assert.AreSame(opener.gameObject, events.currentSelectedGameObject);
+            }
+            finally
+            {
+                host.SetActive(false);
+                if (events != null)
+                    events.SetSelectedGameObject(prior);
+                Object.Destroy(host);
+                if (temporaryEvents != null)
+                {
+                    temporaryEvents.SetActive(false);
+                    Object.Destroy(temporaryEvents);
+                }
+            }
+        }
+
+        [Test]
         public void Modal_RejectsUnsafeBackgroundAndInvalidRegionsWithoutMutation()
         {
             GameObject host = new GameObject("Modal Test Host", typeof(RectTransform), typeof(Canvas), typeof(GraphicRaycaster), typeof(UiModal));

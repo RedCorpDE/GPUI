@@ -42,8 +42,9 @@ namespace RedCorp.GPUI.Tests.Player
             }
         }
 
-        [Test]
-        public void Toolbar_ExplicitButtonOrderSkipsDisabledButtonsAndRetainsHostVerticalNavigation()
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Toolbar_ExplicitButtonOrderSkipsDisabledButtonsAndRetainsHostVerticalNavigation(bool mixedNativeButtons)
         {
             GameObject root = new GameObject("Toolbar", typeof(RectTransform), typeof(UiToolbar));
             GameObject host = new GameObject("Host", typeof(RectTransform), typeof(Button));
@@ -54,9 +55,11 @@ namespace RedCorp.GPUI.Tests.Player
                 RectTransform spacer = Region(root.transform, "Spacer", 0f);
                 RectTransform trailing = Region(root.transform, "Trailing", 40f);
                 Assert.True(toolbar.TrySetRegions(leading, spacer, trailing));
-                UiButton first = Action(leading);
-                UiButton disabled = Action(leading);
-                UiButton last = Action(trailing);
+                Button first = mixedNativeButtons ? NativeAction(leading) : Action(leading);
+                Button disabled = Action(leading);
+                Button last = mixedNativeButtons ? NativeAction(trailing) : Action(trailing);
+                Assert.AreEqual(1, first.GetComponents<Selectable>().Length);
+                Assert.AreEqual(1, last.GetComponents<Selectable>().Length);
                 Button exit = host.GetComponent<Button>();
                 Navigation existing = first.navigation;
                 existing.selectOnUp = exit;
@@ -65,6 +68,10 @@ namespace RedCorp.GPUI.Tests.Player
                 Assert.False(toolbar.ConfigureNavigation(new[] { first, first, last }));
                 Assert.True(toolbar.ConfigureNavigation(new[] { first, disabled, last }, exit));
                 Assert.AreSame(last, first.navigation.selectOnRight);
+                Assert.AreSame(first, toolbar.Actions[0]);
+                Assert.AreSame(disabled, toolbar.Actions[1]);
+                Assert.AreSame(last, toolbar.Actions[2]);
+                Assert.AreSame(last, first.FindSelectableOnRight());
                 Assert.AreSame(first, last.navigation.selectOnLeft);
                 Assert.AreSame(exit, first.navigation.selectOnLeft);
                 Assert.AreSame(exit, first.navigation.selectOnUp);
@@ -92,6 +99,13 @@ namespace RedCorp.GPUI.Tests.Player
             sizing.minHeight = sizing.preferredHeight = height;
             sizing.flexibleWidth = 1f;
             return child.GetComponent<RectTransform>();
+        }
+
+        private static Button NativeAction(Transform parent)
+        {
+            GameObject child = new GameObject("Native Action", typeof(RectTransform), typeof(Image), typeof(Button));
+            child.transform.SetParent(parent, false);
+            return child.GetComponent<Button>();
         }
 
         private static UiButton Action(Transform parent)
