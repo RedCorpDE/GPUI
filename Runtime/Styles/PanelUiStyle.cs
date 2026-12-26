@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace RedCorp.GPUI.Runtime
 {
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Styles/Panel Style")]
+    [CreateAssetMenu(menuName = "Red Corp/Modular General Purpose UI Framework/Styles/Panel Style")]
     public sealed class PanelUiStyle : UiBaseStyle
     {
         [SerializeField] private UiPanelStyleData data = new UiPanelStyleData();

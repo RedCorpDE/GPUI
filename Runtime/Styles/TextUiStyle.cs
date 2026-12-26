@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace RedCorp.GPUI.Runtime
 {
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Styles/Text Style")]
+    [CreateAssetMenu(menuName = "Red Corp/Modular General Purpose UI Framework/Styles/Text Style")]
     public sealed class TextUiStyle : UiBaseStyle
     {
         [SerializeField] private UiTextStyleData data = new UiTextStyleData();

@@ -3,7 +3,7 @@ using UnityEngine;
 namespace RedCorp.GPUI.Runtime
 {
     [ExecuteAlways]
-    [AddComponentMenu("RedCorp GPUI/Controls/Progress Bar")]
+    [AddComponentMenu("Red Corp/Modular General Purpose UI Framework/Controls/Progress Bar")]
     public sealed class UiProgressBar : MonoBehaviour, IUiStyledElement
     {
         [SerializeField] private UiComponentStyleMode styleMode = UiComponentStyleMode.StyleAsset;

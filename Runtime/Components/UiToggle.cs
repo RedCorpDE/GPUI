@@ -4,7 +4,7 @@ using UnityEngine.UI;
 namespace RedCorp.GPUI.Runtime
 {
     [ExecuteAlways]
-    [AddComponentMenu("RedCorp GPUI/Controls/Toggle")]
+    [AddComponentMenu("Red Corp/Modular General Purpose UI Framework/Controls/Toggle")]
     public sealed class UiToggle : Toggle, IUiStyledElement
     {
         [SerializeField] private UiComponentStyleMode styleMode = UiComponentStyleMode.StyleAsset;

@@ -22,6 +22,49 @@ namespace RedCorp.GPUI.Tests.Editor
     public sealed class GPUIEditorTests
     {
         [Test]
+        public void MenuAttributes_UseSharedRedCorpPackageHierarchy()
+        {
+            const string root = "Red Corp/Modular General Purpose UI Framework/";
+            var registered = new List<string>();
+            foreach (Type type in typeof(GPUIObjectMenus).Assembly.GetTypes())
+            {
+                foreach (var method in type.GetMethods(System.Reflection.BindingFlags.Static |
+                    System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic |
+                    System.Reflection.BindingFlags.DeclaredOnly))
+                {
+                    foreach (MenuItem item in method.GetCustomAttributes(typeof(MenuItem), false))
+                    {
+                        Assert.True(item.menuItem.StartsWith(root, StringComparison.Ordinal) ||
+                            item.menuItem.StartsWith("GameObject/UI/" + root, StringComparison.Ordinal),
+                            item.menuItem);
+                        if (!item.validate)
+                            registered.Add(item.menuItem);
+                    }
+                }
+            }
+
+            CollectionAssert.Contains(registered, root + "Theme Studio");
+            CollectionAssert.Contains(registered, root + "Setup Diagnostics");
+            CollectionAssert.Contains(registered, "GameObject/UI/" + root + "Panel");
+
+            foreach (Type type in typeof(UiTheme).Assembly.GetTypes())
+            {
+                foreach (AddComponentMenu item in type.GetCustomAttributes(typeof(AddComponentMenu), false))
+                {
+                    // Empty names deliberately hide internal implementation components.
+                    if (!string.IsNullOrEmpty(item.componentMenu))
+                        StringAssert.StartsWith(root, item.componentMenu);
+                }
+
+                foreach (CreateAssetMenuAttribute item in type.GetCustomAttributes(typeof(CreateAssetMenuAttribute), false))
+                    StringAssert.StartsWith(root, item.menuName);
+            }
+
+            Assert.AreEqual("Project/" + root.TrimEnd('/'),
+                GPUIProjectSettingsProvider.CreateProvider().settingsPath);
+        }
+
+        [Test]
         public void SetupDiagnostics_ReportsInstalledNativeUiAssemblies()
         {
             IReadOnlyList<string> diagnostics = GPUISetupDiagnostics.Describe();

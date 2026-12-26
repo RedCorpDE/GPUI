@@ -10,7 +10,7 @@ namespace RedCorp.GPUI.Runtime
     // layout state is not static and must not be reset via generated callbacks.
     [NoAutoStaticsCleanup]
     [ExecuteAlways]
-    [AddComponentMenu("RedCorp GPUI/Layout/Auto Layout")]
+    [AddComponentMenu("Red Corp/Modular General Purpose UI Framework/Layout/Auto Layout")]
     public sealed class UiAutoLayout : LayoutGroup, IUiStyledElement
     {
         [SerializeField] private UiComponentStyleMode styleMode = UiComponentStyleMode.StyleAsset;

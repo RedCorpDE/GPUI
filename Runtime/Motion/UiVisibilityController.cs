@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace RedCorp.GPUI.Runtime
 {
     [DisallowMultipleComponent]
-    [AddComponentMenu("RedCorp GPUI/Feedback/Visibility")]
+    [AddComponentMenu("Red Corp/Modular General Purpose UI Framework/Feedback/Visibility")]
     public sealed class UiVisibilityController : MonoBehaviour
     {
         [SerializeField] private CanvasGroup canvasGroup;

@@ -30,7 +30,7 @@ namespace RedCorp.GPUI.Editor
             "Toast Host.prefab"
         };
 
-        [MenuItem("Window/RedCorp GPUI/Create Sample Prefab Templates")]
+        [MenuItem("Red Corp/Modular General Purpose UI Framework/Create Sample Prefab Templates")]
         public static void CreatePackageSamplePrefabs()
         {
             CreateTemplatePrefabs(GeneratedTemplateFolder);

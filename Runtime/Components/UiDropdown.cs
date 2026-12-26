@@ -5,7 +5,7 @@ using UnityEngine;
 namespace RedCorp.GPUI.Runtime
 {
     [ExecuteAlways]
-    [AddComponentMenu("RedCorp GPUI/Controls/Dropdown")]
+    [AddComponentMenu("Red Corp/Modular General Purpose UI Framework/Controls/Dropdown")]
     public sealed class UiDropdown : TMP_Dropdown, IUiStyledElement
     {
         [SerializeField] private UiComponentStyleMode styleMode = UiComponentStyleMode.StyleAsset;

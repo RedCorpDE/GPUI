@@ -16,7 +16,7 @@ namespace RedCorp.GPUI.Editor
     /// </summary>
     public static class GPUITabsReferenceUtility
     {
-        [MenuItem("GameObject/UI/RedCorp GPUI/Patterns/Settings Tabs Reference", false, 47)]
+        [MenuItem("GameObject/UI/Red Corp/Modular General Purpose UI Framework/Patterns/Settings Tabs Reference", false, 47)]
         public static void AddTabsToScene()
         {
             if (GPUIObjectMenus.TryInstantiateTemplate("Settings Tabs Reference.prefab"))
@@ -33,7 +33,7 @@ namespace RedCorp.GPUI.Editor
             }
         }
 
-        [MenuItem("Window/RedCorp GPUI/Create Settings Tabs Reference Prefab")]
+        [MenuItem("Red Corp/Modular General Purpose UI Framework/Create Settings Tabs Reference Prefab")]
         public static void CreateReferencePrefab()
         {
             try

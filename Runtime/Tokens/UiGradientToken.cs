@@ -2,6 +2,6 @@ using UnityEngine;
 
 namespace RedCorp.GPUI.Runtime
 {
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Tokens/Gradient Token")]
+    [CreateAssetMenu(menuName = "Red Corp/Modular General Purpose UI Framework/Tokens/Gradient Token")]
     public sealed class UiGradientToken : UiToken { }
 }

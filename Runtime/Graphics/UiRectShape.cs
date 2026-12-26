@@ -5,6 +5,7 @@ using UnityEngine.UI;
 namespace RedCorp.GPUI.Runtime
 {
     [ExecuteAlways]
+    [AddComponentMenu("Red Corp/Modular General Purpose UI Framework/Graphics/Rect Shape")]
     [RequireComponent(typeof(CanvasRenderer))]
     public sealed class UiRectShape : MaskableGraphic
     {

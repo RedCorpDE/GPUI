@@ -4,7 +4,7 @@ using UnityEngine;
 namespace RedCorp.GPUI.Runtime
 {
     [ExecuteAlways]
-    [AddComponentMenu("RedCorp GPUI/Display/Text")]
+    [AddComponentMenu("Red Corp/Modular General Purpose UI Framework/Display/Text")]
     public sealed class UiText : TextMeshProUGUI, IUiStyledElement
     {
         [SerializeField] private UiComponentStyleMode styleMode = UiComponentStyleMode.StyleAsset;

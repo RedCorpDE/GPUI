@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace RedCorp.GPUI.Runtime
 {
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Styles/Slider Style")]
+    [CreateAssetMenu(menuName = "Red Corp/Modular General Purpose UI Framework/Styles/Slider Style")]
     public sealed class SliderUiStyle : UiBaseStyle
     {
         [SerializeField] private UiSliderStyleData data = new UiSliderStyleData();

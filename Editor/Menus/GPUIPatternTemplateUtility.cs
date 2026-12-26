@@ -16,21 +16,21 @@ namespace RedCorp.GPUI.Editor
     /// </summary>
     public static class GPUIPatternTemplateUtility
     {
-        [MenuItem("GameObject/UI/RedCorp GPUI/Card", false, 30)]
+        [MenuItem("GameObject/UI/Red Corp/Modular General Purpose UI Framework/Card", false, 30)]
         public static void AddCardToScene()
         {
             if (!GPUIObjectMenus.TryInstantiateTemplate("Card.prefab"))
                 AddToScene(CreateCardObject);
         }
 
-        [MenuItem("GameObject/UI/RedCorp GPUI/Toolbar", false, 31)]
+        [MenuItem("GameObject/UI/Red Corp/Modular General Purpose UI Framework/Toolbar", false, 31)]
         public static void AddToolbarToScene()
         {
             if (!GPUIObjectMenus.TryInstantiateTemplate("Toolbar.prefab"))
                 AddToScene(CreateToolbarObject);
         }
 
-        [MenuItem("GameObject/UI/RedCorp GPUI/Patterns/Settings Panel Reference", false, 45)]
+        [MenuItem("GameObject/UI/Red Corp/Modular General Purpose UI Framework/Patterns/Settings Panel Reference", false, 45)]
         public static void AddSettingsPanelToScene()
         {
             try

@@ -12,7 +12,7 @@ namespace RedCorp.GPUI.Runtime
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(RectTransform), typeof(UiAutoLayout))]
-    [AddComponentMenu("RedCorp GPUI/Feedback/Toast Host")]
+    [AddComponentMenu("Red Corp/Modular General Purpose UI Framework/Feedback/Toast Host")]
     public sealed class UiToastHost : MonoBehaviour
     {
         public const int MaximumVisibleLimit = 8;

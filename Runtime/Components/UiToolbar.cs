@@ -10,7 +10,7 @@ namespace RedCorp.GPUI.Runtime
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(RectTransform), typeof(UiAutoLayout))]
-    [AddComponentMenu("RedCorp GPUI/Layout/Toolbar")]
+    [AddComponentMenu("Red Corp/Modular General Purpose UI Framework/Layout/Toolbar")]
     public sealed class UiToolbar : MonoBehaviour
     {
         [SerializeField] private RectTransform leading;

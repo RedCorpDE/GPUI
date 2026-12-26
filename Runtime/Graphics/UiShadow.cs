@@ -5,6 +5,7 @@ using UnityEngine.UI;
 namespace RedCorp.GPUI.Runtime
 {
     [ExecuteAlways]
+    [AddComponentMenu("Red Corp/Modular General Purpose UI Framework/Graphics/Shadow")]
     [RequireComponent(typeof(LayoutElement))]
     public sealed class UiShadow : MaskableGraphic
     {

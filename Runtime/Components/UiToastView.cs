@@ -10,7 +10,7 @@ namespace RedCorp.GPUI.Runtime
     /// </summary>
     [ExecuteAlways]
     [DisallowMultipleComponent]
-    [AddComponentMenu("RedCorp GPUI/Feedback/Toast View")]
+    [AddComponentMenu("Red Corp/Modular General Purpose UI Framework/Feedback/Toast View")]
     public sealed class UiToastView : MonoBehaviour, IUiStyledElement
     {
         [SerializeField] private UiText title;

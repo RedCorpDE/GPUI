@@ -24,7 +24,7 @@ namespace RedCorp.GPUI.Editor
         private const string DarkFile = "Dark.asset";
         private const string GalleryFile = "Control Gallery.prefab";
 
-        [MenuItem("Window/RedCorp GPUI/Create Starter Kit")]
+        [MenuItem("Red Corp/Modular General Purpose UI Framework/Create Starter Kit")]
         public static void CreateStarterKit()
         {
             try
@@ -40,7 +40,7 @@ namespace RedCorp.GPUI.Editor
             }
         }
 
-        [MenuItem("GameObject/UI/RedCorp GPUI/Starter Gallery", false, 40)]
+        [MenuItem("GameObject/UI/Red Corp/Modular General Purpose UI Framework/Starter Gallery", false, 40)]
         public static void AddGalleryToScene()
         {
             try

@@ -4,7 +4,7 @@ using UnityEngine.UI;
 namespace RedCorp.GPUI.Runtime
 {
     [ExecuteAlways]
-    [AddComponentMenu("RedCorp GPUI/Display/Panel")]
+    [AddComponentMenu("Red Corp/Modular General Purpose UI Framework/Display/Panel")]
     public sealed class UiPanel : MonoBehaviour, IUiStyledElement
     {
         [SerializeField] private UiComponentStyleMode styleMode = UiComponentStyleMode.StyleAsset;

@@ -4,7 +4,7 @@ using UnityEngine.UI;
 namespace RedCorp.GPUI.Runtime
 {
     [ExecuteAlways]
-    [AddComponentMenu("RedCorp GPUI/Display/Image")]
+    [AddComponentMenu("Red Corp/Modular General Purpose UI Framework/Display/Image")]
     public sealed class UiImage : Image, IUiStyledElement
     {
         [SerializeField] private UiComponentStyleMode styleMode = UiComponentStyleMode.StyleAsset;

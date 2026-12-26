@@ -4,7 +4,7 @@ using UnityEngine.UI;
 namespace RedCorp.GPUI.Runtime
 {
     [ExecuteAlways]
-    [AddComponentMenu("RedCorp GPUI/Controls/Button")]
+    [AddComponentMenu("Red Corp/Modular General Purpose UI Framework/Controls/Button")]
     public sealed class UiButton : Button, IUiStyledElement
     {
         [SerializeField] private UiComponentStyleMode styleMode = UiComponentStyleMode.StyleAsset;

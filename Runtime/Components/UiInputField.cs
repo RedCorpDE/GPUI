@@ -4,7 +4,7 @@ using UnityEngine;
 namespace RedCorp.GPUI.Runtime
 {
     [ExecuteAlways]
-    [AddComponentMenu("RedCorp GPUI/Controls/Input Field")]
+    [AddComponentMenu("Red Corp/Modular General Purpose UI Framework/Controls/Input Field")]
     public sealed class UiInputField : TMP_InputField, IUiStyledElement
     {
         [SerializeField] private UiComponentStyleMode styleMode = UiComponentStyleMode.StyleAsset;
