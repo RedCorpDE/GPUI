@@ -16,6 +16,12 @@ namespace RedCorp.GPUI.Editor
                 return;
             }
 
+            if (!modal.HasSupportedBackground)
+            {
+                EditorGUILayout.HelpBox("The background contains a CanvasGroup that ignores its parents or an active independently sorted Canvas. These can bypass the modal's native CanvasGroup. Close any background dropdown popup or disable/remove the independent sorting before opening.", MessageType.Warning);
+                return;
+            }
+
             EditorGUILayout.HelpBox("Keep the overlay inactive until Open is called. The modal owns this host only; use the opened/closed events to coordinate gameplay input or other canvases. Native cancel forwarding is optional on discrete owned buttons.", MessageType.Info);
         }
     }

@@ -197,6 +197,125 @@ namespace RedCorp.GPUI.Tests.Player
             }
         }
 
+        [UnityTest]
+        public IEnumerator Modal_RejectsActiveNativeSortingBoundaryAndClosesIfItAppears()
+        {
+            EventSystem events = EventSystem.current;
+            GameObject temporaryEvents = null;
+            if (events == null)
+            {
+                temporaryEvents = new GameObject("Modal Sorting Test Events", typeof(EventSystem));
+                events = temporaryEvents.GetComponent<EventSystem>();
+            }
+            GameObject prior = events.currentSelectedGameObject;
+            GameObject host = new GameObject("Modal Sorting Host", typeof(RectTransform), typeof(Canvas), typeof(GraphicRaycaster), typeof(UiModal));
+            GameObject unrelated = new GameObject("Unrelated Canvas", typeof(RectTransform), typeof(Canvas));
+            try
+            {
+                Canvas unrelatedSorting = Child(unrelated.transform, "Independent Child Canvas").gameObject.AddComponent<Canvas>();
+                unrelatedSorting.overrideSorting = true;
+                UiModal modal = host.GetComponent<UiModal>();
+                CanvasGroup background = Child(host.transform, "Background").gameObject.AddComponent<CanvasGroup>();
+                UiButton opener = ButtonIn(background.transform, "Open");
+                GameObject nested = Child(background.transform, "Native Nested Canvas").gameObject;
+                Canvas sortingCanvas = nested.AddComponent<Canvas>();
+                nested.AddComponent<GraphicRaycaster>();
+                Image nativeGraphic = Child(nested.transform, "Raycast Target").gameObject.AddComponent<Image>();
+                RectTransform overlay = Child(host.transform, "Overlay");
+                overlay.gameObject.AddComponent<CanvasGroup>();
+                overlay.gameObject.AddComponent<Image>();
+                UiButton closer = ButtonIn(overlay, "Close");
+                overlay.gameObject.SetActive(false);
+
+                Assert.True(modal.TryConfigure(background, overlay, closer, opener));
+                events.SetSelectedGameObject(opener.gameObject);
+                int opened = 0;
+                int closed = 0;
+                modal.OnOpened.AddListener(() => opened++);
+                modal.OnClosed.AddListener(() => closed++);
+
+                // Real native Graphic.Raycast demonstrates that changing
+                // overrideSorting stops ancestor CanvasGroup raycast filters.
+                background.blocksRaycasts = false;
+                Assert.False(nativeGraphic.Raycast(Vector2.zero, null));
+                sortingCanvas.overrideSorting = true;
+                Assert.True(nativeGraphic.Raycast(Vector2.zero, null));
+                background.blocksRaycasts = true;
+
+                Assert.False(modal.HasSupportedBackground);
+                sortingCanvas.enabled = false;
+                Assert.False(modal.HasSupportedBackground, "A disabled Canvas component still supplies a raycast traversal boundary on an active object.");
+                Assert.False(modal.TryOpen());
+                sortingCanvas.enabled = true;
+                Assert.False(modal.IsOpen);
+                Assert.False(overlay.gameObject.activeSelf);
+                Assert.True(background.interactable);
+                Assert.True(background.blocksRaycasts);
+                Assert.AreEqual(0, opened);
+                Assert.AreEqual(0, closed);
+
+                // A native TMP dropdown retains an inactive, override-sorted
+                // template after closing. Its presence must not prevent Open.
+                nested.SetActive(false);
+                Assert.True(modal.HasSupportedBackground);
+                Assert.True(modal.TryOpen());
+                Assert.False(background.interactable);
+                Assert.False(background.blocksRaycasts);
+                Assert.AreEqual(1, opened);
+                nested.SetActive(true);
+                yield return null;
+                yield return null;
+                Assert.False(modal.IsOpen);
+                Assert.False(overlay.gameObject.activeSelf);
+                Assert.True(background.interactable);
+                Assert.True(background.blocksRaycasts);
+                Assert.True(nested.activeSelf);
+                Assert.True(sortingCanvas.overrideSorting);
+                Assert.AreSame(opener.gameObject, events.currentSelectedGameObject);
+                Assert.AreEqual(1, closed);
+
+                // Ordinary nested canvases inherit native group filtering.
+                sortingCanvas.overrideSorting = false;
+                Assert.True(modal.TryOpen());
+                Assert.False(nativeGraphic.Raycast(Vector2.zero, null));
+                modal.Close();
+                Assert.AreEqual(2, opened);
+                Assert.AreEqual(2, closed);
+
+                // A user callback may change the sorting boundary while
+                // opening. Revalidate before publishing the opened event.
+                var probe = opener.gameObject.AddComponent<GPUIReentrantLifecycleProbe>();
+                probe.GroupChanged = () =>
+                {
+                    if (!background.interactable)
+                        sortingCanvas.overrideSorting = true;
+                };
+                Assert.False(modal.TryOpen());
+                Assert.True(sortingCanvas.overrideSorting);
+                Assert.False(modal.IsOpen);
+                Assert.False(overlay.gameObject.activeSelf);
+                Assert.True(background.interactable);
+                Assert.True(background.blocksRaycasts);
+                Assert.AreEqual(2, opened);
+                Assert.AreEqual(2, closed);
+                Assert.True(unrelatedSorting.overrideSorting);
+            }
+            finally
+            {
+                host.SetActive(false);
+                unrelated.SetActive(false);
+                if (events != null)
+                    events.SetSelectedGameObject(prior);
+                Object.Destroy(host);
+                Object.Destroy(unrelated);
+                if (temporaryEvents != null)
+                {
+                    temporaryEvents.SetActive(false);
+                    Object.Destroy(temporaryEvents);
+                }
+            }
+        }
+
         [Test]
         public void Modal_NativeButtonCancelUsesExistingSelectable()
         {

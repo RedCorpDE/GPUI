@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.EventSystems;
@@ -33,6 +34,8 @@ namespace RedCorp.GPUI.Runtime
         private bool backgroundRaycasts;
         private Coroutine focusGuard;
         private Coroutine focusRestore;
+        private readonly List<CanvasGroup> backgroundGroups = new List<CanvasGroup>();
+        private readonly List<Canvas> backgroundCanvases = new List<Canvas>();
 
         public bool IsOpen => open;
         public CanvasGroup Background => background;
@@ -41,6 +44,9 @@ namespace RedCorp.GPUI.Runtime
         public UnityEvent OnClosed => onClosed;
 
         public bool HasValidConfiguration => ValidConfiguration(background, overlay, initialFocus, restoreFocusFallback);
+
+        /// <summary>Whether the owned background can be blocked by its native CanvasGroup.</summary>
+        public bool HasSupportedBackground => CanBlockBackground();
 
         /// <summary>
         /// Configure a closed host; does not create or reparent objects.
@@ -169,7 +175,7 @@ namespace RedCorp.GPUI.Runtime
 
         private bool OpeningStillValid() => !closeRequested && isActiveAndEnabled &&
             ownerEvents != null && ownerEvents.isActiveAndEnabled && EventSystem.current == ownerEvents &&
-            HasValidConfiguration && background.isActiveAndEnabled && HasActiveRaycaster();
+            HasValidConfiguration && background.isActiveAndEnabled && HasActiveRaycaster() && CanBlockBackground();
 
         private IEnumerator GuardFocus()
         {
@@ -180,7 +186,7 @@ namespace RedCorp.GPUI.Runtime
                     yield break;
 
                 if (ownerEvents == null || !ownerEvents.isActiveAndEnabled || EventSystem.current != ownerEvents ||
-                    !HasValidConfiguration || !background.isActiveAndEnabled || !HasActiveRaycaster() ||
+                    !HasValidConfiguration || !background.isActiveAndEnabled || !HasActiveRaycaster() || !CanBlockBackground() ||
                     background.interactable || background.blocksRaycasts || !overlay.gameObject.activeInHierarchy)
                 {
                     focusGuard = null;
@@ -318,12 +324,42 @@ namespace RedCorp.GPUI.Runtime
 
         private bool CanBlockBackground()
         {
-            // A nested group ignoring its parent can bypass this modal's
-            // owned CanvasGroup. Refuse such a host rather than claim modality.
-            foreach (CanvasGroup group in background.GetComponentsInChildren<CanvasGroup>(true))
+            if (background == null)
+                return false;
+
+            // Native Selectable/Graphic may bypass an ancestor CanvasGroup
+            // through a nested group configured to ignore its parents.
+            background.GetComponentsInChildren(true, backgroundGroups);
+            bool supported = true;
+            foreach (CanvasGroup group in backgroundGroups)
+            {
                 if (group != background && group.ignoreParentGroups)
-                    return false;
-            return true;
+                {
+                    supported = false;
+                    break;
+                }
+            }
+            backgroundGroups.Clear();
+            if (!supported)
+                return false;
+
+            // uGUI Graphic.Raycast stops traversing ancestors at a Canvas
+            // with overrideSorting. Even a disabled Canvas component on an
+            // active GameObject can set this boundary, so check the hierarchy
+            // rather than Canvas.enabled. Inactive template GameObjects (e.g.
+            // native TMP dropdown templates after closing) do not participate.
+            // Reuse the lists while open; no per-frame array allocations.
+            background.GetComponentsInChildren(false, backgroundCanvases);
+            foreach (Canvas canvas in backgroundCanvases)
+            {
+                if (canvas.overrideSorting)
+                {
+                    supported = false;
+                    break;
+                }
+            }
+            backgroundCanvases.Clear();
+            return supported;
         }
 
         private bool ValidConfiguration(CanvasGroup backgroundRegion, RectTransform overlayRegion,
