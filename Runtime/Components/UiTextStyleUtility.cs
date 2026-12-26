@@ -93,7 +93,9 @@ namespace RedCorp.GPUI.Runtime
 
             bool explicitStyle = !string.IsNullOrWhiteSpace(styleName);
             bool nextOwns = themeSheet != null || explicitStyle;
-            if (text == null || (!ownsStyle && !nextOwns))
+            // TMP's native textStyle getter requires a project Settings asset.
+            // Leave its authored sheet and selection intact until that asset exists.
+            if (text == null || (!ownsStyle && !nextOwns) || TMP_Settings.LoadDefaultSettings() == null)
                 return;
 
             TMP_StyleSheet currentSheet = text.styleSheet;
@@ -125,10 +127,14 @@ namespace RedCorp.GPUI.Runtime
             if (ownsStyle && target != null)
             {
                 TMP_StyleSheet currentSheet = target.styleSheet;
-                int currentHash = target.textStyle.hashCode;
-                TMP_StyleSheet desiredSheet = currentSheet == appliedSheet ? authoredSheet : currentSheet;
-                int desiredHash = currentHash == appliedStyleHash ? authoredStyleHash : currentHash;
-                SetNativeStyle(target, currentSheet, currentHash, desiredSheet, Resolve(desiredSheet, desiredHash));
+                bool hasSettings = TMP_Settings.LoadDefaultSettings() != null;
+                if (hasSettings || currentSheet == appliedSheet)
+                {
+                    int currentHash = hasSettings ? target.textStyle.hashCode : appliedStyleHash;
+                    TMP_StyleSheet desiredSheet = currentSheet == appliedSheet ? authoredSheet : currentSheet;
+                    int desiredHash = currentHash == appliedStyleHash ? authoredStyleHash : currentHash;
+                    SetNativeStyle(target, currentSheet, currentHash, desiredSheet, Resolve(desiredSheet, desiredHash));
+                }
             }
 
             target = null;
@@ -167,7 +173,7 @@ namespace RedCorp.GPUI.Runtime
             (DefaultSheet != null ? DefaultSheet.GetStyle(hash) : null) ?? TMP_Style.NormalStyle;
 
         private static TMP_StyleSheet DefaultSheet =>
-            TMP_Settings.instance != null ? TMP_Settings.defaultStyleSheet : null;
+            TMP_Settings.LoadDefaultSettings() != null ? TMP_Settings.defaultStyleSheet : null;
 
         private static void SetNativeStyle(TMP_Text text, TMP_StyleSheet currentSheet, int currentHash,
             TMP_StyleSheet desiredSheet, TMP_Style desiredStyle)
