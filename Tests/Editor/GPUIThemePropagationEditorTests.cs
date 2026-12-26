@@ -14,6 +14,30 @@ namespace RedCorp.GPUI.Tests.Editor
     public sealed class GPUIThemePropagationEditorTests
     {
         [Test]
+        public void TextRefreshBeforeTmpSetupPreservesAuthoredStyleAndAppliesSize()
+        {
+            var host = new GameObject("GPUI preflight text", typeof(RectTransform));
+            host.SetActive(false);
+            var label = host.AddComponent<UiText>();
+            var authoredSheet = ScriptableObject.CreateInstance<TMP_StyleSheet>();
+            try
+            {
+                label.styleSheet = authoredSheet;
+                label.LocalStyle.tmpStyleName = "Optional Accent";
+                label.LocalStyle.fontSize = 29;
+
+                Assert.DoesNotThrow(label.RefreshStyle);
+                Assert.AreSame(authoredSheet, label.styleSheet);
+                Assert.AreEqual(29f, label.fontSize);
+            }
+            finally
+            {
+                Object.DestroyImmediate(host);
+                Object.DestroyImmediate(authoredSheet);
+            }
+        }
+
+        [Test]
         public void ModeTransition_DiscardsPriorEditorRefreshRequests()
         {
             System.Type queue = typeof(UiTheme).Assembly.GetType("RedCorp.GPUI.Runtime.UiEditorRefreshQueue", true);
