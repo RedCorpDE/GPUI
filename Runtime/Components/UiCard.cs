@@ -9,7 +9,7 @@ namespace RedCorp.GPUI.Runtime
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(RectTransform), typeof(UiPanel), typeof(UiAutoLayout))]
-    [AddComponentMenu("RedCorp GPUI/Display/Card")]
+    [AddComponentMenu("Red Corp/Modular General Purpose UI Framework/Display/Card")]
     public sealed class UiCard : MonoBehaviour
     {
         [SerializeField] private RectTransform header;

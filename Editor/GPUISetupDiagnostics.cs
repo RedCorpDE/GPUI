@@ -11,7 +11,7 @@ namespace RedCorp.GPUI.Editor
 {
     public static class GPUISetupDiagnostics
     {
-        [MenuItem("Window/RedCorp GPUI/Setup Diagnostics")]
+        [MenuItem("Red Corp/Modular General Purpose UI Framework/Setup Diagnostics")]
         public static void Show()
         {
             EditorUtility.DisplayDialog("GPUI Setup Diagnostics", string.Join("\n\n", Describe()), "OK");

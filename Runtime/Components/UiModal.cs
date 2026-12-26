@@ -13,7 +13,7 @@ namespace RedCorp.GPUI.Runtime
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(RectTransform))]
-    [AddComponentMenu("RedCorp GPUI/Feedback/Modal")]
+    [AddComponentMenu("Red Corp/Modular General Purpose UI Framework/Feedback/Modal")]
     public sealed class UiModal : MonoBehaviour
     {
         [SerializeField] private CanvasGroup background;

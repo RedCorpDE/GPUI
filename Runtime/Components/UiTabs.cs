@@ -16,7 +16,7 @@ namespace RedCorp.GPUI.Runtime
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(RectTransform))]
-    [AddComponentMenu("RedCorp GPUI/Layout/Tabs")]
+    [AddComponentMenu("Red Corp/Modular General Purpose UI Framework/Layout/Tabs")]
     public sealed class UiTabs : MonoBehaviour
     {
         [SerializeField] private RectTransform tabBar;

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace RedCorp.GPUI.Runtime
 {
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Styles/Input Field Style")]
+    [CreateAssetMenu(menuName = "Red Corp/Modular General Purpose UI Framework/Styles/Input Field Style")]
     public sealed class InputFieldUiStyle : UiBaseStyle
     {
         [SerializeField] private UiInputFieldStyleData data = new UiInputFieldStyleData();

@@ -9,7 +9,7 @@ namespace RedCorp.GPUI.Editor
 {
     public static class GPUIObjectMenus
     {
-        [MenuItem("GameObject/UI/RedCorp GPUI/Panel", false, 10)]
+        [MenuItem("GameObject/UI/Red Corp/Modular General Purpose UI Framework/Panel", false, 10)]
         public static void CreatePanel()
         {
             if (TryInstantiateTemplate("Panel.prefab"))
@@ -21,7 +21,7 @@ namespace RedCorp.GPUI.Editor
             Select(go);
         }
 
-        [MenuItem("GameObject/UI/RedCorp GPUI/Text", false, 11)]
+        [MenuItem("GameObject/UI/Red Corp/Modular General Purpose UI Framework/Text", false, 11)]
         public static void CreateText()
         {
             if (TryInstantiateTemplate("Text.prefab"))
@@ -34,7 +34,7 @@ namespace RedCorp.GPUI.Editor
             Select(go);
         }
 
-        [MenuItem("GameObject/UI/RedCorp GPUI/Image", false, 12)]
+        [MenuItem("GameObject/UI/Red Corp/Modular General Purpose UI Framework/Image", false, 12)]
         public static void CreateImage()
         {
             if (TryInstantiateTemplate("Image.prefab"))
@@ -45,7 +45,7 @@ namespace RedCorp.GPUI.Editor
             Select(go);
         }
 
-        [MenuItem("GameObject/UI/RedCorp GPUI/Button", false, 13)]
+        [MenuItem("GameObject/UI/Red Corp/Modular General Purpose UI Framework/Button", false, 13)]
         public static void CreateButton()
         {
             if (TryInstantiateTemplate("Button.prefab"))
@@ -78,7 +78,7 @@ namespace RedCorp.GPUI.Editor
             Select(go);
         }
 
-        [MenuItem("GameObject/UI/RedCorp GPUI/Auto Layout Container", false, 14)]
+        [MenuItem("GameObject/UI/Red Corp/Modular General Purpose UI Framework/Auto Layout Container", false, 14)]
         public static void CreateAutoLayout()
         {
             if (TryInstantiateTemplate("Auto Layout Container.prefab"))
@@ -89,7 +89,7 @@ namespace RedCorp.GPUI.Editor
             Select(go);
         }
 
-        [MenuItem("GameObject/UI/RedCorp GPUI/Toggle", false, 20)]
+        [MenuItem("GameObject/UI/Red Corp/Modular General Purpose UI Framework/Toggle", false, 20)]
         public static void CreateToggle()
         {
             if (TryInstantiateTemplate("Toggle.prefab"))
@@ -98,7 +98,7 @@ namespace RedCorp.GPUI.Editor
             Select(BuildToggleObject());
         }
 
-        [MenuItem("GameObject/UI/RedCorp GPUI/Progress Bar", false, 21)]
+        [MenuItem("GameObject/UI/Red Corp/Modular General Purpose UI Framework/Progress Bar", false, 21)]
         public static void CreateProgressBar()
         {
             if (TryInstantiateTemplate("Progress Bar.prefab"))
@@ -107,7 +107,7 @@ namespace RedCorp.GPUI.Editor
             Select(BuildProgressBarObject());
         }
 
-        [MenuItem("GameObject/UI/RedCorp GPUI/Slider", false, 22)]
+        [MenuItem("GameObject/UI/Red Corp/Modular General Purpose UI Framework/Slider", false, 22)]
         public static void CreateSlider()
         {
             if (TryInstantiateTemplate("Slider.prefab"))
@@ -116,7 +116,7 @@ namespace RedCorp.GPUI.Editor
             Select(BuildSliderObject());
         }
 
-        [MenuItem("GameObject/UI/RedCorp GPUI/Input Field", false, 23)]
+        [MenuItem("GameObject/UI/Red Corp/Modular General Purpose UI Framework/Input Field", false, 23)]
         public static void CreateInputField()
         {
             if (TryInstantiateTemplate("Input Field.prefab"))
@@ -125,7 +125,7 @@ namespace RedCorp.GPUI.Editor
             Select(BuildInputFieldObject());
         }
 
-        [MenuItem("GameObject/UI/RedCorp GPUI/Dropdown", false, 24)]
+        [MenuItem("GameObject/UI/Red Corp/Modular General Purpose UI Framework/Dropdown", false, 24)]
         public static void CreateDropdown()
         {
             if (TryInstantiateTemplate("Dropdown.prefab"))

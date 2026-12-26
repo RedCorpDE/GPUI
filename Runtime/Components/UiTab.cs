@@ -9,7 +9,7 @@ namespace RedCorp.GPUI.Runtime
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Button))]
-    [AddComponentMenu("RedCorp GPUI/Controls/Tab")]
+    [AddComponentMenu("Red Corp/Modular General Purpose UI Framework/Controls/Tab")]
     public sealed class UiTab : MonoBehaviour
     {
         [SerializeField] private string key;

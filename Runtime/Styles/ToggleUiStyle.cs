@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace RedCorp.GPUI.Runtime
 {
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Styles/Toggle Style")]
+    [CreateAssetMenu(menuName = "Red Corp/Modular General Purpose UI Framework/Styles/Toggle Style")]
     public sealed class ToggleUiStyle : UiBaseStyle
     {
         [SerializeField] private UiToggleStyleData data = new UiToggleStyleData();

@@ -300,7 +300,7 @@ using UnityEngine.Events;
 namespace RedCorp.GPUI.Runtime
 {
     [DisallowMultipleComponent]
-    [AddComponentMenu("RedCorp GPUI/Theming/Theme Scope")]
+    [AddComponentMenu("Red Corp/Modular General Purpose UI Framework/Theming/Theme Scope")]
     public sealed class UiThemeScope : MonoBehaviour
     {
         [SerializeField] private UiTheme theme;
@@ -384,7 +384,7 @@ namespace RedCorp.GPUI.Runtime
 Expose it through:
 
 ```text
-Edit > Project Settings > RedCorp GPUI
+Edit > Project Settings > Red Corp > Modular General Purpose UI Framework
 ```
 
 Runtime access should use a preloaded settings asset, not `Resources`.
@@ -453,28 +453,28 @@ namespace RedCorp.GPUI.Runtime
         public string Description => description;
     }
 
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Tokens/Color Token")]
+    [CreateAssetMenu(menuName = "Red Corp/Modular General Purpose UI Framework/Tokens/Color Token")]
     public sealed class UiColorToken : UiToken { }
 
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Tokens/Gradient Token")]
+    [CreateAssetMenu(menuName = "Red Corp/Modular General Purpose UI Framework/Tokens/Gradient Token")]
     public sealed class UiGradientToken : UiToken { }
 
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Tokens/Spacing Token")]
+    [CreateAssetMenu(menuName = "Red Corp/Modular General Purpose UI Framework/Tokens/Spacing Token")]
     public sealed class UiSpacingToken : UiToken { }
 
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Tokens/Corner Radius Token")]
+    [CreateAssetMenu(menuName = "Red Corp/Modular General Purpose UI Framework/Tokens/Corner Radius Token")]
     public sealed class UiCornerRadiusToken : UiToken { }
 
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Tokens/Border Token")]
+    [CreateAssetMenu(menuName = "Red Corp/Modular General Purpose UI Framework/Tokens/Border Token")]
     public sealed class UiBorderToken : UiToken { }
 
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Tokens/Shadow Token")]
+    [CreateAssetMenu(menuName = "Red Corp/Modular General Purpose UI Framework/Tokens/Shadow Token")]
     public sealed class UiShadowToken : UiToken { }
 
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Tokens/Sprite Token")]
+    [CreateAssetMenu(menuName = "Red Corp/Modular General Purpose UI Framework/Tokens/Sprite Token")]
     public sealed class UiSpriteToken : UiToken { }
 
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Tokens/Material Token")]
+    [CreateAssetMenu(menuName = "Red Corp/Modular General Purpose UI Framework/Tokens/Material Token")]
     public sealed class UiMaterialToken : UiToken { }
 }
 ```
@@ -575,7 +575,7 @@ using UnityEngine;
 
 namespace RedCorp.GPUI.Runtime
 {
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Theme")]
+    [CreateAssetMenu(menuName = "Red Corp/Modular General Purpose UI Framework/Theme")]
     public sealed class UiTheme : ScriptableObject
     {
         [Header("Theme")]
@@ -663,22 +663,22 @@ namespace RedCorp.GPUI.Runtime
         public string DisplayName => string.IsNullOrWhiteSpace(displayName) ? name : displayName;
     }
 
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Roles/Button Style Role")]
+    [CreateAssetMenu(menuName = "Red Corp/Modular General Purpose UI Framework/Roles/Button Style Role")]
     public sealed class ButtonStyleRole : UiStyleRole { }
 
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Roles/Toggle Style Role")]
+    [CreateAssetMenu(menuName = "Red Corp/Modular General Purpose UI Framework/Roles/Toggle Style Role")]
     public sealed class ToggleStyleRole : UiStyleRole { }
 
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Roles/Panel Style Role")]
+    [CreateAssetMenu(menuName = "Red Corp/Modular General Purpose UI Framework/Roles/Panel Style Role")]
     public sealed class PanelStyleRole : UiStyleRole { }
 
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Roles/Text Style Role")]
+    [CreateAssetMenu(menuName = "Red Corp/Modular General Purpose UI Framework/Roles/Text Style Role")]
     public sealed class TextStyleRole : UiStyleRole { }
 
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Roles/Image Style Role")]
+    [CreateAssetMenu(menuName = "Red Corp/Modular General Purpose UI Framework/Roles/Image Style Role")]
     public sealed class ImageStyleRole : UiStyleRole { }
 
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Roles/Auto Layout Style Role")]
+    [CreateAssetMenu(menuName = "Red Corp/Modular General Purpose UI Framework/Roles/Auto Layout Style Role")]
     public sealed class AutoLayoutStyleRole : UiStyleRole { }
 }
 ```
@@ -875,7 +875,7 @@ using UnityEngine.UI;
 namespace RedCorp.GPUI.Runtime
 {
     [RequireComponent(typeof(CanvasRenderer))]
-    [AddComponentMenu("RedCorp GPUI/Graphics/Rect Shape")]
+    [AddComponentMenu("Red Corp/Modular General Purpose UI Framework/Graphics/Rect Shape")]
     public sealed class UiRectShape : MaskableGraphic
     {
         protected override void OnPopulateMesh(VertexHelper vh)
@@ -1899,7 +1899,7 @@ namespace RedCorp.GPUI.Runtime
         public abstract bool IsValid(string value);
     }
 
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Validation/Required")]
+    [CreateAssetMenu(menuName = "Red Corp/Modular General Purpose UI Framework/Validation/Required")]
     public sealed class RequiredValidationRule : UiValidationRule
     {
         public override bool IsValid(string value)
@@ -2329,14 +2329,14 @@ Live Edit Mode updates:
 Provide creation actions:
 
 ```text
-GameObject > UI > RedCorp GPUI > Button
-GameObject > UI > RedCorp GPUI > Panel
-GameObject > UI > RedCorp GPUI > Toggle
-GameObject > UI > RedCorp GPUI > Input Field
-GameObject > UI > RedCorp GPUI > Dropdown
-GameObject > UI > RedCorp GPUI > Dialog
-GameObject > UI > RedCorp GPUI > Tabs
-GameObject > UI > RedCorp GPUI > Auto Layout
+GameObject > UI > Red Corp > Modular General Purpose UI Framework > Button
+GameObject > UI > Red Corp > Modular General Purpose UI Framework > Panel
+GameObject > UI > Red Corp > Modular General Purpose UI Framework > Toggle
+GameObject > UI > Red Corp > Modular General Purpose UI Framework > Input Field
+GameObject > UI > Red Corp > Modular General Purpose UI Framework > Dropdown
+GameObject > UI > Red Corp > Modular General Purpose UI Framework > Dialog
+GameObject > UI > Red Corp > Modular General Purpose UI Framework > Tabs
+GameObject > UI > Red Corp > Modular General Purpose UI Framework > Auto Layout
 ```
 
 These instantiate imported UPM Sample prefab templates.
@@ -2948,7 +2948,7 @@ Window Manager setup
 
 Acceptance criteria:
 
-- Menu items appear under `GameObject > UI > RedCorp GPUI`.
+- Menu items appear under `GameObject > UI > Red Corp > Modular General Purpose UI Framework`.
 - Menu items instantiate imported templates.
 - Missing samples produce clear message.
 - Templates contain correct component slots.

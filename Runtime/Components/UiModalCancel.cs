@@ -10,7 +10,7 @@ namespace RedCorp.GPUI.Runtime
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Button))]
-    [AddComponentMenu("RedCorp GPUI/Feedback/Modal Cancel")]
+    [AddComponentMenu("Red Corp/Modular General Purpose UI Framework/Feedback/Modal Cancel")]
     public sealed class UiModalCancel : MonoBehaviour, ICancelHandler
     {
         [SerializeField] private UiModal modal;

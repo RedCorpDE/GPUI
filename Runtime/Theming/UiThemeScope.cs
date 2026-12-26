@@ -4,7 +4,7 @@ namespace RedCorp.GPUI.Runtime
 {
     [ExecuteAlways]
     [DisallowMultipleComponent]
-    [AddComponentMenu("RedCorp GPUI/Theming/Theme Scope")]
+    [AddComponentMenu("Red Corp/Modular General Purpose UI Framework/Theming/Theme Scope")]
     public sealed class UiThemeScope : MonoBehaviour
     {
         [SerializeField] private UiTheme theme;

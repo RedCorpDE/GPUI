@@ -8,7 +8,7 @@ namespace RedCorp.GPUI.Runtime
 {
     // Preserve authoring subscriptions owned by live editor tools across Play mode.
     [NoAutoStaticsCleanup]
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Theme")]
+    [CreateAssetMenu(menuName = "Red Corp/Modular General Purpose UI Framework/Theme")]
     public sealed class UiTheme : ScriptableObject
     {
         /// <summary>Editor authoring notification; subscribers own their lifetime.</summary>

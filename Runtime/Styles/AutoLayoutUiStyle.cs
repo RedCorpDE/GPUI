@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace RedCorp.GPUI.Runtime
 {
-    [CreateAssetMenu(menuName = "RedCorp GPUI/Styles/Auto Layout Style")]
+    [CreateAssetMenu(menuName = "Red Corp/Modular General Purpose UI Framework/Styles/Auto Layout Style")]
     public sealed class AutoLayoutUiStyle : UiBaseStyle
     {
         [SerializeField] private UiAutoLayoutStyleData data = new UiAutoLayoutStyleData();

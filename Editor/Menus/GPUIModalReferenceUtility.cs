@@ -13,7 +13,7 @@ namespace RedCorp.GPUI.Editor
     /// </summary>
     public static class GPUIModalReferenceUtility
     {
-        [MenuItem("GameObject/UI/RedCorp GPUI/Patterns/Modal Reference", false, 46)]
+        [MenuItem("GameObject/UI/Red Corp/Modular General Purpose UI Framework/Patterns/Modal Reference", false, 46)]
         public static void AddModalToScene()
         {
             try

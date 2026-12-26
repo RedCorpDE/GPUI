@@ -12,7 +12,7 @@ namespace RedCorp.GPUI.Editor
     /// </summary>
     public static class GPUIToastTemplateUtility
     {
-        [MenuItem("GameObject/UI/RedCorp GPUI/Toast Host", false, 32)]
+        [MenuItem("GameObject/UI/Red Corp/Modular General Purpose UI Framework/Toast Host", false, 32)]
         public static void AddToastHostToScene()
         {
             if (!GPUIObjectMenus.TryInstantiateTemplate("Toast Host.prefab"))

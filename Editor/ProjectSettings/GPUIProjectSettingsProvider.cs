@@ -36,9 +36,9 @@ namespace RedCorp.GPUI.Editor
         [SettingsProvider]
         public static SettingsProvider CreateProvider()
         {
-            return new SettingsProvider("Project/RedCorp GPUI", SettingsScope.Project)
+            return new SettingsProvider("Project/Red Corp/Modular General Purpose UI Framework", SettingsScope.Project)
             {
-                label = "RedCorp GPUI",
+                label = "Modular General Purpose UI Framework",
                 guiHandler = _ =>
                 {
                     UiFrameworkProjectSettings settings = AssetDatabase.LoadAssetAtPath<UiFrameworkProjectSettings>(SettingsPath);

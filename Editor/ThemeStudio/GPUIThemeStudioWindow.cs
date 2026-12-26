@@ -67,7 +67,7 @@ namespace RedCorp.GPUI.Editor
         private EnumField previewStateField;
         private UiTheme activeTheme;
 
-        [MenuItem("Window/RedCorp GPUI/Theme Studio")]
+        [MenuItem("Red Corp/Modular General Purpose UI Framework/Theme Studio")]
         public static void Open()
         {
             GPUIThemeStudioWindow window = GetWindow<GPUIThemeStudioWindow>();

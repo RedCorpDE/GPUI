@@ -4,7 +4,7 @@ using UnityEngine.UI;
 namespace RedCorp.GPUI.Runtime
 {
     [ExecuteAlways]
-    [AddComponentMenu("RedCorp GPUI/Controls/Slider")]
+    [AddComponentMenu("Red Corp/Modular General Purpose UI Framework/Controls/Slider")]
     public sealed class UiSlider : Slider, IUiStyledElement
     {
         [SerializeField] private UiComponentStyleMode styleMode = UiComponentStyleMode.StyleAsset;
