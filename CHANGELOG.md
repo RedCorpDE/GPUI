@@ -2,6 +2,8 @@
 
 ## 1.0.0-rc.1
 
+- Retire native dropdown popups and blockers on disable before deferred destruction can reactivate them during a same-frame reopen. Move the latest-request tween regression into the actual Player test assembly and wait for bounded native update completion rather than a fixed wall-clock sleep across Editor/Play Mode transitions.
+
 - Existing Gradient, Corner Radius, Border and Shadow token mappings now drive actual shared GPUI surface styles and control states, with unchanged literal fallbacks for unmapped or unset tokens. Theme Studio exposes the native surface/asset token mappings and previews resolved border/radius and gradient midpoint.
 
 - Local modality now rejects active independent background Canvas sorting boundaries which bypass native CanvasGroup raycast filtering. Revalidates synchronous opening callbacks and closes on a later unsafe native background change, without modifying unrelated canvases or inactive dropdown templates.

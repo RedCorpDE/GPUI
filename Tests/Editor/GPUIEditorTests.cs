@@ -659,10 +659,14 @@ namespace RedCorp.GPUI.Tests.Editor
                 Assert.AreEqual(1, dropdown.value);
                 Assert.AreEqual("Option B", dropdown.captionText.text);
 
+                // Retire the native popup before deferred destruction; a host
+                // can be disabled and re-enabled in the same player frame.
                 instance.SetActive(false);
-                yield return null;
                 instance.SetActive(true);
                 dropdown.Show();
+                AssertPopupAppearance(dropdown, Color.green, Color.yellow);
+                foreach (UnityEngine.UI.Toggle oldOption in options)
+                    Assert.True(oldOption == null || !oldOption.gameObject.activeInHierarchy);
                 yield return null;
                 AssertPopupAppearance(dropdown, Color.green, Color.yellow);
                 Assert.AreEqual(1, dropdown.value);
