@@ -2,6 +2,8 @@
 
 ## 1.0.0-rc.1
 
+- Existing Gradient, Corner Radius, Border and Shadow token mappings now drive actual shared GPUI surface styles and control states, with unchanged literal fallbacks for unmapped or unset tokens. Theme Studio exposes the native surface/asset token mappings and previews resolved border/radius and gradient midpoint.
+
 - Local modality now rejects active independent background Canvas sorting boundaries which bypass native CanvasGroup raycast filtering. Revalidates synchronous opening callbacks and closes on a later unsafe native background change, without modifying unrelated canvases or inactive dropdown templates.
 
 - Unified editor tools, scene creation, asset creation, components and project settings under the Red Corp / Modular General Purpose UI Framework menu hierarchy. Existing namespaces, type identities, generated-asset paths and saved references are unchanged.

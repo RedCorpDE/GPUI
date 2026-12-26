@@ -39,6 +39,7 @@ namespace RedCorp.GPUI.Runtime
             }
         }
 
+        public UiGradientDefinition Gradient => gradient;
         public UiShadow Shadow => shadow;
         public int SegmentCount => Mathf.Clamp(segments, 1, 48);
 
@@ -79,15 +80,16 @@ namespace RedCorp.GPUI.Runtime
 
             fillMode = style.fillMode;
             color = style.fillColor.Resolve(theme);
-            gradient = style.gradient;
-            cornerRadius = style.cornerRadius;
-            border = style.border;
+            gradient = style.ResolveGradient(theme);
+            cornerRadius = style.ResolveCornerRadius(theme);
+            border = style.ResolveBorder(theme);
+            UiShadowDefinition resolvedShadow = style.ResolveShadow(theme);
 
             if (theme != null)
                 segments = theme.ShapeSegmentCount;
 
-            if (style.shadow.color.a > 0f)
-                EnsureShadow().Apply(style.shadow, cornerRadius, segments);
+            if (resolvedShadow.color.a > 0f)
+                EnsureShadow().Apply(resolvedShadow, cornerRadius, segments);
             else if (shadow != null)
                 shadow.gameObject.SetActive(false);
 

@@ -38,6 +38,8 @@ namespace RedCorp.GPUI.Editor
             "add-spacing-token-button",
             "remove-spacing-token-button",
             "token-scroll",
+            "advanced-token-mappings",
+            "advanced-token-fields",
             "inspector-panel",
             "inspector-host",
             "preview-panel",
@@ -53,6 +55,8 @@ namespace RedCorp.GPUI.Editor
         private ListView styleList;
         private ObjectField activeThemeField;
         private ScrollView tokenScroll;
+        private ScrollView advancedTokenFields;
+        private UiTheme advancedTokenTheme;
         private ScrollView validationScroll;
         private InspectorElement inspectorHost;
         private Label previewLabel;
@@ -186,6 +190,8 @@ namespace RedCorp.GPUI.Editor
             styleList = rootVisualElement.Q<ListView>("style-list");
             activeThemeField = rootVisualElement.Q<ObjectField>("active-theme-field");
             tokenScroll = rootVisualElement.Q<ScrollView>("token-scroll");
+            advancedTokenFields = rootVisualElement.Q<ScrollView>("advanced-token-fields");
+            advancedTokenTheme = null;
             validationScroll = rootVisualElement.Q<ScrollView>("validation-scroll");
             inspectorHost = rootVisualElement.Q<InspectorElement>("inspector-host");
             previewLabel = rootVisualElement.Q<Label>("preview-label");
@@ -349,12 +355,50 @@ namespace RedCorp.GPUI.Editor
             }
 
             RebuildTokenSummary();
+            BindAdvancedTokenMappings();
             RebuildValidation();
             if (activeTheme != null && previewStyle != null && previewStyle.OwnerTheme == activeTheme)
                 SelectInspectorTarget(previewStyle);
             else
                 SelectInspectorTarget(activeTheme);
             RefreshPreview();
+        }
+
+        private void BindAdvancedTokenMappings()
+        {
+            if (advancedTokenFields == null)
+                return;
+
+            // Keep the native serialized fields bound when validation/preview
+            // refreshes, instead of rebuilding an editor while typing.
+            UiTheme nextTheme = activeTheme != null ? activeTheme : null;
+            advancedTokenFields.SetEnabled(nextTheme == null || GPUIThemeStudioAssetUtility.IsProjectTheme(nextTheme));
+            if (ReferenceEquals(advancedTokenTheme, nextTheme) && advancedTokenFields.childCount > 0)
+                return;
+
+            advancedTokenFields.Unbind();
+            advancedTokenFields.Clear();
+            advancedTokenTheme = nextTheme;
+            if (nextTheme == null)
+            {
+                advancedTokenFields.Add(new Label("Select a theme to configure its token mappings."));
+                return;
+            }
+
+            SerializedObject serializedTheme = new SerializedObject(nextTheme);
+            string[] properties =
+            {
+                "gradientTokens", "cornerRadiusTokens", "borderTokens",
+                "shadowTokens", "spriteTokens", "materialTokens"
+            };
+            foreach (string property in properties)
+            {
+                SerializedProperty mapping = serializedTheme.FindProperty(property);
+                if (mapping != null)
+                    advancedTokenFields.Add(new PropertyField(mapping));
+            }
+            advancedTokenFields.Bind(serializedTheme);
+
         }
 
         private void RebuildTokenSummary()

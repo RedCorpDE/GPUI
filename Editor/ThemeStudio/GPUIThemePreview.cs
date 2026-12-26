@@ -112,6 +112,8 @@ namespace RedCorp.GPUI.Editor
             visual.style.marginTop = 8f;
             visual.style.marginBottom = 8f;
             Color backgroundColor = background != null ? background.fillColor.Resolve(theme) : new Color(0.18f, 0.2f, 0.24f);
+            if (background != null && background.fillMode == UiFillMode.LinearGradient)
+                backgroundColor *= background.ResolveGradient(theme).Evaluate(new Vector2(0.5f, 0.5f));
             Color foregroundColor = text != null ? text.color.Resolve(theme) : ReadableText(backgroundColor);
             visual.style.backgroundColor = backgroundColor;
             visual.style.color = foregroundColor;
@@ -119,13 +121,15 @@ namespace RedCorp.GPUI.Editor
                 visual.style.fontSize = Mathf.Clamp(text.fontSize, 10f, 28f);
             if (background != null)
             {
-                visual.style.borderTopLeftRadius = Mathf.Max(0f, background.cornerRadius.x);
-                visual.style.borderTopRightRadius = Mathf.Max(0f, background.cornerRadius.y);
-                visual.style.borderBottomRightRadius = Mathf.Max(0f, background.cornerRadius.z);
-                visual.style.borderBottomLeftRadius = Mathf.Max(0f, background.cornerRadius.w);
-                float borderWidth = Mathf.Max(0f, background.border.width);
+                Vector4 radius = background.ResolveCornerRadius(theme);
+                UiBorderDefinition border = background.ResolveBorder(theme);
+                visual.style.borderTopLeftRadius = Mathf.Max(0f, radius.x);
+                visual.style.borderTopRightRadius = Mathf.Max(0f, radius.y);
+                visual.style.borderBottomRightRadius = Mathf.Max(0f, radius.z);
+                visual.style.borderBottomLeftRadius = Mathf.Max(0f, radius.w);
+                float borderWidth = Mathf.Max(0f, border.width);
                 visual.style.borderTopWidth = visual.style.borderRightWidth = visual.style.borderBottomWidth = visual.style.borderLeftWidth = borderWidth;
-                visual.style.borderTopColor = visual.style.borderRightColor = visual.style.borderBottomColor = visual.style.borderLeftColor = background.border.color;
+                visual.style.borderTopColor = visual.style.borderRightColor = visual.style.borderBottomColor = visual.style.borderLeftColor = border.color;
             }
 
             container.Add(visual);
@@ -153,7 +157,9 @@ namespace RedCorp.GPUI.Editor
                 container.Add(ratio);
             }
             if (background != null && background.fillMode != UiFillMode.Solid)
-                container.Add(new Label("Gradient/mesh details: verify in gallery."));
+                container.Add(new Label("Gradient midpoint; verify native geometry and gradient in the scene."));
+            if (background != null && background.ResolveShadow(theme).color.a > 0f)
+                container.Add(new Label("Shadow configured; verify the native shadow in the scene."));
 
             return container;
         }
