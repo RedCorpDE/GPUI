@@ -10,6 +10,7 @@ namespace RedCorp.GPUI.Runtime
         [SerializeField] private UiComponentStyleMode styleMode = UiComponentStyleMode.StyleAsset;
         [SerializeField] private TextUiStyle authoredStyle;
         [SerializeField] private UiTextStyleData localStyle = new UiTextStyleData();
+        [SerializeField, HideInInspector] private UiTextStyleBinding tmpBinding = new UiTextStyleBinding();
         private UiTheme activeTheme;
 
         public UiTextStyleData LocalStyle => localStyle ?? (localStyle = new UiTextStyleData());
@@ -53,17 +54,7 @@ namespace RedCorp.GPUI.Runtime
 
         public void ApplyTextStyle(UiTextStyleData style, UiTheme theme)
         {
-            if (style == null)
-                return;
-
-            color = style.color.Resolve(theme);
-            fontSize = style.fontSize;
-            fontStyle = style.fontStyle;
-            alignment = style.alignment;
-            if (style.font != null)
-                font = style.font;
-            if (theme != null && theme.StyleSheet != null)
-                styleSheet = theme.StyleSheet;
+            UiTextStyleUtility.ApplyCore(this, style, theme, tmpBinding ?? (tmpBinding = new UiTextStyleBinding()));
         }
 
 #if UNITY_EDITOR
