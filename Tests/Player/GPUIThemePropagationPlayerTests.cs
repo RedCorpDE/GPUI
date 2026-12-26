@@ -60,6 +60,99 @@ namespace RedCorp.GPUI.Tests.Player
         }
 
         [Test]
+        public void SurfaceTokens_ThemeScopeUpdatesNativeShapeAndKeepsLiteralFallbacks()
+        {
+            UiGradientToken gradient = ScriptableObject.CreateInstance<UiGradientToken>();
+            UiCornerRadiusToken radius = ScriptableObject.CreateInstance<UiCornerRadiusToken>();
+            UiBorderToken border = ScriptableObject.CreateInstance<UiBorderToken>();
+            UiShadowToken shadow = ScriptableObject.CreateInstance<UiShadowToken>();
+            UiTheme first = ScriptableObject.CreateInstance<UiTheme>();
+            UiTheme second = ScriptableObject.CreateInstance<UiTheme>();
+            UiTheme unmapped = ScriptableObject.CreateInstance<UiTheme>();
+            GameObject root = new GameObject("Surface Token Scope", typeof(RectTransform), typeof(UiThemeScope));
+            try
+            {
+                first.SetToken(gradient, UiGradientDefinition.Solid(Color.red));
+                first.SetToken(radius, Vector4.one * 4f);
+                first.SetToken(border, new UiBorderDefinition { color = Color.green, width = 2f });
+                first.SetToken(shadow, new UiShadowDefinition { color = Color.black, offset = new Vector2(3f, -2f), spread = 2f });
+                second.SetToken(gradient, UiGradientDefinition.Solid(Color.blue));
+                second.SetToken(radius, Vector4.zero);
+                second.SetToken(border, UiBorderDefinition.None);
+                second.SetToken(shadow, UiShadowDefinition.None);
+
+                GameObject surface = new GameObject("Panel", typeof(RectTransform), typeof(UiPanel));
+                surface.transform.SetParent(root.transform, false);
+                UiPanel panel = surface.GetComponent<UiPanel>();
+                UiPanelStyleData style = panel.LocalStyle;
+                style.fillMode = UiFillMode.LinearGradient;
+                style.fillColor = UiColorReference.Literal(Color.white);
+                style.gradient = UiGradientDefinition.Solid(Color.cyan);
+                style.cornerRadius = Vector4.one * 9f;
+                style.border = new UiBorderDefinition { color = Color.magenta, width = 6f };
+                style.shadow = new UiShadowDefinition { color = Color.gray, offset = new Vector2(1f, 2f), spread = 1f };
+                style.gradientToken = gradient;
+                style.cornerRadiusToken = radius;
+                style.borderToken = border;
+                style.shadowToken = shadow;
+
+                UiThemeScope scope = root.GetComponent<UiThemeScope>();
+                scope.SetTheme(first);
+                UiRectShape shape = panel.Background;
+                Assert.NotNull(shape);
+                Assert.AreEqual(Color.red, shape.Gradient.startColor);
+                Assert.AreEqual(Vector4.one * 4f, shape.CornerRadius);
+                Assert.AreEqual(2f, shape.Border.width);
+                Assert.AreEqual(Color.green, shape.Border.color);
+                Assert.NotNull(shape.Shadow);
+                UiShadow existingShadow = shape.Shadow;
+                Assert.True(existingShadow.gameObject.activeSelf);
+                Assert.AreEqual(Color.black, existingShadow.color);
+                Assert.AreEqual(new Vector2(3f, -2f), existingShadow.rectTransform.anchoredPosition);
+
+                scope.SetTheme(second);
+                Assert.AreSame(shape, panel.Background);
+                Assert.AreEqual(Color.blue, shape.Gradient.startColor);
+                Assert.AreEqual(Vector4.zero, shape.CornerRadius);
+                Assert.AreEqual(0f, shape.Border.width);
+                Assert.AreSame(existingShadow, shape.Shadow);
+                Assert.False(existingShadow.gameObject.activeSelf);
+
+                scope.SetTheme(unmapped);
+                Assert.AreEqual(Color.cyan, shape.Gradient.startColor);
+                Assert.AreEqual(Vector4.one * 9f, shape.CornerRadius);
+                Assert.AreEqual(6f, shape.Border.width);
+                Assert.AreEqual(Color.magenta, shape.Border.color);
+                Assert.AreSame(existingShadow, shape.Shadow);
+                Assert.True(existingShadow.gameObject.activeSelf);
+                Assert.AreEqual(Color.gray, existingShadow.color);
+                Assert.AreEqual(new Vector2(1f, 2f), existingShadow.rectTransform.anchoredPosition);
+
+                scope.SetTheme(first);
+                style.cornerRadiusToken = null;
+                panel.RefreshStyle();
+                Assert.AreEqual(Vector4.one * 9f, shape.CornerRadius);
+                Assert.AreEqual(Color.red, shape.Gradient.startColor);
+                Assert.AreEqual(Color.cyan, style.gradient.startColor);
+                Assert.AreEqual(Vector4.one * 9f, style.cornerRadius);
+                Assert.AreEqual(6f, style.border.width);
+                Assert.AreEqual(Color.gray, style.shadow.color);
+            }
+            finally
+            {
+                root.SetActive(false);
+                Object.Destroy(root);
+                Object.Destroy(first);
+                Object.Destroy(second);
+                Object.Destroy(unmapped);
+                Object.Destroy(gradient);
+                Object.Destroy(radius);
+                Object.Destroy(border);
+                Object.Destroy(shadow);
+            }
+        }
+
+        [Test]
         public void ExplicitSpriteTokenNullClearsPriorThemeSprite_WhileUnsetReferencePreservesNativeSprite()
         {
             UiSpriteToken token = ScriptableObject.CreateInstance<UiSpriteToken>();

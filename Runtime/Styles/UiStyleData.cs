@@ -57,6 +57,27 @@ namespace RedCorp.GPUI.Runtime
         public Vector4 cornerRadius = new Vector4(8f, 8f, 8f, 8f);
         public UiBorderDefinition border = UiBorderDefinition.None;
         public UiShadowDefinition shadow = UiShadowDefinition.None;
+
+        [Tooltip("Optional gradient token. Uses the authored Gradient when the theme has no mapping.")]
+        public UiGradientToken gradientToken;
+        [Tooltip("Optional corner-radius token. Uses the authored Corner Radius when the theme has no mapping.")]
+        public UiCornerRadiusToken cornerRadiusToken;
+        [Tooltip("Optional border token. Uses the authored Border when the theme has no mapping.")]
+        public UiBorderToken borderToken;
+        [Tooltip("Optional shadow token. Uses the authored Shadow when the theme has no mapping.")]
+        public UiShadowToken shadowToken;
+
+        public UiGradientDefinition ResolveGradient(UiTheme theme) =>
+            gradientToken != null && theme != null && theme.TryResolve(gradientToken, out UiGradientDefinition resolved) ? resolved : gradient;
+
+        public Vector4 ResolveCornerRadius(UiTheme theme) =>
+            cornerRadiusToken != null && theme != null && theme.TryResolve(cornerRadiusToken, out Vector4 resolved) ? resolved : cornerRadius;
+
+        public UiBorderDefinition ResolveBorder(UiTheme theme) =>
+            borderToken != null && theme != null && theme.TryResolve(borderToken, out UiBorderDefinition resolved) ? resolved : border;
+
+        public UiShadowDefinition ResolveShadow(UiTheme theme) =>
+            shadowToken != null && theme != null && theme.TryResolve(shadowToken, out UiShadowDefinition resolved) ? resolved : shadow;
     }
 
     [Serializable]

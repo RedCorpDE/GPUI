@@ -5,6 +5,9 @@ using RedCorp.GPUI.Runtime;
 using UnityEditor;
 using UnityEngine;
 using TMPro;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using UnityEngine.UIElements;
 
 namespace RedCorp.GPUI.Tests.Editor
 {
@@ -56,6 +59,131 @@ namespace RedCorp.GPUI.Tests.Editor
             {
                 UiThemeLookup.ProjectSettingsOverride = previous;
                 Object.DestroyImmediate(playOverride);
+            }
+        }
+
+        [Test]
+        public void SurfaceTokenStyle_PersistsOptionalReferencesAndLiteralValues()
+        {
+            string folder = AssetDatabase.GenerateUniqueAssetPath("Assets/GPUISurfaceTokenTest");
+            try
+            {
+                AssetDatabase.CreateFolder("Assets", folder.Substring("Assets/".Length));
+                UiGradientToken gradient = GPUIThemeStudioAssetUtility.CreateToken<UiGradientToken>(folder + "/Gradient.asset");
+                UiCornerRadiusToken radius = GPUIThemeStudioAssetUtility.CreateToken<UiCornerRadiusToken>(folder + "/Radius.asset");
+                UiBorderToken border = GPUIThemeStudioAssetUtility.CreateToken<UiBorderToken>(folder + "/Border.asset");
+                UiShadowToken shadow = GPUIThemeStudioAssetUtility.CreateToken<UiShadowToken>(folder + "/Shadow.asset");
+                PanelUiStyle style = ScriptableObject.CreateInstance<PanelUiStyle>();
+                style.Data.gradient = UiGradientDefinition.Solid(Color.red);
+                style.Data.cornerRadius = Vector4.one * 7f;
+                style.Data.border = new UiBorderDefinition { width = 3f, color = Color.green };
+                style.Data.shadow = new UiShadowDefinition { color = Color.black, offset = Vector2.one };
+                style.Data.gradientToken = gradient;
+                style.Data.cornerRadiusToken = radius;
+                style.Data.borderToken = border;
+                style.Data.shadowToken = shadow;
+                string path = folder + "/Surface.asset";
+                AssetDatabase.CreateAsset(style, path);
+                AssetDatabase.SaveAssets();
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate);
+
+                PanelUiStyle reloaded = AssetDatabase.LoadAssetAtPath<PanelUiStyle>(path);
+                Assert.NotNull(reloaded);
+                Assert.AreSame(gradient, reloaded.Data.gradientToken);
+                Assert.AreSame(radius, reloaded.Data.cornerRadiusToken);
+                Assert.AreSame(border, reloaded.Data.borderToken);
+                Assert.AreSame(shadow, reloaded.Data.shadowToken);
+                Assert.AreEqual(Color.red, reloaded.Data.ResolveGradient(null).startColor);
+                Assert.AreEqual(Vector4.one * 7f, reloaded.Data.ResolveCornerRadius(null));
+                Assert.AreEqual(3f, reloaded.Data.ResolveBorder(null).width);
+                Assert.AreEqual(Vector2.one, reloaded.Data.ResolveShadow(null).offset);
+            }
+            finally
+            {
+                AssetDatabase.DeleteAsset(folder);
+            }
+        }
+
+        [Test]
+        public void SurfaceTokenButtonStates_UseNativeHoverDisabledAndThemePreview()
+        {
+            UiCornerRadiusToken normal = ScriptableObject.CreateInstance<UiCornerRadiusToken>();
+            UiCornerRadiusToken hover = ScriptableObject.CreateInstance<UiCornerRadiusToken>();
+            UiCornerRadiusToken disabled = ScriptableObject.CreateInstance<UiCornerRadiusToken>();
+            UiBorderToken border = ScriptableObject.CreateInstance<UiBorderToken>();
+            UiGradientToken gradient = ScriptableObject.CreateInstance<UiGradientToken>();
+            UiTheme first = ScriptableObject.CreateInstance<UiTheme>();
+            UiTheme second = ScriptableObject.CreateInstance<UiTheme>();
+            ButtonUiStyle authored = ScriptableObject.CreateInstance<ButtonUiStyle>();
+            GameObject root = new GameObject("Surface Button Theme", typeof(RectTransform), typeof(UiThemeScope));
+            try
+            {
+                first.SetToken(normal, Vector4.one * 3f);
+                first.SetToken(hover, Vector4.one * 6f);
+                first.SetToken(disabled, Vector4.one * 9f);
+                second.SetToken(hover, Vector4.one * 12f);
+                second.SetToken(disabled, Vector4.one * 15f);
+                second.SetToken(border, new UiBorderDefinition { color = Color.green, width = 5f });
+                second.SetToken(gradient, UiGradientDefinition.Solid(Color.blue));
+
+                authored.Data.normal.background.cornerRadiusToken = normal;
+                authored.Data.highlighted.background.cornerRadiusToken = hover;
+                authored.Data.highlighted.background.borderToken = border;
+                authored.Data.highlighted.background.gradientToken = gradient;
+                authored.Data.highlighted.background.fillMode = UiFillMode.LinearGradient;
+                authored.Data.highlighted.background.fillColor = UiColorReference.Literal(Color.white);
+                authored.Data.disabled.background.cornerRadiusToken = disabled;
+
+                GameObject buttonObject = new GameObject("Button", typeof(RectTransform), typeof(UiRectShape), typeof(UiButton));
+                buttonObject.transform.SetParent(root.transform, false);
+                UiButton button = buttonObject.GetComponent<UiButton>();
+                UiRectShape shape = buttonObject.GetComponent<UiRectShape>();
+                button.transition = Selectable.Transition.None;
+                button.targetGraphic = shape;
+                SerializedObject serialized = new SerializedObject(button);
+                serialized.FindProperty("background").objectReferenceValue = shape;
+                serialized.FindProperty("authoredStyle").objectReferenceValue = authored;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                UiThemeScope scope = root.GetComponent<UiThemeScope>();
+                scope.SetTheme(first);
+
+                Assert.AreEqual(Vector4.one * 3f, shape.CornerRadius);
+                // Native Selectable changes the current selection state.
+                var pointer = new PointerEventData(EventSystem.current);
+                button.OnPointerEnter(pointer);
+                Assert.AreEqual(Vector4.one * 6f, shape.CornerRadius);
+                scope.SetTheme(second);
+                Assert.AreEqual(Vector4.one * 12f, shape.CornerRadius);
+                Assert.AreEqual(5f, shape.Border.width);
+                Assert.AreEqual(Color.blue, shape.Gradient.startColor);
+
+                VisualElement preview = GPUIThemePreview.Build(second, authored, UiPreviewState.Highlighted);
+                Label swatch = preview.Q<Label>("style-preview-swatch");
+                Assert.NotNull(swatch);
+                Assert.AreEqual(shape.CornerRadius.x, swatch.style.borderTopLeftRadius.value.value);
+                Assert.AreEqual(shape.Border.width, swatch.style.borderTopWidth.value);
+                Assert.AreEqual(shape.Border.color, swatch.style.borderTopColor.value);
+                Assert.AreEqual(Color.blue, swatch.style.backgroundColor.value);
+
+                button.interactable = false;
+                Assert.AreEqual(Vector4.one * 15f, shape.CornerRadius);
+                scope.SetTheme(first);
+                Assert.AreEqual(Vector4.one * 9f, shape.CornerRadius);
+                button.OnPointerExit(pointer);
+                button.interactable = true;
+                Assert.AreEqual(Vector4.one * 3f, shape.CornerRadius);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+                Object.DestroyImmediate(authored);
+                Object.DestroyImmediate(first);
+                Object.DestroyImmediate(second);
+                Object.DestroyImmediate(normal);
+                Object.DestroyImmediate(hover);
+                Object.DestroyImmediate(disabled);
+                Object.DestroyImmediate(border);
+                Object.DestroyImmediate(gradient);
             }
         }
 

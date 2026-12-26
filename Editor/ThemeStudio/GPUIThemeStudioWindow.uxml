@@ -35,6 +35,9 @@
                     <ui:Button name="remove-spacing-token-button" text="Remove" />
                 </ui:VisualElement>
                 <ui:ScrollView name="token-scroll" class="gpui-scroll" />
+                <ui:Foldout name="advanced-token-mappings" text="Surface and asset token mappings" value="false">
+                    <ui:ScrollView name="advanced-token-fields" style="max-height: 240px;" />
+                </ui:Foldout>
             </ui:VisualElement>
             <ui:VisualElement name="inspector-panel" class="gpui-panel gpui-inspector">
                 <ui:Label text="Inspector" class="gpui-title" />
