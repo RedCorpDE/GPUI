@@ -19,6 +19,8 @@ namespace RedCorp.GPUI.Runtime
         private UiTheme activeTheme;
         private UiDropdownStyleData effectiveStyle;
         private DropdownItem authoredItem;
+        private GameObject retiringList;
+        private GameObject retiringBlocker;
         private readonly List<LiveItem> liveItems = new List<LiveItem>();
         private readonly HashSet<UiText> liveOwnedText = new HashSet<UiText>();
 
@@ -33,10 +35,26 @@ namespace RedCorp.GPUI.Runtime
 
         protected override void OnDisable()
         {
-            base.OnDisable();
-            // Native normally releases the popup through DestroyDropdownList;
-            // an externally destroyed popup may no longer be present there.
-            ClearLiveItems();
+            try
+            {
+                base.OnDisable();
+            }
+            finally
+            {
+                // TMP requests deferred Destroy in its native teardown hooks.
+                // Retire those exact objects after TMP clears its internal list,
+                // blocker and coroutine. Re-enabling this host in the same frame
+                // must not reactivate old options or an interaction blocker.
+                GameObject list = retiringList;
+                GameObject blocker = retiringBlocker;
+                retiringList = null;
+                retiringBlocker = null;
+                ClearLiveItems();
+                if (list != null)
+                    list.SetActive(false);
+                if (blocker != null)
+                    blocker.SetActive(false);
+            }
         }
 
         protected override void OnTransformParentChanged()
@@ -141,8 +159,17 @@ namespace RedCorp.GPUI.Runtime
         {
             // Both native versions destroy individual items with the list.
             // Clear once, rather than doing quadratic removal per item.
+            retiringList = dropdownList;
             ClearLiveItems();
             base.DestroyDropdownList(dropdownList);
+        }
+
+        protected override void DestroyBlocker(GameObject blocker)
+        {
+            // Hide can request destruction before the host disables; keep the
+            // latest native blocker until that disable or deferred destruction.
+            retiringBlocker = blocker;
+            base.DestroyBlocker(blocker);
         }
 
         private void ClearLiveItems()

@@ -177,6 +177,47 @@ namespace RedCorp.GPUI.Tests.Player
         }
 
         [UnityTest]
+        public IEnumerator TweenRunner_LatestRequestWinsInPlayMode()
+        {
+            GameObject root = new GameObject("Tween", typeof(RectTransform), typeof(CanvasGroup));
+            CanvasGroup group = root.GetComponent<CanvasGroup>();
+            RectTransform rect = root.GetComponent<RectTransform>();
+            try
+            {
+                group.alpha = 1f;
+                UiTweenRunner.PlayAlpha(group, 0f, 5f, null);
+                UiTweenRunner.PlayAlpha(group, 0.75f, 0.01f, null);
+                UiTweenRunner.PlayScale(rect, Vector3.one * 2f, 0.01f, null);
+                UiTweenRunner runner = root.GetComponent<UiTweenRunner>();
+                Assert.NotNull(runner);
+                Assert.True(runner.enabled);
+                // Wait for actual player Updates and the latest track's
+                // completion, not a wall-clock sleep across EnterPlayMode.
+                double deadline = Time.realtimeSinceStartupAsDouble + 2.0;
+                while (runner.enabled && Time.realtimeSinceStartupAsDouble < deadline)
+                    yield return null;
+                Assert.False(runner.enabled, "The latest tracks must complete before the superseded five-second track.");
+                Assert.AreEqual(0.75f, group.alpha, 0.001f);
+                Assert.AreEqual(Vector3.one * 2f, rect.localScale);
+                Assert.AreEqual(1, root.GetComponents<UiTweenRunner>().Length);
+
+                UiTweenRunner.PlayAlpha(group, 0f, 5f, null);
+                root.SetActive(false);
+                root.SetActive(true);
+                Assert.AreEqual(0f, group.alpha, 0.001f);
+                UiTweenRunner.PlayAlpha(group, 1f, 0f, null);
+                yield return null;
+                Assert.AreEqual(1f, group.alpha, 0.001f);
+                Assert.False(runner.enabled);
+            }
+            finally
+            {
+                root.SetActive(false);
+                Object.Destroy(root);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator Tween_SleepsAfterCompletionAndWakesForNextRequest()
         {
             GameObject root = new GameObject("GPUI Tween Smoke", typeof(CanvasGroup));
