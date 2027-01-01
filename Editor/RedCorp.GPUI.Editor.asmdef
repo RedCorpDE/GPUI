@@ -5,7 +5,9 @@
     "RedCorp.GPUI.Runtime",
     "UnityEngine.UI",
     "Unity.TextMeshPro",
-    "Unity.InputSystem"
+    "Unity.InputSystem",
+    "UnityEditor.UI",
+    "Unity.TextMeshPro.Editor"
   ],
   "includePlatforms": [
     "Editor"
