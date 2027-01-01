@@ -2,6 +2,8 @@
 
 ## 1.0.0-rc.1
 
+- Add dedicated GPUI inspectors for all native-derived controls and graphics, panel, progress bar, toast view and tab. Named GPUI style and component-reference sections preserve native Unity/TMP content, navigation and event editors, support multi-object serialized editing, and expose actual layout style sources rather than editable resolved caches. No runtime assembly, serialized field or package dependency changes.
+
 - Retire native dropdown popups and blockers on disable before deferred destruction can reactivate them during a same-frame reopen. Move the latest-request tween regression into the actual Player test assembly and wait for bounded native update completion rather than a fixed wall-clock sleep across Editor/Play Mode transitions.
 
 - Existing Gradient, Corner Radius, Border and Shadow token mappings now drive actual shared GPUI surface styles and control states, with unchanged literal fallbacks for unmapped or unset tokens. Theme Studio exposes the native surface/asset token mappings and previews resolved border/radius and gradient midpoint.

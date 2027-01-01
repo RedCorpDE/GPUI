@@ -8,7 +8,9 @@
     "Unity.TextMeshPro",
     "Unity.InputSystem",
     "UnityEngine.TestRunner",
-    "UnityEditor.TestRunner"
+    "UnityEditor.TestRunner",
+    "UnityEditor.UI",
+    "Unity.TextMeshPro.Editor"
   ],
   "includePlatforms": [
     "Editor"

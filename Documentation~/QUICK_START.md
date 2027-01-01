@@ -35,3 +35,30 @@ For bounded modal/pause/settings UI, create **GameObject > UI > Red Corp > Modul
 For a real multi-section game screen use **GameObject > UI > Red Corp > Modular General Purpose UI Framework > Patterns > Settings Tabs Reference**. Switch Appearance and Preview Level in Play Mode by native buttons/Submit; check both the marker and retained slider state. To save an editable project-owned prefab, choose **Red Corp > Modular General Purpose UI Framework > Create Settings Tabs Reference Prefab**; repeated generation creates a unique asset, without overwriting existing work. Select the UiTabs component and use **Add Empty Tab** with a stable key and visible label to create a blank panel and a wired button; add existing GPUI controls to the new panel. See [Native tabs](DESIGN_SYSTEM.md#native-tabs) for explicit owned panels and focus behavior.
 
 For local feedback, create **GameObject > UI > Red Corp > Modular General Purpose UI Framework > Toast Host**, edit its inactive Toast View with GPUI style roles/token references, then test in Play Mode with the host inspector's Show Toast button. Wire product success/error notifications to this specific host, not a global singleton.
+
+### Editing GPUI controls in the Inspector
+
+GPUI controls have their own Inspector sections above Unity's native settings.
+Select a Button, Toggle, Slider, Input Field, Dropdown, Text, Image, Panel,
+Progress Bar or Auto Layout. In **GPUI Style**, choose Style Asset to use an
+existing shared style and its active theme-role mapping, or Local Style to
+edit the independent style values on this instance. An unassigned Style Asset
+uses the visible local fallback. **GPUI References** exposes the control's
+explicit background, label, icon, fill or other owned visual slots.
+
+For native controls, expand **Unity Settings** or the corresponding
+**TextMeshPro Settings** to edit the normal content, events, navigation,
+interactability and behavior. GPUI does not replace these native inspectors or
+runtime control APIs. A label, icon, background or other visual assigned to a
+parent GPUI control may receive that control's appearance: edit the parent
+style rather than the child's independently authored appearance. Auto Layout
+shows resolved direction, gap and alignment as read-only values while allowing
+you to edit their actual style source and the native padding/child sizing
+controls. Rect Shape and Shadow have dedicated geometry and graphic settings;
+the shadow's authored offset also updates its native RectTransform.
+
+The custom editor classes and their native editor assembly references are
+editor-only. Serialized property changes retain Unity undo, prefab overrides
+and multi-object editing. Existing scenes, prefabs, style assets, tokens and
+theme role mappings require no migration. Existing specialized Card, Modal,
+Tabs, Toolbar and Toast Host inspectors retain their authoring workflows.
