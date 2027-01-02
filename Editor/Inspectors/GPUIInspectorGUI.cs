@@ -1,3 +1,4 @@
+using System;
 using RedCorp.GPUI.Runtime;
 using UnityEditor;
 using UnityEngine;
@@ -42,7 +43,7 @@ namespace RedCorp.GPUI.Editor
             Fields(serialized, paths);
         }
 
-        public static void Style(SerializedObject serialized)
+        public static void Style(SerializedObject serialized, Action<SerializedProperty> drawLocalStyle = null)
         {
             Section("GPUI Style");
             SerializedProperty mode = serialized.FindProperty("styleMode");
@@ -81,6 +82,12 @@ namespace RedCorp.GPUI.Editor
             else
             {
                 Section("Local Style");
+            }
+
+            if (drawLocalStyle != null)
+            {
+                drawLocalStyle(local);
+                return;
             }
 
             // Expose each top-level style field directly. Nested control states

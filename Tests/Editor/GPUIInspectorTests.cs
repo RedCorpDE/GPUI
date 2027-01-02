@@ -33,7 +33,7 @@ namespace RedCorp.GPUI.Tests.Editor
             yield return Styled(typeof(UiImage), typeof(UiImageInspector), typeof(ImageEditor),
                 Array.Empty<string>(), new[] { "m_Sprite", "m_Type", "m_RaycastTarget" });
             yield return Styled(typeof(UiAutoLayout), typeof(UiAutoLayoutInspector), typeof(UnityEditor.Editor),
-                new[] { "controlChildWidth", "controlChildHeight", "direction", "gap" }, new[] { "m_Padding", "m_ChildAlignment" });
+                new[] { "controlChildWidth", "controlChildHeight", "direction", "gap", "childForceExpandWidth", "childForceExpandHeight", "childScaleWidth", "childScaleHeight", "reverseArrangement", "localStyle.useSeparateGaps", "localStyle.gridCellSize", "localStyle.gridConstraint" }, new[] { "m_Padding", "m_ChildAlignment" });
             yield return Styled(typeof(UiPanel), typeof(UiPanelInspector), typeof(UnityEditor.Editor),
                 new[] { "background" }, Array.Empty<string>());
             yield return Styled(typeof(UiProgressBar), typeof(UiProgressBarInspector), typeof(UnityEditor.Editor),
