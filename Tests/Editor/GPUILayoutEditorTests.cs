@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using RedCorp.GPUI.Runtime;
+using RedCorp.GPUI.Editor;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
@@ -49,6 +50,90 @@ namespace RedCorp.GPUI.Tests.Editor
             finally
             {
                 Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void LegacyDirectionValuesAndDefaultsRemainUnchanged()
+        {
+            Assert.AreEqual(0, (int)UiAutoLayoutDirection.Horizontal);
+            Assert.AreEqual(1, (int)UiAutoLayoutDirection.Vertical);
+            Assert.AreEqual(2, (int)UiAutoLayoutDirection.HorizontalWrap);
+            Assert.AreEqual(3, (int)UiAutoLayoutDirection.VerticalWrap);
+            Assert.AreEqual(4, (int)UiAutoLayoutDirection.Grid);
+
+            var data = new UiAutoLayoutStyleData();
+            JsonUtility.FromJsonOverwrite("{\"direction\":2,\"gap\":{\"useToken\":false,\"value\":13}}", data);
+            Assert.AreEqual(UiAutoLayoutDirection.HorizontalWrap, data.direction);
+            Assert.AreEqual(13f, data.gap.Resolve(null), 0.001f);
+            Assert.False(data.useSeparateGaps);
+            Assert.False(data.gridFitWidth);
+            Assert.False(data.gridFitHeight);
+
+            GameObject root = new GameObject("Existing Layout", typeof(RectTransform), typeof(UiAutoLayout));
+            try
+            {
+                UiAutoLayout layout = root.GetComponent<UiAutoLayout>();
+                Assert.False(layout.ChildForceExpandWidth);
+                Assert.False(layout.ChildForceExpandHeight);
+                Assert.False(layout.ChildScaleWidth);
+                Assert.False(layout.ChildScaleHeight);
+                Assert.False(layout.ReverseArrangement);
+                layout.LocalStyle.direction = data.direction;
+                layout.LocalStyle.gap = data.gap;
+                layout.RefreshStyle();
+                Assert.AreEqual(13f, layout.Gap, 0.001f);
+                Assert.AreEqual(new Vector2(13f, 13f), layout.Spacing);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void GridStyleAssetInspectorAndThemeTokenSpacingUseExistingStyleWorkflow()
+        {
+            GameObject root = new GameObject("Grid scope", typeof(RectTransform), typeof(UiThemeScope), typeof(UiAutoLayout));
+            UiTheme theme = ScriptableObject.CreateInstance<UiTheme>();
+            AutoLayoutUiStyle style = ScriptableObject.CreateInstance<AutoLayoutUiStyle>();
+            UiSpacingToken horizontal = ScriptableObject.CreateInstance<UiSpacingToken>();
+            UnityEditor.Editor inspector = null;
+            try
+            {
+                root.GetComponent<UiThemeScope>().SetTheme(theme);
+                theme.SetToken(horizontal, 22f);
+                style.Data.direction = UiAutoLayoutDirection.Grid;
+                style.Data.useSeparateGaps = true;
+                style.Data.horizontalGap = new UiFloatReference { useToken = true, token = horizontal, value = 5f };
+                style.Data.verticalGap = UiFloatReference.Literal(9f);
+                style.Data.gridCellSize = new Vector2(60f, 30f);
+                style.Data.gridConstraint = GridLayoutGroup.Constraint.FixedRowCount;
+                style.Data.gridConstraintCount = 3;
+                UiAutoLayout layout = root.GetComponent<UiAutoLayout>();
+                var serialized = new SerializedObject(layout);
+                serialized.FindProperty("authoredStyle").objectReferenceValue = style;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                layout.RefreshThemeScope();
+                layout.RefreshStyle();
+                Assert.AreEqual(UiAutoLayoutDirection.Grid, layout.Direction);
+                Assert.AreEqual(new Vector2(22f, 9f), layout.Spacing);
+                Assert.AreEqual(new Vector2(60f, 30f), layout.GridCellSize);
+                Assert.AreEqual(GridLayoutGroup.Constraint.FixedRowCount, layout.GridConstraint);
+                Assert.AreEqual(3, layout.GridConstraintCount);
+
+                inspector = UnityEditor.Editor.CreateEditor(style);
+                Assert.IsInstanceOf<AutoLayoutUiStyleInspector>(inspector);
+                Assert.IsNotNull(inspector.serializedObject.FindProperty("data.gridCellSize"));
+                Assert.IsNotNull(inspector.serializedObject.FindProperty("role"));
+            }
+            finally
+            {
+                if (inspector != null) Object.DestroyImmediate(inspector);
+                Object.DestroyImmediate(root);
+                Object.DestroyImmediate(style);
+                Object.DestroyImmediate(horizontal);
+                Object.DestroyImmediate(theme);
             }
         }
 

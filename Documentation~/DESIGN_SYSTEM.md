@@ -6,7 +6,7 @@ GPUI is the Unity counterpart to RedCorp React UI, not a web framework port or a
 |---|---|---|
 | Tokens and brand scopes | Typed Unity token assets, theme-owned style assets and roles, scoped theme lookup | Existing; real Unity test pending |
 | Typography / images | UiText (TMP), UiImage, authored styles | Existing |
-| Stack / Inline | UiAutoLayout vertical/horizontal/wrapping | Existing; native max dimensions in RC |
+| Stack / Inline / Grid | UiAutoLayout vertical/horizontal/wrapping/grid | Native layout pipeline, token spacing, fixed or responsive grid tracks |
 | Grid / container | Native RectTransform + layout primitives; no new GPUI grid yet | Gap |
 | Basic inputs/buttons | Native selectable subclasses, progress, toggle, slider, text input and dropdown | Existing |
 | Card with explicit Header, Content and Footer | UiCard + UiPanel + UiAutoLayout; independently editable slots | This increment |
@@ -100,3 +100,17 @@ Use `Dismiss(id)` for a visible or queued request, or `Clear()` for this host. T
 - Expand semantic roles, localization adapter, authoring gallery, performance and accessibility verification. Native screenshot and profiler evidence still required.
 
 No commercial-release, performance or platform verification is inferred from this source increment.
+
+
+## Auto Layout: rows, columns, wrapping and grid
+
+Use the single **Auto Layout** component under **GameObject > UI > Red Corp > Modular General Purpose UI Framework**. It remains a native uGUI `LayoutGroup`: ordinary `LayoutElement`, `ContentSizeFitter`, ignored/inactive children and nested layout groups work through Unity's layout pipeline. Do not combine two layout groups on the same RectTransform.
+
+- **GPUI Style > Direction:** Horizontal, Vertical, Horizontal Wrap, Vertical Wrap or Grid. The original four enum values and their default behavior are preserved. Switch direction freely; grid settings remain available when switching back.
+- **Spacing:** Gap uses the existing spacing reference. Enable Separate X / Y Spacing for individually token-backed horizontal and vertical gaps in any mode.
+- **Layout:** native padding and Reverse Arrangement (visual order only, not sibling order).
+- **Child Sizing:** Control Child Size per axis retains native RectTransform control; disable a dimension to retain each child's sizeDelta. Use Child Scale is opt-in and considers the visual size of scaled children; rebuild layout after changing scale from scripts. Child Force Expand reserves/distributes surplus per axis in linear mode. In wrapping mode it expands items along each line and can fill the line's cross size; existing non-forced wrap behavior stays unchanged.
+- **Grid:** configure Cell Size, Constraint (Flexible, Fixed Column Count, Fixed Row Count), Constraint Count, Start Axis and Start Corner. Horizontal-first Flexible tracks adapt to the available width; vertical-first tracks adapt to height. Fixed constraints reserve the requested track count even for an incomplete final group. Fixed columns with vertical Content Size Fitter or fixed rows with horizontal Content Size Fitter give predictable content size. Fit Cell Width/Height distributes the available inner dimension after spacing across grid tracks; the nominal cell size supplies the preferred metric. Controlled child dimensions use the uniform visual cell size, not each child's LayoutElement preferred size; uncontrolled dimensions keep their own size and align inside the cell. Force Expand does not apply to a uniform grid.
+- **Style assets:** Direction, gaps, child alignment and grid options live in AutoLayoutUiStyle or Local Style. Component padding and sizing/order toggles remain per instance. The dedicated inspectors expose only relevant local grid settings and show currently resolved layout values; theme-role replacement and token lookups remain unchanged.
+
+No migration is required. Existing assets without the new options still use their shared Gap, unchanged child-control flags and original direction. The new options are opt-in.

@@ -2,6 +2,8 @@
 
 ## 1.0.0-rc.1
 
+- Extend the existing UiAutoLayout group with Grid, independent token-backed horizontal/vertical spacing, native-style child force expansion, opt-in child scale and reverse arrangement. Uniform cells support fixed rows/columns, flexible wrapping, fill sizing and native start axis/corner. Existing direction values, style assets, serialized fields, wrap reflow and sizing behaviors remain unchanged by default. Added dedicated conditional style controls and grid/linear runtime regression coverage.
+
 - Add dedicated GPUI inspectors for all native-derived controls and graphics, panel, progress bar, toast view and tab. Named GPUI style and component-reference sections preserve native Unity/TMP content, navigation and event editors, support multi-object serialized editing, and expose actual layout style sources rather than editable resolved caches. No runtime assembly, serialized field or package dependency changes.
 
 - Retire native dropdown popups and blockers on disable before deferred destruction can reactivate them during a same-frame reopen. Move the latest-request tween regression into the actual Player test assembly and wait for bounded native update completion rather than a fixed wall-clock sleep across Editor/Play Mode transitions.

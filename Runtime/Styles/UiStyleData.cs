@@ -1,6 +1,7 @@
 using System;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 using Unity.Scripting.LifecycleManagement;
 
 namespace RedCorp.GPUI.Runtime
@@ -140,6 +141,20 @@ namespace RedCorp.GPUI.Runtime
         public UiAutoLayoutDirection direction = UiAutoLayoutDirection.Horizontal;
         public UiFloatReference gap = UiFloatReference.Literal(8f);
         public TextAnchor childAlignment = TextAnchor.UpperLeft;
+
+        // Shared gap remains the default for all existing assets and prefabs.
+        public bool useSeparateGaps;
+        public UiFloatReference horizontalGap = UiFloatReference.Literal(8f);
+        public UiFloatReference verticalGap = UiFloatReference.Literal(8f);
+
+        // Grid options are only applied in Grid mode; switching modes retains them.
+        public Vector2 gridCellSize = new Vector2(100f, 100f);
+        public GridLayoutGroup.Constraint gridConstraint = GridLayoutGroup.Constraint.Flexible;
+        [Min(1)] public int gridConstraintCount = 2;
+        public GridLayoutGroup.Corner gridStartCorner = GridLayoutGroup.Corner.UpperLeft;
+        public GridLayoutGroup.Axis gridStartAxis = GridLayoutGroup.Axis.Horizontal;
+        public bool gridFitWidth;
+        public bool gridFitHeight;
     }
 
     [Serializable]

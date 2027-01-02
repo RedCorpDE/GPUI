@@ -93,7 +93,13 @@ namespace RedCorp.GPUI.Editor
                     sample = "Progress fill";
                     break;
                 case AutoLayoutUiStyle layout:
-                    sample = $"{layout.Data.direction}, gap {layout.Data.gap.Resolve(theme):0.##}";
+                    UiAutoLayoutStyleData data = layout.Data;
+                    string spacing = data.useSeparateGaps
+                        ? $"X {data.horizontalGap.Resolve(theme):0.##} / Y {data.verticalGap.Resolve(theme):0.##}"
+                        : $"gap {data.gap.Resolve(theme):0.##}";
+                    sample = data.direction == UiAutoLayoutDirection.Grid
+                        ? $"Grid, {data.gridConstraint}, {data.gridCellSize.x:0.##} × {data.gridCellSize.y:0.##}, {spacing}"
+                        : $"{data.direction}, {spacing}";
                     break;
             }
 

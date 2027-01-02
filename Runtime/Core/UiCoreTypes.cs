@@ -43,10 +43,11 @@ namespace RedCorp.GPUI.Runtime
 
     public enum UiAutoLayoutDirection
     {
-        Horizontal,
-        Vertical,
-        HorizontalWrap,
-        VerticalWrap
+        Horizontal = 0,
+        Vertical = 1,
+        HorizontalWrap = 2,
+        VerticalWrap = 3,
+        Grid = 4
     }
 
     public enum UiStyleAssetType
